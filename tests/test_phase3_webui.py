@@ -109,9 +109,13 @@ def test_root_html_docs_and_all_es_module_static_assets_load():
         assert len(content) > 100
 
     assert "Active Demo Telemetry" in html
+    assert "OTA Competitive Gap Analysis" in html
+    assert "leaflet" in html.lower()
     agent_js = (STATIC_DIR / "js" / "agent.js").read_text(encoding="utf-8")
     assert "Representative Synthetic Imagery" in agent_js
     assert "RouteIQ Adaptive Router" in agent_js
+    exec_js = (STATIC_DIR / "js" / "executive.js").read_text(encoding="utf-8")
+    assert "Phase 2 Roadmap" in exec_js
 
     css_text = (STATIC_DIR / "styles.css").read_text(encoding="utf-8")
     assert "#080B12" in css_text
@@ -192,15 +196,32 @@ def test_scoped_role_security_and_admin_config_422():
 def test_end_to_end_hotels_search_book_fault_sim_ops_and_metrics(tmp_path: Path):
     app.state.db_path = tmp_path / "test_routeiq.db"
     try:
-        # 1) /api/hotels returns 50 seeded hotels across 5 cities
+        # 1) /api/hotels returns 70 seeded hotels (50 base + 20 India 1★–5★ extended) with state & mandal_locality
         h_status, _, h_body = _asgi_call(
             "GET", "/api/hotels", extra_headers={"X-RouteIQ-Role": "b2c"}
         )
         assert h_status == 200
         h_data = json.loads(h_body.decode("utf-8"))
         assert h_data["data_label"] == SYNTHETIC_LABEL
-        assert h_data["count"] == 50
-        assert set(h_data["cities"]) == {"Bengaluru", "Dubai", "Goa", "Hyderabad", "Singapore"}
+        assert h_data["count"] == 70
+        assert {"Bengaluru", "Dubai", "Goa", "Hyderabad", "Singapore", "Anantapur", "Tirupati", "Warangal", "Mysuru", "Mumbai", "Pune"}.issubset(
+            set(h_data["cities"])
+        )
+        assert {"Andhra Pradesh", "Telangana", "Karnataka", "Goa", "Maharashtra"}.issubset(
+            set(h_data["states"])
+        )
+        stars_present = {h["star_rating"] for h in h_data["hotels"]}
+        assert stars_present == {1, 2, 3, 4, 5}
+        assert all("state" in h and "mandal_locality" in h for h in h_data["hotels"])
+
+        # Filter by state=Andhra Pradesh
+        ap_status, _, ap_body = _asgi_call(
+            "GET", "/api/hotels?state=Andhra%20Pradesh", extra_headers={"X-RouteIQ-Role": "b2c"}
+        )
+        assert ap_status == 200
+        ap_data = json.loads(ap_body.decode("utf-8"))
+        assert ap_data["count"] == 6
+        assert {h["city_name"] for h in ap_data["hotels"]} == {"Anantapur", "Tirupati"}
 
         # 2) /api/search returns deduplicated city hotel cards + routing trace
         s_status, _, s_body = _asgi_call(
@@ -219,7 +240,7 @@ def test_end_to_end_hotels_search_book_fault_sim_ops_and_metrics(tmp_path: Path)
         assert s_status == 200
         s_data = json.loads(s_body.decode("utf-8"))
         assert s_data["data_label"] == SYNTHETIC_LABEL
-        assert len(s_data["hotels"]) == 10
+        assert len(s_data["hotels"]) == 12
         assert s_data["dedup"]["incompatible_merge_count"] == 0
 
         top_hotel = s_data["hotels"][0]

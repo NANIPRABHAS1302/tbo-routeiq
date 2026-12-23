@@ -1269,6 +1269,36 @@ code {
   padding: 1.2rem;
 }
 
+.modal-map {
+  max-width: 860px;
+}
+
+.hotel-map-canvas {
+  width: 100%;
+  height: 430px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.map-fallback-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.7rem;
+  max-height: 430px;
+  overflow-y: auto;
+}
+
+.phase2-connectors-note {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--info);
+  font-size: 0.82rem;
+}
+
 .modal-head {
   display: flex;
   justify-content: space-between;

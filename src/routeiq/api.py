@@ -148,6 +148,8 @@ class SearchApiRequest(BaseModel):
     request_id: str | None = None
     hotel_id: str = "HTL_BLR_001"
     city: str | None = None
+    state: str | None = None
+    mandal_locality: str | None = None
     check_in: str = "2027-02-15"
     check_out: str = "2027-02-17"
     adults: int = Field(default=2, ge=1, le=10)
@@ -220,19 +222,31 @@ def health() -> dict[str, Any]:
 @app.get("/api/hotels")
 def api_hotels(
     city: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    mandal_locality: str | None = Query(default=None),
     _role: Role | None = Depends(_require_roles({"b2c", "admin", "executive"})),
 ) -> dict[str, Any]:
-    """List seeded synthetic hotels from SQLite (`routeiq.db`)."""
+    """List seeded synthetic hotels from SQLite (`routeiq.db`), including 1★–5★ India geography."""
     db_path = _get_db_path()
-    init_db(db_path)
-    hotels = list_hotels(db_path, city_name=city)
-    all_hotels = list_hotels(db_path)
+    init_db(db_path, include_india_extended=True)
+    hotels = list_hotels(
+        db_path,
+        city_name=city,
+        state=state,
+        mandal_locality=mandal_locality,
+        include_india_extended=True,
+    )
+    all_hotels = list_hotels(db_path, include_india_extended=True)
     cities = sorted({h["city_name"] for h in all_hotels})
+    states = sorted({h["state"] for h in all_hotels if h.get("state")})
+    mandals = sorted({h["mandal_locality"] for h in all_hotels if h.get("mandal_locality")})
     return {
         "data_label": SYNTHETIC_LABEL,
         "synthetic": True,
         "count": len(hotels),
         "cities": cities,
+        "states": states,
+        "mandals": mandals,
         "hotels": hotels,
     }
 
@@ -360,12 +374,17 @@ def api_search(
     )
 
     db_path = _get_db_path()
-    init_db(db_path)
-    city_hotels = (
-        list_hotels(db_path, city_name=req.city)
-        if req.city
-        else list_hotels(db_path)[:10]
-    )
+    init_db(db_path, include_india_extended=True)
+    if req.city or req.state or req.mandal_locality:
+        city_hotels = list_hotels(
+            db_path,
+            city_name=req.city,
+            state=req.state,
+            mandal_locality=req.mandal_locality,
+            include_india_extended=True,
+        )
+    else:
+        city_hotels = list_hotels(db_path, include_india_extended=True)[:12]
 
     hotel_cards: list[dict[str, Any]] = []
     total_incompatible_merges = dedup_res.incompatible_merge_count
@@ -375,7 +394,7 @@ def api_search(
 
     for h_idx, h in enumerate(city_hotels):
         star = int(h["star_rating"])
-        base_night_inr = (3800.0 + star * 1750.0 + h_idx * 420.0) * req.rooms
+        base_night_inr = (1150.0 + star * 1750.0 + (h_idx % 8) * 320.0) * req.rooms
         h_offers: list[Offer] = []
         meal_plan = _MEAL_PLANS[(h_idx + star) % len(_MEAL_PLANS)]
         refundable = (h_idx % 4) != 3
@@ -495,6 +514,8 @@ def api_search(
                 "hotel_code": h["hotel_code"],
                 "hotel_name": h["hotel_name"],
                 "city_name": h["city_name"],
+                "state": h.get("state", ""),
+                "mandal_locality": h.get("mandal_locality", ""),
                 "star_rating": star,
                 "address": h["address"],
                 "lat": h["lat"],

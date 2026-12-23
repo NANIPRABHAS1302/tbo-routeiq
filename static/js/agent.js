@@ -44,10 +44,13 @@ export function createAgentController({ onSelectCheckout, onToast }) {
   const state = {
     lastResponse: null,
     allHotels: [],
+    catalogHotels: [],
     compareMap: new Map(),
     savedSet: new Set(),
     skipAnimation: false,
     animTimer: null,
+    leafletMap: null,
+    leafletMarkers: [],
   };
 
   function showSkeletons() {
@@ -57,16 +60,51 @@ export function createAgentController({ onSelectCheckout, onToast }) {
       .join("");
   }
 
+  function populateMandalOptions(stateVal = "all", cityVal = "all") {
+    const mandalSel = document.getElementById("filter-mandal");
+    if (!mandalSel) return;
+    const prev = mandalSel.value || "all";
+    const matching = state.catalogHotels.filter((h) => {
+      if (stateVal !== "all" && h.state !== stateVal) return false;
+      if (cityVal !== "all" && h.city_name !== cityVal) return false;
+      return true;
+    });
+    const mandals = Array.from(
+      new Set(matching.map((h) => h.mandal_locality).filter(Boolean))
+    ).sort();
+    mandalSel.innerHTML =
+      `<option value="all">All Localities (${mandals.length})</option>` +
+      mandals.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    if (mandals.includes(prev)) {
+      mandalSel.value = prev;
+    }
+  }
+
   async function initDestinations() {
-    const select = document.getElementById("agent-city");
+    const citySel = document.getElementById("agent-city");
+    const stateSel = document.getElementById("filter-state");
     const res = await api.getHotels();
+    state.catalogHotels = res.ok && Array.isArray(res.data?.hotels) ? res.data.hotels : [];
     const cities =
       res.ok && Array.isArray(res.data?.cities) && res.data.cities.length > 0
         ? res.data.cities
-        : ["Bengaluru", "Dubai", "Goa", "Hyderabad", "Singapore"];
-    select.innerHTML = cities
-      .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
-      .join("");
+        : ["Anantapur", "Bengaluru", "Dubai", "Goa", "Hyderabad", "Mumbai", "Mysuru", "Pune", "Singapore", "Tirupati", "Warangal"];
+    const states =
+      res.ok && Array.isArray(res.data?.states) && res.data.states.length > 0
+        ? res.data.states
+        : ["Andhra Pradesh", "Dubai (UAE)", "Goa", "Karnataka", "Maharashtra", "Singapore", "Telangana"];
+
+    citySel.innerHTML =
+      `<option value="All">All Destinations (${state.catalogHotels.length || 70})</option>` +
+      cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    citySel.value = "Bengaluru";
+
+    if (stateSel) {
+      stateSel.innerHTML =
+        `<option value="all">All States</option>` +
+        states.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    }
+    populateMandalOptions("all", citySel.value);
   }
 
   function renderRoutingStrip(routing, dedup) {
@@ -138,16 +176,21 @@ export function createAgentController({ onSelectCheckout, onToast }) {
   }
 
   function getFilteredHotels() {
+    const stateFilter = document.getElementById("filter-state")?.value || "all";
+    const mandalFilter = document.getElementById("filter-mandal")?.value || "all";
     const maxBudget = document.getElementById("filter-budget").value;
-    const minStars = Number(document.getElementById("filter-stars").value || 0);
+    const starsVal = document.getElementById("filter-stars").value;
     const meal = document.getElementById("filter-meal").value;
     const needSpa = document.getElementById("filter-spa").checked;
     const needPool = document.getElementById("filter-pool").checked;
     const needRef = document.getElementById("filter-refundable").checked;
 
     return state.allHotels.filter((h) => {
+      if (stateFilter !== "all" && h.state !== stateFilter) return false;
+      if (mandalFilter !== "all" && h.mandal_locality !== mandalFilter) return false;
       if (maxBudget !== "all" && h.total_price > Number(maxBudget)) return false;
-      if (minStars > 0 && h.star_rating < minStars) return false;
+      if (starsVal === "4plus" && h.star_rating < 4) return false;
+      if (starsVal !== "0" && starsVal !== "4plus" && h.star_rating !== Number(starsVal)) return false;
       if (meal === "breakfast" && h.meal_plan === "RO") return false;
       if (meal !== "all" && meal !== "breakfast" && h.meal_plan !== meal) return false;
       if (needSpa && !h.facilities?.spa) return false;
@@ -155,6 +198,71 @@ export function createAgentController({ onSelectCheckout, onToast }) {
       if (needRef && !h.refundable) return false;
       return true;
     });
+  }
+
+  function openMapModal() {
+    const modal = document.getElementById("map-modal");
+    const canvas = document.getElementById("hotel-map-canvas");
+    const fallback = document.getElementById("hotel-map-fallback");
+    const hotels = getFilteredHotels();
+    modal.hidden = false;
+
+    if (typeof window.L === "undefined") {
+      canvas.hidden = true;
+      fallback.hidden = false;
+      fallback.innerHTML = hotels.length
+        ? hotels
+            .map(
+              (h) => `
+          <div class="elevated-box">
+            <strong>${esc(h.hotel_name)} (${h.star_rating}★)</strong>
+            <p class="muted">${esc(h.mandal_locality || h.city_name)}, ${esc(h.state || h.city_name)}</p>
+            <p style="font-family:var(--font-mono);font-size:0.76rem;margin:0.3rem 0;">Lat ${h.lat}, Lon ${h.lon}</p>
+            <strong style="font-family:var(--font-mono);">${fmtINR(h.total_price)}</strong>
+          </div>
+        `
+            )
+            .join("")
+        : `<p class="muted">No filtered hotels to plot.</p>`;
+      return;
+    }
+
+    canvas.hidden = false;
+    fallback.hidden = true;
+
+    if (!state.leafletMap) {
+      state.leafletMap = window.L.map("hotel-map-canvas").setView([15.5, 77.5], 6);
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors",
+      }).addTo(state.leafletMap);
+    }
+
+    state.leafletMarkers.forEach((m) => m.remove());
+    state.leafletMarkers = [];
+
+    const bounds = [];
+    hotels.forEach((h) => {
+      if (typeof h.lat === "number" && typeof h.lon === "number") {
+        const marker = window.L.marker([h.lat, h.lon]).addTo(state.leafletMap);
+        marker.bindPopup(
+          `<strong>${esc(h.hotel_name)} (${h.star_rating}★)</strong><br/>${esc(
+            h.mandal_locality || h.city_name
+          )}, ${esc(h.state || h.city_name)}<br/><strong>${fmtINR(h.total_price)}</strong> (${esc(
+            h.meal_plan
+          )})`
+        );
+        state.leafletMarkers.push(marker);
+        bounds.push([h.lat, h.lon]);
+      }
+    });
+
+    setTimeout(() => {
+      state.leafletMap.invalidateSize();
+      if (bounds.length > 0) {
+        state.leafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
+      }
+    }, 60);
   }
 
   function updateSavedAndCompareUI() {
@@ -298,6 +406,10 @@ export function createAgentController({ onSelectCheckout, onToast }) {
           <div>
             <h4>${esc(h.hotel_name)}</h4>
             <p class="muted">${esc(h.address)} · <strong>${esc(h.room_name)}</strong></p>
+            <div class="chips-row" style="margin-top:0.28rem;">
+              ${h.state ? `<span class="chip">${esc(h.state)}</span>` : ""}
+              ${h.mandal_locality ? `<span class="chip">${esc(h.mandal_locality)}</span>` : ""}
+            </div>
           </div>
           <div class="chips-row">${attractionsHtml}</div>
           <div class="chips-row">
@@ -381,7 +493,9 @@ export function createAgentController({ onSelectCheckout, onToast }) {
     btn.textContent = "Routing...";
     showSkeletons();
 
-    const city = document.getElementById("agent-city").value || "Bengaluru";
+    const cityVal = document.getElementById("agent-city").value || "Bengaluru";
+    const stateVal = document.getElementById("filter-state")?.value || "all";
+    const mandalVal = document.getElementById("filter-mandal")?.value || "all";
     const check_in = document.getElementById("agent-checkin").value;
     const check_out = document.getElementById("agent-checkout").value;
     const adults = Number(document.getElementById("agent-adults").value);
@@ -390,7 +504,9 @@ export function createAgentController({ onSelectCheckout, onToast }) {
     const sort_by = document.getElementById("agent-sort").value;
 
     const res = await api.searchHotels({
-      city,
+      city: cityVal === "All" ? "all" : cityVal,
+      state: stateVal === "all" ? null : stateVal,
+      mandal_locality: mandalVal === "all" ? null : mandalVal,
       check_in,
       check_out,
       adults,
@@ -416,21 +532,48 @@ export function createAgentController({ onSelectCheckout, onToast }) {
 
   function bindEvents() {
     document.getElementById("agent-search-form").addEventListener("submit", runSearch);
-    document.getElementById("agent-city").addEventListener("change", () => runSearch());
+    document.getElementById("agent-city").addEventListener("change", () => {
+      const cVal = document.getElementById("agent-city").value;
+      const sVal = document.getElementById("filter-state")?.value || "all";
+      populateMandalOptions(sVal, cVal === "All" ? "all" : cVal);
+      runSearch();
+    });
     document.getElementById("agent-sort").addEventListener("change", () => runSearch());
+
+    document.getElementById("filter-state")?.addEventListener("change", () => {
+      const sVal = document.getElementById("filter-state").value;
+      if (sVal !== "all") {
+        document.getElementById("agent-city").value = "All";
+      }
+      populateMandalOptions(sVal, "all");
+      runSearch();
+    });
+
+    document.getElementById("filter-mandal")?.addEventListener("change", () => runSearch());
 
     ["filter-budget", "filter-stars", "filter-meal", "filter-spa", "filter-pool", "filter-refundable"].forEach(
       (id) => document.getElementById(id).addEventListener("change", renderHotelList)
     );
 
     document.getElementById("btn-clear-filters").addEventListener("click", () => {
+      if (document.getElementById("filter-state")) document.getElementById("filter-state").value = "all";
+      if (document.getElementById("filter-mandal")) document.getElementById("filter-mandal").value = "all";
       document.getElementById("filter-budget").value = "all";
       document.getElementById("filter-stars").value = "0";
       document.getElementById("filter-meal").value = "all";
       document.getElementById("filter-spa").checked = false;
       document.getElementById("filter-pool").checked = false;
       document.getElementById("filter-refundable").checked = false;
-      renderHotelList();
+      populateMandalOptions("all", document.getElementById("agent-city").value === "All" ? "all" : document.getElementById("agent-city").value);
+      runSearch();
+    });
+
+    document.getElementById("btn-open-map")?.addEventListener("click", openMapModal);
+    document.getElementById("btn-close-map")?.addEventListener("click", () => {
+      document.getElementById("map-modal").hidden = true;
+    });
+    document.getElementById("map-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "map-modal") e.target.hidden = true;
     });
 
     document.getElementById("btn-skip-routing-anim").addEventListener("click", () => {

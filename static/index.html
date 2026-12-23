@@ -8,7 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
   <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -146,20 +148,37 @@
             <!-- Filters Bar -->
             <div class="filters-bar">
               <label class="filter-chip">
+                <span>State</span>
+                <select id="filter-state">
+                  <option value="all">All States</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Mandal / Locality</span>
+                <select id="filter-mandal">
+                  <option value="all">All Localities</option>
+                </select>
+              </label>
+              <label class="filter-chip">
                 <span>Max Budget</span>
                 <select id="filter-budget">
                   <option value="all">Any Budget</option>
-                  <option value="20000">Up to ₹20,000</option>
-                  <option value="30000">Up to ₹30,000</option>
+                  <option value="8000">Up to ₹8,000</option>
+                  <option value="15000">Up to ₹15,000</option>
+                  <option value="25000">Up to ₹25,000</option>
                   <option value="45000">Up to ₹45,000</option>
                 </select>
               </label>
               <label class="filter-chip">
                 <span>Stars</span>
                 <select id="filter-stars">
-                  <option value="0">All Stars</option>
-                  <option value="4">4★ &amp; Up</option>
-                  <option value="5">5★ Only</option>
+                  <option value="0">All Stars (1★–5★)</option>
+                  <option value="1">1★ Budget</option>
+                  <option value="2">2★ Economy</option>
+                  <option value="3">3★ Midscale</option>
+                  <option value="4">4★ Upscale</option>
+                  <option value="5">5★ Luxury</option>
+                  <option value="4plus">4★ &amp; Up</option>
                 </select>
               </label>
               <label class="filter-chip">
@@ -208,6 +227,9 @@
               <span id="agent-saved-count" class="muted">0 saved · 0 comparing</span>
             </div>
             <div class="toolbar-actions">
+              <button type="button" id="btn-open-map" class="btn btn-ghost btn-sm">
+                Map View (OSM)
+              </button>
               <button type="button" id="btn-open-compare" class="btn btn-ghost btn-sm" disabled>
                 Compare Selected (<span id="compare-count">0</span>/3)
               </button>
@@ -469,6 +491,31 @@
               <span class="badge badge-neutral">Future: Multi-Night Split-Stay Stitching</span>
             </div>
           </div>
+
+          <!-- OTA Competitive Gap Analysis & Phase 2 Multi-Source Connectors -->
+          <div class="card panel" id="exec-ota-gap-section">
+            <div class="panel-header">
+              <div>
+                <h3>OTA Competitive Gap Analysis (MakeMyTrip / Goibibo vs. TBO RouteIQ)</h3>
+                <p class="muted">How RouteIQ's engineering guardrails directly rectify recurring B2B/B2C hotel distribution failure modes.</p>
+              </div>
+              <span class="badge badge-crimson">COMPETITIVE MOAT</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table ota-gap-table">
+                <thead>
+                  <tr>
+                    <th>Common OTA Failure Mode</th>
+                    <th>Legacy OTA Pattern (MMT / Goibibo)</th>
+                    <th>TBO RouteIQ Architectural Fix</th>
+                    <th>Verified Prototype Evidence</th>
+                  </tr>
+                </thead>
+                <tbody id="ota-gap-tbody"></tbody>
+              </table>
+            </div>
+            <div class="phase2-connectors-note" id="phase2-connectors-note"></div>
+          </div>
         </section>
       </main>
 
@@ -553,6 +600,23 @@
         <button type="button" id="btn-close-terms" class="icon-btn" aria-label="Close terms modal">&times;</button>
       </div>
       <div id="terms-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Map View Modal (Leaflet.js + OpenStreetMap with graceful offline fallback) -->
+  <div id="map-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="modal-card modal-map card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-info">OPENSTREETMAP · LEAFLET CONNECTOR</span>
+          <h3 id="map-modal-title">Filtered Hotels Geographic View</h3>
+        </div>
+        <button type="button" id="btn-close-map" class="icon-btn" aria-label="Close map modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="hotel-map-canvas" class="hotel-map-canvas"></div>
+        <div id="hotel-map-fallback" class="map-fallback-grid" hidden></div>
+      </div>
     </div>
   </div>
 
