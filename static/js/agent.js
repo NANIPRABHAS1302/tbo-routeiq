@@ -1,0 +1,443 @@
+/**
+ * Normal / Travel Agent Portal (b2c) module.
+ * Handles dynamic city loading, search, filters, 16->Top-K animated routing strip,
+ * 3-column hotel cards, Compare drawer (up to 3 hotels, no internal margins),
+ * Save bookmarks, Why-this-offer panel, and per-offer Terms & Conditions modal.
+ */
+
+import { api } from "./api-client.js";
+
+const MEAL_LABELS = {
+  RO: "RO · Room Only",
+  BB: "BB · Bed & Breakfast",
+  HB: "HB · Half Board",
+  FB: "FB · Full Board",
+  AI: "AI · All Inclusive",
+};
+
+function fmtINR(v) {
+  return "₹" + Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+}
+
+function esc(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function createAgentController({ onSelectCheckout, onToast }) {
+  const state = {
+    lastResponse: null,
+    allHotels: [],
+    compareMap: new Map(),
+    savedSet: new Set(),
+    skipAnimation: false,
+    animTimer: null,
+  };
+
+  function showSkeletons() {
+    const list = document.getElementById("agent-hotel-list");
+    list.innerHTML = Array.from({ length: 4 })
+      .map(() => `<div class="skeleton-card" aria-hidden="true"></div>`)
+      .join("");
+  }
+
+  async function initDestinations() {
+    const select = document.getElementById("agent-city");
+    const res = await api.getHotels();
+    const cities =
+      res.ok && Array.isArray(res.data?.cities) && res.data.cities.length > 0
+        ? res.data.cities
+        : ["Bengaluru", "Dubai", "Goa", "Hyderabad", "Singapore"];
+    select.innerHTML = cities
+      .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+      .join("");
+  }
+
+  function renderRoutingStrip(routing, dedup) {
+    const grid = document.getElementById("supplier-node-grid");
+    const meta = document.getElementById("routing-trace-meta");
+    if (state.animTimer) {
+      clearTimeout(state.animTimer);
+      state.animTimer = null;
+    }
+
+    const selected = new Set(routing?.selected_suppliers || []);
+    const throttled = new Set(routing?.throttled_suppliers || []);
+    const circuitOpen = new Set(routing?.circuit_open_suppliers || []);
+    const reasons = routing?.reason_codes || {};
+
+    const nodes = [];
+    grid.innerHTML = "";
+    for (let i = 1; i <= 16; i += 1) {
+      const sid = `SUP_${String(i).padStart(2, "0")}`;
+      const el = document.createElement("div");
+      el.className = "sup-node";
+      el.dataset.sid = sid;
+      el.innerHTML = `${sid}<small>WAIT</small>`;
+      grid.appendChild(el);
+      nodes.push({ sid, el });
+    }
+
+    const applyNodeState = ({ sid, el }) => {
+      el.className = "sup-node";
+      let label = "SKIPPED";
+      if (selected.has(sid)) {
+        el.classList.add("state-selected");
+        const r = reasons[sid] || [];
+        label = r.includes("EPSILON_EXPLORE")
+          ? "EXPLORE"
+          : r.includes("CONTRACT_MIN_EXPOSURE_FLOOR")
+          ? "FLOOR"
+          : "SELECTED";
+      } else if (circuitOpen.has(sid)) {
+        el.classList.add("state-circuit");
+        label = "CIRCUIT";
+      } else if (throttled.has(sid)) {
+        el.classList.add("state-limited");
+        label = "RPM LTD";
+      }
+      el.innerHTML = `${sid}<small>${label}</small>`;
+    };
+
+    const incompat = dedup?.incompatible_merge_count ?? 0;
+    const merged = dedup?.true_duplicate_count ?? 0;
+    meta.textContent = `Evaluated ${selected.size} of 16 suppliers · ${incompat} Incompatible Merges · ${merged} True Duplicates Merged · Strategy: ${routing?.strategy || "lgbm_epsilon_greedy"}`;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (state.skipAnimation || reducedMotion) {
+      nodes.forEach(applyNodeState);
+      return;
+    }
+
+    let idx = 0;
+    const step = () => {
+      if (idx >= nodes.length) return;
+      applyNodeState(nodes[idx]);
+      idx += 1;
+      state.animTimer = setTimeout(step, 35);
+    };
+    step();
+  }
+
+  function getFilteredHotels() {
+    const maxBudget = document.getElementById("filter-budget").value;
+    const minStars = Number(document.getElementById("filter-stars").value || 0);
+    const meal = document.getElementById("filter-meal").value;
+    const needSpa = document.getElementById("filter-spa").checked;
+    const needPool = document.getElementById("filter-pool").checked;
+    const needRef = document.getElementById("filter-refundable").checked;
+
+    return state.allHotels.filter((h) => {
+      if (maxBudget !== "all" && h.total_price > Number(maxBudget)) return false;
+      if (minStars > 0 && h.star_rating < minStars) return false;
+      if (meal === "breakfast" && h.meal_plan === "RO") return false;
+      if (meal !== "all" && meal !== "breakfast" && h.meal_plan !== meal) return false;
+      if (needSpa && !h.facilities?.spa) return false;
+      if (needPool && !h.facilities?.pool) return false;
+      if (needRef && !h.refundable) return false;
+      return true;
+    });
+  }
+
+  function updateSavedAndCompareUI() {
+    document.getElementById("agent-saved-count").textContent =
+      `${state.savedSet.size} saved · ${state.compareMap.size} comparing`;
+    document.getElementById("compare-count").textContent = String(state.compareMap.size);
+    document.getElementById("btn-open-compare").disabled = state.compareMap.size === 0;
+  }
+
+  function openTermsModal(hotel = null) {
+    const modal = document.getElementById("terms-modal");
+    const body = document.getElementById("terms-modal-body");
+    if (hotel) {
+      const cancelDesc = hotel.refundable
+        ? `Free cancellation until ${hotel.cancel_deadline_hrs} hours prior to check-in (${hotel.best_offer.check_in}).`
+        : "Strictly Non-Refundable — 100% cancellation charge applies upon confirmation.";
+      body.innerHTML = `
+        <p class="muted" style="margin-bottom:0.75rem;"><strong>Prototype Policy for:</strong> ${esc(hotel.hotel_name)} — ${esc(hotel.room_name)} (${esc(hotel.meal_plan)})</p>
+        <ul class="terms-list">
+          <li><strong>Cancellation Deadline:</strong> ${cancelDesc}</li>
+          <li><strong>Refundability Lock:</strong> Hard commercial attribute lock ensures refundable and non-refundable offers are never cross-merged.</li>
+          <li><strong>Tax &amp; Currency Transparency:</strong> Displayed total of <strong>${fmtINR(hotel.total_price)}</strong> (${esc(hotel.currency)}) is tax-inclusive for ${hotel.nights} night(s), ${hotel.rooms} room(s).</li>
+          <li><strong>Price-Change Revalidation Consent:</strong> Supplier rates are revalidated live at checkout; any <code>price_delta</code> pauses booking until explicit agent consent.</li>
+          <li><strong>Idempotency &amp; Timeout Safety:</strong> Stable <code>idempotency_key</code> prevents double bookings; ambiguous timeouts return <code>AMBIGUOUS_CHECK</code>.</li>
+        </ul>
+      `;
+    } else {
+      body.innerHTML = `
+        <p class="muted" style="margin-bottom:0.75rem;"><strong>TBO RouteIQ Prototype Policy (SYNTHETIC PROTOTYPE):</strong></p>
+        <ul class="terms-list">
+          <li><strong>14-Field Hard Compatibility Lock:</strong> Offers must match hotel, dates, occupancy, meal plan, refundability, cancellation deadline, bed type, view, smoking, accessibility, currency, and tax-inclusivity before clustering.</li>
+          <li><strong>Live Revalidation Guarantee:</strong> Cached backup offers are never auto-confirmed; every booking or 1-hop failover revalidates live price and availability.</li>
+          <li><strong>Price-Delta Consent &amp; Idempotency:</strong> Price jumps require explicit agent confirmation, and every checkout uses a deterministic <code>idempotency_key</code> + <code>correlation_id</code>.</li>
+        </ul>
+      `;
+    }
+    modal.hidden = false;
+  }
+
+  function renderCompareDrawer() {
+    const body = document.getElementById("compare-body");
+    const items = Array.from(state.compareMap.values());
+    if (items.length === 0) {
+      body.innerHTML = `<p class="muted">Select up to 3 hotels to compare side by side.</p>`;
+      return;
+    }
+    // Strictly zero internal supplier margins exposed in comparison view
+    body.innerHTML = `
+      <div class="compare-grid">
+        ${items
+          .map(
+            (h) => `
+          <div class="elevated-box">
+            <span class="badge badge-warning">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+            <h4 style="margin-top:0.5rem;">${esc(h.hotel_name)}</h4>
+            <p class="muted">${esc(h.city_name)} · ${esc(h.room_name)}</p>
+            <div class="kv-list" style="margin-top:0.6rem;">
+              <div><span>Total (Tax-Incl.)</span><strong>${fmtINR(h.total_price)}</strong></div>
+              <div><span>Per Night</span><span>${fmtINR(h.per_night_price)}</span></div>
+              <div><span>Meal Plan</span><span>${esc(h.meal_plan)}</span></div>
+              <div><span>Cancellation</span><span>${h.refundable ? `Free (${h.cancel_deadline_hrs}h)` : "Non-Ref"}</span></div>
+              <div><span>Amenities</span><span>Food${h.facilities?.spa ? ", Spa" : ""}${h.facilities?.pool ? ", Pool" : ""}</span></div>
+              <div><span>Suppliers Checked</span><span>${h.compared_suppliers_count} of ${h.total_suppliers}</span></div>
+              <div><span>Reliability Est.</span><span>${h.reliability_pct}%</span></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm btn-compare-book" data-code="${esc(h.hotel_code)}" style="width:100%;">Select Room</button>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    `;
+    body.querySelectorAll(".btn-compare-book").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const h = state.compareMap.get(btn.dataset.code);
+        closeCompareDrawer();
+        if (h) onSelectCheckout(h);
+      });
+    });
+  }
+
+  function openCompareDrawer() {
+    renderCompareDrawer();
+    document.getElementById("compare-backdrop").hidden = false;
+    const dr = document.getElementById("compare-drawer");
+    dr.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(() => dr.classList.add("open"));
+  }
+
+  function closeCompareDrawer() {
+    const dr = document.getElementById("compare-drawer");
+    dr.classList.remove("open");
+    dr.setAttribute("aria-hidden", "true");
+    document.getElementById("compare-backdrop").hidden = true;
+  }
+
+  function renderHotelList() {
+    const list = document.getElementById("agent-hotel-list");
+    const heading = document.getElementById("agent-results-heading");
+    const filtered = getFilteredHotels();
+    const city = document.getElementById("agent-city").value || "All Cities";
+    const nights = state.lastResponse?.nights || 2;
+
+    heading.textContent = `${filtered.length} Hotels in ${city} (${nights} nights)`;
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="card panel"><p class="muted">No hotels match the current filters. Try clearing filters.</p></div>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    filtered.forEach((h) => {
+      const card = document.createElement("article");
+      card.className = "card hotel-card";
+      const isSaved = state.savedSet.has(h.hotel_code);
+      const isComparing = state.compareMap.has(h.hotel_code);
+
+      const attractionsHtml = (h.nearby_attractions || [])
+        .map((a) => `<span class="chip">${esc(a.name)} · ${a.distance_km} km</span>`)
+        .join("");
+
+      const mealLabel = MEAL_LABELS[h.meal_plan] || h.meal_plan;
+      const whyItems = (h.why_this_offer || []).map((r) => `<li>${esc(r)}</li>`).join("");
+
+      card.innerHTML = `
+        <div class="hotel-visual" data-city="${esc(h.city_name)}">
+          <span class="star-badge">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+          <div class="visual-meta">
+            <span>${esc(h.hotel_code)}</span>
+            <span>${esc(h.city_name)}</span>
+          </div>
+        </div>
+
+        <div class="hotel-center">
+          <div>
+            <h4>${esc(h.hotel_name)}</h4>
+            <p class="muted">${esc(h.address)} · <strong>${esc(h.room_name)}</strong></p>
+          </div>
+          <div class="chips-row">${attractionsHtml}</div>
+          <div class="chips-row">
+            <span class="badge badge-warning">${esc(mealLabel)}</span>
+            <span class="badge badge-neutral">Food</span>
+            ${h.facilities?.spa ? `<span class="badge badge-neutral">Spa</span>` : ""}
+            ${h.facilities?.pool ? `<span class="badge badge-neutral">Pool</span>` : ""}
+            ${
+              h.refundable
+                ? `<span class="badge badge-success">Free Cancel · ${h.cancel_deadline_hrs}h</span>`
+                : `<span class="badge badge-crimson">Non-Refundable</span>`
+            }
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-link btn-why-toggle">Why this offer?</button>
+            <button type="button" class="btn-link btn-offer-terms">Terms &amp; Policy</button>
+          </div>
+          <div class="why-panel" hidden>
+            <strong>RouteIQ Offer Explanation</strong>
+            <ul>${whyItems}</ul>
+          </div>
+        </div>
+
+        <div class="hotel-right">
+          <span class="badge badge-info">Compared across ${h.compared_suppliers_count} of ${h.total_suppliers} suppliers</span>
+          <div>
+            <div class="price-total">${fmtINR(h.total_price)}</div>
+            <div class="price-sub">${fmtINR(h.per_night_price)} / night · Tax-inclusive</div>
+            <div class="price-sub">Fulfillment Est: ${h.reliability_pct}%</div>
+          </div>
+          <div class="card-cta-stack">
+            <button type="button" class="btn btn-primary btn-select-room">Select Room</button>
+            <div class="card-secondary-btns">
+              <button type="button" class="btn btn-ghost btn-sm btn-compare-toggle">${isComparing ? "Comparing" : "Compare"}</button>
+              <button type="button" class="btn btn-ghost btn-sm btn-save-toggle">${isSaved ? "Saved ★" : "Save"}</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      card.querySelector(".btn-why-toggle").addEventListener("click", () => {
+        const panel = card.querySelector(".why-panel");
+        panel.hidden = !panel.hidden;
+      });
+      card.querySelector(".btn-offer-terms").addEventListener("click", () => openTermsModal(h));
+      card.querySelector(".btn-select-room").addEventListener("click", () => onSelectCheckout(h));
+
+      card.querySelector(".btn-save-toggle").addEventListener("click", () => {
+        if (state.savedSet.has(h.hotel_code)) {
+          state.savedSet.delete(h.hotel_code);
+        } else {
+          state.savedSet.add(h.hotel_code);
+          onToast(`Saved ${h.hotel_name}`, "ok");
+        }
+        updateSavedAndCompareUI();
+        renderHotelList();
+      });
+
+      card.querySelector(".btn-compare-toggle").addEventListener("click", () => {
+        if (state.compareMap.has(h.hotel_code)) {
+          state.compareMap.delete(h.hotel_code);
+        } else {
+          if (state.compareMap.size >= 3) {
+            onToast("You can compare up to 3 hotels at a time.", "warn");
+            return;
+          }
+          state.compareMap.set(h.hotel_code, h);
+        }
+        updateSavedAndCompareUI();
+        renderHotelList();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  async function runSearch(e = null) {
+    if (e) e.preventDefault();
+    const btn = document.getElementById("btn-agent-search");
+    btn.disabled = true;
+    btn.textContent = "Routing...";
+    showSkeletons();
+
+    const city = document.getElementById("agent-city").value || "Bengaluru";
+    const check_in = document.getElementById("agent-checkin").value;
+    const check_out = document.getElementById("agent-checkout").value;
+    const adults = Number(document.getElementById("agent-adults").value);
+    const childCount = Number(document.getElementById("agent-children").value);
+    const rooms = Number(document.getElementById("agent-rooms").value);
+    const sort_by = document.getElementById("agent-sort").value;
+
+    const res = await api.searchHotels({
+      city,
+      check_in,
+      check_out,
+      adults,
+      children_ages: Array.from({ length: childCount }, (_, i) => 6 + i * 2),
+      rooms,
+      sort_by,
+      seed: Math.floor(Date.now() % 10000),
+    });
+
+    btn.disabled = false;
+    btn.textContent = "Search Hotels";
+
+    if (!res.ok) {
+      onToast(`Search failed (${res.status})`, "warn");
+      return;
+    }
+
+    state.lastResponse = res.data;
+    state.allHotels = res.data.hotels || [];
+    renderRoutingStrip(res.data.routing, res.data.dedup);
+    renderHotelList();
+  }
+
+  function bindEvents() {
+    document.getElementById("agent-search-form").addEventListener("submit", runSearch);
+    document.getElementById("agent-city").addEventListener("change", () => runSearch());
+    document.getElementById("agent-sort").addEventListener("change", () => runSearch());
+
+    ["filter-budget", "filter-stars", "filter-meal", "filter-spa", "filter-pool", "filter-refundable"].forEach(
+      (id) => document.getElementById(id).addEventListener("change", renderHotelList)
+    );
+
+    document.getElementById("btn-clear-filters").addEventListener("click", () => {
+      document.getElementById("filter-budget").value = "all";
+      document.getElementById("filter-stars").value = "0";
+      document.getElementById("filter-meal").value = "all";
+      document.getElementById("filter-spa").checked = false;
+      document.getElementById("filter-pool").checked = false;
+      document.getElementById("filter-refundable").checked = false;
+      renderHotelList();
+    });
+
+    document.getElementById("btn-skip-routing-anim").addEventListener("click", () => {
+      state.skipAnimation = true;
+      if (state.lastResponse) {
+        renderRoutingStrip(state.lastResponse.routing, state.lastResponse.dedup);
+      }
+      onToast("Routing animation skipped.", "ok");
+    });
+
+    document.getElementById("btn-open-compare").addEventListener("click", openCompareDrawer);
+    document.getElementById("btn-close-compare").addEventListener("click", closeCompareDrawer);
+    document.getElementById("compare-backdrop").addEventListener("click", closeCompareDrawer);
+
+    document.getElementById("btn-open-general-terms").addEventListener("click", () => openTermsModal(null));
+    document.getElementById("btn-close-terms").addEventListener("click", () => {
+      document.getElementById("terms-modal").hidden = true;
+    });
+    document.getElementById("terms-modal").addEventListener("click", (e) => {
+      if (e.target.id === "terms-modal") e.target.hidden = true;
+    });
+  }
+
+  return {
+    async init() {
+      bindEvents();
+      await initDestinations();
+      await runSearch();
+    },
+    runSearch,
+  };
+}
