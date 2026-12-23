@@ -1,21 +1,25 @@
-"""TTL-bounded backup cache and safe booking failover for TBO RouteIQ.
+"""TTL-bounded backup cache and safe 1-hop booking failover for TBO RouteIQ.
 
 Guarantees:
 1. TTL-bounded backup store holding offer fingerprints and policy snapshots.
-2. Never auto-confirms from cache; always requires revalidation.
-3. Surfaces price_delta on revalidation/price drift.
-4. Enforces idempotency_key deduplication.
+2. Never auto-confirms from cache; always requires live revalidation.
+3. Revalidates price/availability on 1-hop failover and surfaces price_delta for agent consent.
+4. Enforces idempotency_key deduplication (no double bookings).
 5. Returns AMBIGUOUS_CHECK on ambiguous timeouts so callers check status before retrying.
+6. Attaches a correlation_id to every booking event for the Ops Console log.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import json
 import time
 from typing import Any
+import uuid
 
+from routeiq.dedup import are_compatible
 from routeiq.models import BookingRequest, BookingResponse, Offer
 
 
@@ -44,6 +48,16 @@ def compute_offer_fingerprint(offer: Offer) -> str:
     return hashlib.sha256(raw).hexdigest()[:24]
 
 
+def _extract_policy_snapshot(offer: Offer) -> dict[str, Any]:
+    return dict(offer.policy_snapshot) or {
+        "meal_plan": offer.meal_plan,
+        "refundable": offer.refundable,
+        "cancel_deadline_hrs": offer.cancel_deadline_hrs,
+        "tax_inclusive": offer.tax_inclusive,
+        "currency": offer.currency,
+    }
+
+
 @dataclass
 class CacheEntry:
     fingerprint: str
@@ -58,7 +72,7 @@ class CacheEntry:
 
 
 class FailoverCacheStore:
-    """TTL-bounded offer cache with idempotency tracking and safe checkout state machine."""
+    """TTL-bounded offer cache with idempotency tracking, 1-hop failover, and Ops audit log."""
 
     def __init__(self, *, ttl_seconds: float = 120.0, max_entries: int = 5000) -> None:
         self.ttl_seconds = ttl_seconds
@@ -66,17 +80,38 @@ class FailoverCacheStore:
         self._entries: dict[str, CacheEntry] = {}
         self._idempotency_results: dict[str, BookingResponse] = {}
         self._ambiguous_keys: set[str] = set()
+        self._event_log: list[dict[str, Any]] = []
+
+    def _emit_event(
+        self,
+        *,
+        correlation_id: str,
+        idempotency_key: str,
+        event_type: str,
+        supplier_id: str,
+        details: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        ev = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "correlation_id": correlation_id,
+            "idempotency_key": idempotency_key,
+            "event_type": event_type,
+            "supplier_id": supplier_id,
+            "details": details or {},
+        }
+        self._event_log.append(ev)
+        return ev
+
+    def get_event_log(self, correlation_id: str | None = None) -> list[dict[str, Any]]:
+        """Return Ops Console audit events (all or filtered by correlation_id)."""
+        if correlation_id is None:
+            return list(self._event_log)
+        return [e for e in self._event_log if e["correlation_id"] == correlation_id]
 
     def put_offer(self, offer: Offer, *, now: float | None = None) -> str:
         t = time.monotonic() if now is None else now
         fp = compute_offer_fingerprint(offer)
-        policy = dict(offer.policy_snapshot) or {
-            "meal_plan": offer.meal_plan,
-            "refundable": offer.refundable,
-            "cancel_deadline_hrs": offer.cancel_deadline_hrs,
-            "tax_inclusive": offer.tax_inclusive,
-            "currency": offer.currency,
-        }
+        policy = _extract_policy_snapshot(offer)
         if len(self._entries) >= self.max_entries:
             oldest_key = min(self._entries, key=lambda k: self._entries[k].stored_at)
             del self._entries[oldest_key]
@@ -98,34 +133,237 @@ class FailoverCacheStore:
             return None
         return entry
 
+    def find_compatible_backups(
+        self, primary_offer: Offer, *, now: float | None = None
+    ) -> list[Offer]:
+        """Return non-expired cached offers commercially compatible with primary_offer from other suppliers."""
+        t = time.monotonic() if now is None else now
+        expired_keys: list[str] = []
+        compatible: list[Offer] = []
+        for fp, entry in self._entries.items():
+            if entry.is_expired(now=t):
+                expired_keys.append(fp)
+                continue
+            cand = entry.offer
+            if cand.supplier_id == primary_offer.supplier_id:
+                continue
+            ok, _ = are_compatible(primary_offer, cand)
+            if ok:
+                compatible.append(cand)
+        for fp in expired_keys:
+            del self._entries[fp]
+        compatible.sort(key=lambda o: (o.sell_price, o.latency_ms, o.offer_id))
+        return compatible
+
     def get_booking_status(self, idempotency_key: str) -> BookingResponse | None:
         return self._idempotency_results.get(idempotency_key)
 
+    def _attempt_one_hop_failover(
+        self,
+        req: BookingRequest,
+        *,
+        correlation_id: str,
+        events: list[dict[str, Any]],
+    ) -> BookingResponse | None:
+        if req.max_failover_hops < 1:
+            return None
+
+        # Candidate selection: explicit backup_offers first (live), then compatible cached offers
+        candidate: Offer | None = None
+        candidate_from_cache = False
+        for bo in req.backup_offers:
+            if bo.supplier_id == req.offer.supplier_id:
+                continue
+            ok, _ = are_compatible(req.offer, bo)
+            if ok:
+                candidate = bo
+                candidate_from_cache = False
+                break
+
+        if candidate is None:
+            cached_backups = self.find_compatible_backups(req.offer)
+            if cached_backups:
+                candidate = cached_backups[0]
+                candidate_from_cache = True
+
+        if candidate is None:
+            return None
+
+        b_fp = compute_offer_fingerprint(candidate)
+        b_policy = _extract_policy_snapshot(candidate)
+        events.append(
+            self._emit_event(
+                correlation_id=correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="FAILOVER_HOP_1_INITIATED",
+                supplier_id=candidate.supplier_id,
+                details={
+                    "from_supplier": req.offer.supplier_id,
+                    "to_supplier": candidate.supplier_id,
+                    "candidate_from_cache": candidate_from_cache,
+                    "backup_fingerprint": b_fp,
+                },
+            )
+        )
+
+        # Never auto-confirm a cached backup without live revalidation price
+        has_live_price = candidate.offer_id in req.backup_live_prices
+        if candidate_from_cache and not has_live_price:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="FAILOVER_CACHE_REVALIDATION_REQUIRED",
+                    supplier_id=candidate.supplier_id,
+                    details={"backup_fingerprint": b_fp},
+                )
+            )
+            return BookingResponse(
+                status="REVALIDATION_REQUIRED",
+                idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=candidate.supplier_id,
+                offer_fingerprint=b_fp,
+                confirmed=False,
+                revalidated=False,
+                from_cache=True,
+                failover_used=True,
+                failover_hops=1,
+                price_delta=0.0,
+                previous_price=req.expected_sell_price,
+                live_price=None,
+                message="1-hop failover found cached backup; live supplier revalidation required before confirmation.",
+                policy_snapshot=b_policy,
+                events=events,
+            )
+
+        backup_live_price = (
+            req.backup_live_prices[candidate.offer_id]
+            if has_live_price
+            else candidate.sell_price
+        )
+        price_delta = round(backup_live_price - req.expected_sell_price, 2)
+
+        events.append(
+            self._emit_event(
+                correlation_id=correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="FAILOVER_REVALIDATED",
+                supplier_id=candidate.supplier_id,
+                details={
+                    "previous_price": req.expected_sell_price,
+                    "live_price": backup_live_price,
+                    "price_delta": price_delta,
+                    "agent_price_consent": req.agent_price_consent,
+                },
+            )
+        )
+
+        if abs(price_delta) > 0.01 and not req.agent_price_consent:
+            return BookingResponse(
+                status="PRICE_CHANGED_CONFIRM_REQUIRED",
+                idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=candidate.supplier_id,
+                offer_fingerprint=b_fp,
+                confirmed=False,
+                revalidated=True,
+                from_cache=candidate_from_cache,
+                failover_used=True,
+                failover_hops=1,
+                price_delta=price_delta,
+                previous_price=req.expected_sell_price,
+                live_price=backup_live_price,
+                message=(
+                    f"1-hop failover to {candidate.supplier_id} revalidated with "
+                    f"price_delta {price_delta:+.2f}; agent consent required."
+                ),
+                policy_snapshot=b_policy,
+                events=events,
+            )
+
+        ref = f"RIQ-FO-{b_fp[:8].upper()}"
+        events.append(
+            self._emit_event(
+                correlation_id=correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="FAILOVER_CONFIRMED",
+                supplier_id=candidate.supplier_id,
+                details={"booking_reference": ref, "price_delta": price_delta},
+            )
+        )
+        return BookingResponse(
+            status="CONFIRMED",
+            idempotency_key=req.idempotency_key,
+            correlation_id=correlation_id,
+            supplier_id=candidate.supplier_id,
+            offer_fingerprint=b_fp,
+            confirmed=True,
+            revalidated=True,
+            from_cache=candidate_from_cache,
+            failover_used=True,
+            failover_hops=1,
+            price_delta=price_delta,
+            previous_price=req.expected_sell_price,
+            live_price=backup_live_price,
+            booking_reference=ref,
+            message=f"Booking confirmed via 1-hop failover on {candidate.supplier_id}.",
+            policy_snapshot=b_policy,
+            events=events,
+        )
+
     def book_with_safeguards(self, req: BookingRequest) -> BookingResponse:
-        # 1) Idempotency deduplication first
+        # 1) Idempotency deduplication first (zero double bookings)
         existing = self._idempotency_results.get(req.idempotency_key)
         if existing is not None:
+            replay_ev = self._emit_event(
+                correlation_id=existing.correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="DUPLICATE_REPLAY_BLOCKED",
+                supplier_id=existing.supplier_id or req.offer.supplier_id,
+                details={"prior_status": existing.status},
+            )
             return existing.model_copy(
                 update={
                     "status": "DUPLICATE_REPLAY",
                     "message": f"Idempotent replay of prior result ({existing.status}); no duplicate charge.",
+                    "events": [*existing.events, replay_ev],
                 }
             )
 
+        correlation_id = req.correlation_id or f"corr-{uuid.uuid4().hex[:12]}"
         fp = compute_offer_fingerprint(req.offer)
-        policy = dict(req.offer.policy_snapshot) or {
-            "meal_plan": req.offer.meal_plan,
-            "refundable": req.offer.refundable,
-            "cancel_deadline_hrs": req.offer.cancel_deadline_hrs,
-            "tax_inclusive": req.offer.tax_inclusive,
-            "currency": req.offer.currency,
-        }
+        policy = _extract_policy_snapshot(req.offer)
+        events: list[dict[str, Any]] = [
+            self._emit_event(
+                correlation_id=correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="BOOKING_INITIATED",
+                supplier_id=req.offer.supplier_id,
+                details={
+                    "offer_fingerprint": fp,
+                    "from_cache": req.from_cache,
+                    "expected_sell_price": req.expected_sell_price,
+                },
+            )
+        ]
 
         # 2) Never auto-confirm from cache without live revalidation
         if req.from_cache and req.simulate_live_price is None:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="CACHE_REVALIDATION_REQUIRED",
+                    supplier_id=req.offer.supplier_id,
+                    details={"offer_fingerprint": fp},
+                )
+            )
             resp = BookingResponse(
                 status="REVALIDATION_REQUIRED",
                 idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=req.offer.supplier_id,
                 offer_fingerprint=fp,
                 confirmed=False,
                 revalidated=False,
@@ -135,16 +373,28 @@ class FailoverCacheStore:
                 live_price=None,
                 message="Cached offer cannot be auto-confirmed; live supplier revalidation required.",
                 policy_snapshot=policy,
+                events=events,
             )
             self._idempotency_results[req.idempotency_key] = resp
             return resp
 
-        # 3) Ambiguous timeout handling: do NOT blindly retry
+        # 3) Ambiguous timeout handling: NEVER blindly retry or auto-failover
         if req.simulate_ambiguous_timeout:
             self._ambiguous_keys.add(req.idempotency_key)
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="AMBIGUOUS_TIMEOUT",
+                    supplier_id=req.offer.supplier_id,
+                    details={"action": "CHECK_STATUS_BEFORE_RETRY"},
+                )
+            )
             resp = BookingResponse(
                 status="AMBIGUOUS_CHECK",
                 idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=req.offer.supplier_id,
                 offer_fingerprint=fp,
                 confirmed=False,
                 revalidated=True,
@@ -154,15 +404,34 @@ class FailoverCacheStore:
                 live_price=req.simulate_live_price,
                 message="Ambiguous supplier timeout. Call status check before retrying to avoid double booking.",
                 policy_snapshot=policy,
+                events=events,
             )
             self._idempotency_results[req.idempotency_key] = resp
             return resp
 
-        # 4) Explicit supplier failure
+        # 4) Explicit supplier failure -> attempt bounded 1-hop failover if available
         if req.simulate_supplier_error:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="PRIMARY_SUPPLIER_ERROR",
+                    supplier_id=req.offer.supplier_id,
+                    details={"max_failover_hops": req.max_failover_hops},
+                )
+            )
+            failover_resp = self._attempt_one_hop_failover(
+                req, correlation_id=correlation_id, events=events
+            )
+            if failover_resp is not None:
+                self._idempotency_results[req.idempotency_key] = failover_resp
+                return failover_resp
+
             resp = BookingResponse(
                 status="FAILED",
                 idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=req.offer.supplier_id,
                 offer_fingerprint=fp,
                 confirmed=False,
                 revalidated=True,
@@ -170,19 +439,39 @@ class FailoverCacheStore:
                 price_delta=0.0,
                 previous_price=req.expected_sell_price,
                 live_price=req.simulate_live_price,
-                message="Supplier returned hard failure during booking.",
+                message="Supplier returned hard failure during booking and no compatible backup succeeded.",
                 policy_snapshot=policy,
+                events=events,
             )
             self._idempotency_results[req.idempotency_key] = resp
             return resp
 
         # 5) Live price check and price_delta surfacing
-        live_price = req.simulate_live_price if req.simulate_live_price is not None else req.offer.sell_price
+        live_price = (
+            req.simulate_live_price
+            if req.simulate_live_price is not None
+            else req.offer.sell_price
+        )
         price_delta = round(live_price - req.expected_sell_price, 2)
-        if abs(price_delta) > 0.01:
+        if abs(price_delta) > 0.01 and not req.agent_price_consent:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="PRICE_DRIFT_DETECTED",
+                    supplier_id=req.offer.supplier_id,
+                    details={
+                        "previous_price": req.expected_sell_price,
+                        "live_price": live_price,
+                        "price_delta": price_delta,
+                    },
+                )
+            )
             resp = BookingResponse(
                 status="PRICE_CHANGED_CONFIRM_REQUIRED",
                 idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=req.offer.supplier_id,
                 offer_fingerprint=fp,
                 confirmed=False,
                 revalidated=True,
@@ -192,25 +481,38 @@ class FailoverCacheStore:
                 live_price=live_price,
                 message=f"Live price changed by {price_delta:+.2f}; explicit re-confirmation required.",
                 policy_snapshot=policy,
+                events=events,
             )
             self._idempotency_results[req.idempotency_key] = resp
             return resp
 
         # 6) Safe confirmed booking
         ref = f"RIQ-{fp[:8].upper()}"
+        events.append(
+            self._emit_event(
+                correlation_id=correlation_id,
+                idempotency_key=req.idempotency_key,
+                event_type="BOOKING_CONFIRMED",
+                supplier_id=req.offer.supplier_id,
+                details={"booking_reference": ref, "live_price": live_price},
+            )
+        )
         resp = BookingResponse(
             status="CONFIRMED",
             idempotency_key=req.idempotency_key,
+            correlation_id=correlation_id,
+            supplier_id=req.offer.supplier_id,
             offer_fingerprint=fp,
             confirmed=True,
             revalidated=True,
             from_cache=req.from_cache,
-            price_delta=0.0,
+            price_delta=price_delta,
             previous_price=req.expected_sell_price,
             live_price=live_price,
             booking_reference=ref,
             message="Booking confirmed after live validation.",
             policy_snapshot=policy,
+            events=events,
         )
         self._idempotency_results[req.idempotency_key] = resp
         return resp

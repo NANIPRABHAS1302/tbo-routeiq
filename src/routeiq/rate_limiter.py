@@ -56,6 +56,15 @@ class SupplierRateLimiter:
         while bucket.window_timestamps and bucket.window_timestamps[0] <= cutoff:
             bucket.window_timestamps.popleft()
 
+    def has_quota(self, supplier_id: str, *, cost: float = 1.0) -> bool:
+        """Check if `supplier_id` currently has enough tokens without consuming them."""
+        now = self._clock()
+        bucket = self._buckets.get(supplier_id)
+        if bucket is None:
+            return True
+        self._refill_and_prune(bucket, now)
+        return bucket.tokens >= cost
+
     def allow(self, supplier_id: str, *, cost: float = 1.0) -> bool:
         """Attempt to consume `cost` tokens for `supplier_id`."""
         now = self._clock()
