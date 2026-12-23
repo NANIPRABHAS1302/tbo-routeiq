@@ -43,31 +43,31 @@ export function createExecutiveController({ onToast }) {
       {
         title: "AI / ML Pillar",
         rows: [
-          ["Dup Precision", `${(pillars.ai_ml.duplicate_precision.mean * 100).toFixed(1)}%`],
-          ["Dup Recall", `${(pillars.ai_ml.duplicate_recall.mean * 100).toFixed(1)}%`],
-          ["False Merge Count", `${pillars.ai_ml.false_merge_count.mean.toFixed(0)}`],
-          ["Best-Offer Coverage", `${(pillars.ai_ml.best_offer_coverage_recall.mean * 100).toFixed(1)}%`],
-          ["Bandit Adaptation", `${pillars.ai_ml.bandit_adaptation_score.mean.toFixed(1)}%`],
+          ["Dup Precision", `${(pillars.ai_ml.duplicate_precision.mean * 100).toFixed(1)}%`, "TP / (TP + FP) on labelled offer pairs"],
+          ["Dup Recall", `${(pillars.ai_ml.duplicate_recall.mean * 100).toFixed(1)}%`, "TP / (TP + FN) on labelled offer pairs"],
+          ["False Merge Count", `${pillars.ai_ml.false_merge_count.mean.toFixed(0)}`, "0 false merges across 30-seed benchmark & 580-pair stress test"],
+          ["Best-Offer Coverage", `${(pillars.ai_ml.best_offer_coverage_recall.mean * 100).toFixed(1)}%`, "Fraction of searches where selected top-5 covers >=92% of 16-supplier oracle EV"],
+          ["Bandit Drift Delta", `${pillars.ai_ml.bandit_adaptation_score.mean.toFixed(1)}%`, "Post-drift vs pre-drift EV % change on supplier_drift steps (negative reflects exogenous -0.25 tier-0 reliability shock; see docs/BENCHMARK_AUDIT.md)"],
         ],
       },
       {
         title: "Engineering Pillar",
         rows: [
-          ["Timeout Rate", `${pillars.engineering.timeout_rate_pct.mean.toFixed(2)}%`],
-          ["Circuit Trips", `${pillars.engineering.circuit_breaker_trips.mean.toFixed(1)}`],
-          ["1-Hop Failover Rec.", `${pillars.engineering.failover_recovery_rate_pct.mean.toFixed(1)}%`],
-          ["API Key Failovers", `${pillars.engineering.api_key_failover_count.mean.toFixed(1)}`],
-          ["Cache Hit Rate", `${pillars.engineering.cache_hit_rate_pct.mean.toFixed(1)}%`],
+          ["Timeout Rate", `${pillars.engineering.timeout_rate_pct.mean.toFixed(2)}%`, "Supplier calls hitting >=1800 ms timeout / total supplier calls"],
+          ["Circuit Trips", `${pillars.engineering.circuit_breaker_trips.mean.toFixed(1)}`, "Mean circuit-breaker openings per 30-search seed"],
+          ["1-Hop Failover Rec.", `${pillars.engineering.failover_recovery_rate_pct.mean.toFixed(1)}%`, "Confirmed 1-hop failover bookings / primary checkout failures"],
+          ["API Key Failovers", `${pillars.engineering.api_key_failover_count.mean.toFixed(1)}`, "Automatic primary->secondary key switches on simulated HTTP 401/429"],
+          ["Cache Hit Rate", `${pillars.engineering.cache_hit_rate_pct.mean.toFixed(1)}%`, "Compatible non-expired cache lookups found / total cache lookups"],
         ],
       },
       {
         title: "Business Pillar",
         rows: [
-          ["Supplier Calls Saved", `${pillars.business.supplier_calls_saved_pct.mean.toFixed(1)}%`],
-          ["Look-to-Book (L2B)", `${pillars.business.look_to_book_ratio.mean.toFixed(1)} : 1`],
-          ["Conversion Rate", `${pillars.business.conversion_rate_pct.mean.toFixed(1)}%`],
-          ["EV / 1k Searches", `₹${pillars.business.expected_net_contribution_per_1k_searches.mean.toFixed(0)}`],
-          ["Kept Margin %", `${pillars.business.kept_margin_pct.mean.toFixed(1)}%`],
+          ["Supplier Calls Saved", `${pillars.business.supplier_calls_saved_pct.mean.toFixed(1)}%`, "(1 - avg_supplier_calls / 16) * 100"],
+          ["Supplier L2B (Calls/Book)", `${pillars.business.look_to_book_ratio.mean.toFixed(1)} : 1`, "Total supplier API search calls / confirmed bookings (NOT customer searches per booking; customer searches/booking is ~3.35:1)"],
+          ["Conversion Rate", `${pillars.business.conversion_rate_pct.mean.toFixed(1)}%`, "Confirmed bookings / total searches * 100"],
+          ["EV / 1k Searches", `₹${pillars.business.expected_net_contribution_per_1k_searches.mean.toFixed(0)}`, "Mean top-ranked conditional Expected Net Contribution * 1,000 searches"],
+          ["Kept Margin %", `${pillars.business.kept_margin_pct.mean.toFixed(1)}%`, "Sum(sell - net_cost - fees - cancel_loss) / Sum(sell_price) on confirmed bookings"],
         ],
       },
     ];
@@ -78,7 +78,10 @@ export function createExecutiveController({ onToast }) {
         <div class="card pillar-card">
           <span class="pillar-title">${c.title}</span>
           ${c.rows
-            .map(([label, val]) => `<div class="pillar-metric"><span>${label}</span><strong>${val}</strong></div>`)
+            .map(
+              ([label, val, tip]) =>
+                `<div class="pillar-metric" title="${esc(tip || label)}"><span>${label}</span><strong>${val}</strong></div>`
+            )
             .join("")}
         </div>
       `

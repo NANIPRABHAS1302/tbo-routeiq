@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" role="img" aria-label="Representative luxury hotel exterior">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="55%" stop-color="#1E1B3A"/>
+      <stop offset="100%" stop-color="#3B1328"/>
+    </linearGradient>
+    <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <circle cx="325" cy="54" r="26" fill="#F59E0B" opacity="0.18"/>
+  <circle cx="325" cy="54" r="14" fill="#F59E0B" opacity="0.55"/>
+  <!-- Background skyline -->
+  <rect x="18" y="112" width="52" height="108" fill="#131B2E" rx="2"/>
+  <rect x="315" y="100" width="66" height="120" fill="#131B2E" rx="2"/>
+  <!-- Main Hotel Tower -->
+  <rect x="92" y="48" width="186" height="172" fill="url(#tower)" stroke="#334155" stroke-width="1.5" rx="4"/>
+  <rect x="128" y="34" width="114" height="16" fill="#1E293B" stroke="#E11D48" stroke-width="1.2" rx="2"/>
+  <!-- Illuminated Windows Grid -->
+  <g fill="#FDE68A" opacity="0.82">
+    <rect x="110" y="66" width="22" height="12" rx="1.5"/>
+    <rect x="144" y="66" width="22" height="12" rx="1.5"/>
+    <rect x="178" y="66" width="22" height="12" rx="1.5"/>
+    <rect x="212" y="66" width="22" height="12" rx="1.5"/>
+    <rect x="246" y="66" width="16" height="12" rx="1.5" opacity="0.4"/>
+    <rect x="110" y="92" width="22" height="12" rx="1.5" opacity="0.45"/>
+    <rect x="144" y="92" width="22" height="12" rx="1.5"/>
+    <rect x="178" y="92" width="22" height="12" rx="1.5"/>
+    <rect x="212" y="92" width="22" height="12" rx="1.5" opacity="0.5"/>
+    <rect x="246" y="92" width="16" height="12" rx="1.5"/>
+    <rect x="110" y="118" width="22" height="12" rx="1.5"/>
+    <rect x="144" y="118" width="22" height="12" rx="1.5" opacity="0.35"/>
+    <rect x="178" y="118" width="22" height="12" rx="1.5"/>
+    <rect x="212" y="118" width="22" height="12" rx="1.5"/>
+    <rect x="246" y="118" width="16" height="12" rx="1.5"/>
+    <rect x="110" y="144" width="22" height="12" rx="1.5"/>
+    <rect x="144" y="144" width="22" height="12" rx="1.5"/>
+    <rect x="178" y="144" width="22" height="12" rx="1.5" opacity="0.4"/>
+    <rect x="212" y="144" width="22" height="12" rx="1.5"/>
+    <rect x="246" y="144" width="16" height="12" rx="1.5"/>
+  </g>
+  <!-- Grand Entrance Canopy -->
+  <rect x="142" y="178" width="86" height="42" fill="#0B0F19" stroke="#F59E0B" stroke-width="1.2"/>
+  <rect x="126" y="174" width="118" height="7" fill="#E11D48" rx="2"/>
+  <!-- Reflecting Pool / Plaza -->
+  <rect x="0" y="220" width="400" height="40" fill="#090D16"/>
+  <rect x="92" y="226" width="186" height="14" fill="url(#glow)" opacity="0.35" rx="6"/>
+</svg>

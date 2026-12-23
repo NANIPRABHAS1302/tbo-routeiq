@@ -21,7 +21,29 @@ export function createAdminController({ onToast }) {
   const state = {
     activeInspector: "routing",
     lastTrace: null,
+    telemetry: {
+      scenario: "None (Idle)",
+      status: "READY",
+      supplier: "—",
+      correlationId: "—",
+      outcome: "Awaiting synthetic fault trigger or Agent Portal checkout.",
+    },
   };
+
+  function renderDemoTelemetry() {
+    const t = state.telemetry;
+    const elScenario = document.getElementById("tel-scenario");
+    if (!elScenario) return;
+    elScenario.textContent = t.scenario;
+    document.getElementById("tel-status").textContent = t.status;
+    document.getElementById("tel-supplier").textContent = t.supplier;
+    document.getElementById("tel-corr-id").textContent = t.correlationId;
+    document.getElementById("tel-outcome").textContent = t.outcome;
+    const traceBtn = document.getElementById("btn-trace-latest-corr");
+    if (traceBtn) {
+      traceBtn.disabled = !t.correlationId || t.correlationId === "—";
+    }
+  }
 
   async function loadConfig() {
     const res = await api.getAdminConfig();
@@ -175,6 +197,17 @@ export function createAdminController({ onToast }) {
 
     const list = document.getElementById("admin-event-timeline");
     const events = res.data.events || [];
+    if (events.length > 0 && state.telemetry.correlationId === "—") {
+      const latest = events[0];
+      state.telemetry = {
+        scenario: "Portal / Live Checkout",
+        status: latest.event_type,
+        supplier: latest.supplier_id || "—",
+        correlationId: latest.correlation_id || "—",
+        outcome: `Captured live event ${latest.event_type} (idem: ${latest.idempotency_key}).`,
+      };
+      renderDemoTelemetry();
+    }
     if (events.length === 0) {
       list.innerHTML = `<p class="muted">No events found${correlationId ? ` for correlation_id ${esc(correlationId)}` : ""}. Trigger a checkout or fault simulation to trace live events.</p>`;
       return;
@@ -216,6 +249,24 @@ export function createAdminController({ onToast }) {
       out.className = "feedback-banner ok";
       const cid = res.data.correlation_id ? ` [correlation_id: ${res.data.correlation_id}]` : "";
       out.textContent = `${res.data.status}: ${res.data.message}${cid}`;
+      if (faultType === "reset") {
+        state.telemetry = {
+          scenario: "Reset Demo",
+          status: "READY",
+          supplier: "ALL (16)",
+          correlationId: "—",
+          outcome: res.data.message,
+        };
+      } else {
+        state.telemetry = {
+          scenario: faultType,
+          status: res.data.status || "EXECUTED",
+          supplier: res.data.booking?.supplier_id || res.data.supplier_id || sup,
+          correlationId: res.data.correlation_id || "—",
+          outcome: res.data.message || "Completed.",
+        };
+      }
+      renderDemoTelemetry();
       onToast(`Simulated ${faultType}`, "ok");
       await Promise.all([loadSuppliers(), loadEvents(), loadConfig()]);
     } else {
@@ -240,6 +291,19 @@ export function createAdminController({ onToast }) {
     document
       .getElementById("btn-fault-reset")
       .addEventListener("click", () => triggerFault("reset"));
+    document
+      .getElementById("btn-telemetry-reset")
+      ?.addEventListener("click", () => triggerFault("reset"));
+    document
+      .getElementById("btn-trace-latest-corr")
+      ?.addEventListener("click", () => {
+        const cid = state.telemetry.correlationId;
+        if (cid && cid !== "—") {
+          document.getElementById("corr-filter-input").value = cid;
+          loadEvents(cid);
+        }
+      });
+    renderDemoTelemetry();
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {

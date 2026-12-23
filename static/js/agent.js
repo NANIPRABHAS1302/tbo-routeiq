@@ -15,6 +15,19 @@ const MEAL_LABELS = {
   AI: "AI · All Inclusive",
 };
 
+const STRATEGY_LABELS = {
+  lgbm_epsilon_greedy: "RouteIQ Adaptive Router",
+  static_top_k: "Static Top-K Router",
+  random_k: "Random-K Baseline",
+  all_suppliers: "Full 16-Supplier Fan-Out",
+};
+
+const HOTEL_VISUALS = [
+  { src: "/static/img/hotel-exterior.svg", label: "Exterior" },
+  { src: "/static/img/hotel-room.svg", label: "Suite Room" },
+  { src: "/static/img/hotel-spa.svg", label: "Dining & Spa" },
+];
+
 function fmtINR(v) {
   return "₹" + Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 }
@@ -104,7 +117,9 @@ export function createAgentController({ onSelectCheckout, onToast }) {
 
     const incompat = dedup?.incompatible_merge_count ?? 0;
     const merged = dedup?.true_duplicate_count ?? 0;
-    meta.textContent = `Evaluated ${selected.size} of 16 suppliers · ${incompat} Incompatible Merges · ${merged} True Duplicates Merged · Strategy: ${routing?.strategy || "lgbm_epsilon_greedy"}`;
+    const friendlyStrategy =
+      STRATEGY_LABELS[routing?.strategy] || "RouteIQ Adaptive Router";
+    meta.textContent = `Evaluated ${selected.size} of 16 suppliers · ${incompat} Incompatible Merges · ${merged} True Duplicates Merged · Engine: ${friendlyStrategy}`;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (state.skipAnimation || reducedMotion) {
@@ -250,11 +265,12 @@ export function createAgentController({ onSelectCheckout, onToast }) {
     }
 
     list.innerHTML = "";
-    filtered.forEach((h) => {
+    filtered.forEach((h, cardIdx) => {
       const card = document.createElement("article");
       card.className = "card hotel-card";
       const isSaved = state.savedSet.has(h.hotel_code);
       const isComparing = state.compareMap.has(h.hotel_code);
+      const visual = HOTEL_VISUALS[(cardIdx + h.star_rating) % HOTEL_VISUALS.length];
 
       const attractionsHtml = (h.nearby_attractions || [])
         .map((a) => `<span class="chip">${esc(a.name)} · ${a.distance_km} km</span>`)
@@ -265,10 +281,16 @@ export function createAgentController({ onSelectCheckout, onToast }) {
 
       card.innerHTML = `
         <div class="hotel-visual" data-city="${esc(h.city_name)}">
-          <span class="star-badge">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
-          <div class="visual-meta">
-            <span>${esc(h.hotel_code)}</span>
-            <span>${esc(h.city_name)}</span>
+          <img class="hotel-photo" src="${visual.src}" alt="${esc(h.hotel_name)} — ${visual.label} (Representative Synthetic Imagery)" loading="lazy" />
+          <div class="visual-overlay">
+            <span class="star-badge">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+            <div class="visual-bottom">
+              <div class="visual-meta">
+                <span>${esc(h.hotel_code)} · ${visual.label}</span>
+                <span>${esc(h.city_name)}</span>
+              </div>
+              <span class="synthetic-img-tag">Representative Synthetic Imagery</span>
+            </div>
           </div>
         </div>
 

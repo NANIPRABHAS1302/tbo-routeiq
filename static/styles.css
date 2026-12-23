@@ -58,6 +58,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 code {
@@ -295,10 +296,11 @@ code {
 /* Main Content */
 .main-content {
   flex: 1;
-  padding: 1.15rem 1.25rem 5rem;
+  padding: 1.15rem 1.25rem 2.5rem;
   max-width: 1440px;
   width: 100%;
   margin: 0 auto;
+  min-width: 0;
 }
 
 .role-view {
@@ -604,20 +606,47 @@ code {
 }
 
 .hotel-visual {
+  position: relative;
   border-radius: 10px;
-  min-height: 168px;
-  padding: 0.8rem;
+  min-height: 176px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: #0B1120;
+}
+
+.hotel-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.visual-overlay {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  min-height: 176px;
+  padding: 0.7rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid var(--border);
-  background: linear-gradient(135deg, #1E1B4B 0%, #3F1027 52%, #0F172A 100%);
+  background: linear-gradient(180deg, rgba(8, 11, 18, 0.35) 0%, rgba(8, 11, 18, 0.1) 45%, rgba(8, 11, 18, 0.88) 100%);
 }
 
-.hotel-visual[data-city="Goa"] { background: linear-gradient(135deg, #0C4A6E 0%, #4C1226 58%, #0F172A 100%); }
-.hotel-visual[data-city="Dubai"] { background: linear-gradient(135deg, #451A03 0%, #581227 55%, #111827 100%); }
-.hotel-visual[data-city="Singapore"] { background: linear-gradient(135deg, #064E3B 0%, #4C1025 58%, #0F172A 100%); }
-.hotel-visual[data-city="Hyderabad"] { background: linear-gradient(135deg, #312E81 0%, #50112A 55%, #111827 100%); }
+.visual-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.synthetic-img-tag {
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  color: rgba(248, 250, 252, 0.72);
+  text-transform: uppercase;
+}
 
 .star-badge {
   align-self: flex-start;
@@ -749,6 +778,80 @@ code {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
+}
+
+/* Active Demo Telemetry Panel under Failure Simulator */
+.demo-telemetry-panel {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--elevated);
+  border: 1px solid var(--border);
+}
+
+.demo-telemetry-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.demo-telemetry-head h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--info);
+}
+
+.telemetry-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+
+.t-kv {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.t-kv span {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.t-kv strong,
+.t-kv code {
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t-outcome {
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+  font-size: 0.76rem;
+}
+
+.t-outcome span {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.t-outcome p {
+  margin: 0.2rem 0 0;
 }
 
 .config-grid {
@@ -1209,16 +1312,14 @@ code {
 .toast.toast-ok { border-left-color: var(--success); }
 .toast.toast-warn { border-left-color: var(--warning); }
 
-/* Bottom Disclaimer Bar */
+/* Bottom Disclaimer Bar (sticky inside workspace-col -> zero sidebar overlap) */
 .disclaimer-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
+  position: sticky;
   bottom: 0;
   z-index: 35;
   background: var(--sidebar);
   border-top: 1px solid var(--border);
-  padding: 0.55rem 1.25rem;
+  padding: 0.6rem 1.25rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;

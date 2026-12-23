@@ -90,7 +90,7 @@ def test_root_html_docs_and_all_es_module_static_assets_load():
     assert docs_status == 200
     assert "Swagger UI" in docs_body.decode("utf-8")
 
-    # Core CSS & JS modules
+    # Core CSS, JS modules, and offline representative hotel SVG visuals
     for path in (
         "/static/styles.css",
         "/static/app.js",
@@ -100,10 +100,18 @@ def test_root_html_docs_and_all_es_module_static_assets_load():
         "/static/js/executive.js",
         "/static/js/checkout.js",
         "/static/js/charts.js",
+        "/static/img/hotel-exterior.svg",
+        "/static/img/hotel-room.svg",
+        "/static/img/hotel-spa.svg",
     ):
         st, _, content = _asgi_call("GET", path)
         assert st == 200, f"Expected 200 for {path}, got {st}"
         assert len(content) > 100
+
+    assert "Active Demo Telemetry" in html
+    agent_js = (STATIC_DIR / "js" / "agent.js").read_text(encoding="utf-8")
+    assert "Representative Synthetic Imagery" in agent_js
+    assert "RouteIQ Adaptive Router" in agent_js
 
     css_text = (STATIC_DIR / "styles.css").read_text(encoding="utf-8")
     assert "#080B12" in css_text

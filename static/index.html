@@ -247,6 +247,27 @@
                 <button type="button" class="btn btn-ghost btn-sm fault-btn" data-fault="key_failover_429">429 API Key Failover (SUP_03)</button>
               </div>
               <div id="fault-sim-output" class="feedback-banner" hidden></div>
+
+              <!-- Live Active Demo Telemetry -->
+              <div class="demo-telemetry-panel" id="active-demo-telemetry" aria-live="polite">
+                <div class="demo-telemetry-head">
+                  <h3>Active Demo Telemetry</h3>
+                  <div class="row-actions">
+                    <button type="button" id="btn-trace-latest-corr" class="btn btn-ghost btn-sm" disabled>Trace Latest</button>
+                    <button type="button" id="btn-telemetry-reset" class="btn btn-ghost btn-sm">Reset Demo</button>
+                  </div>
+                </div>
+                <div class="telemetry-kv-grid">
+                  <div class="t-kv"><span>Selected Scenario</span><strong id="tel-scenario">None (Idle)</strong></div>
+                  <div class="t-kv"><span>Simulation Status</span><strong id="tel-status">READY</strong></div>
+                  <div class="t-kv"><span>Last Supplier</span><code id="tel-supplier">—</code></div>
+                  <div class="t-kv"><span>Latest Correlation ID</span><code id="tel-corr-id">—</code></div>
+                </div>
+                <div class="t-outcome">
+                  <span>Last Transaction Outcome:</span>
+                  <p id="tel-outcome" class="muted">Awaiting synthetic fault trigger or Agent Portal checkout.</p>
+                </div>
+              </div>
             </div>
 
             <!-- Live Config Editor -->
