@@ -1,0 +1,43 @@
+# TBO RouteIQ — Round 2 Configuration (SYNTHETIC Prototype Benchmarks)
+meta:
+  benchmark_label: "SYNTHETIC prototype benchmarks (not TBO production metrics)"
+  seed: 42
+  num_suppliers: 16
+
+ranker:
+  default_max_premium_ratio: 1.08
+  premium_penalty_per_ratio: 25.0
+  enable_soft_premium_penalty: true
+
+router:
+  default_strategy: "lgbm_epsilon_greedy"
+  top_k: 5
+  epsilon: 0.12
+  cooldown_failures_threshold: 2
+  cooldown_steps: 4
+  min_suppliers: 3
+
+dedup:
+  similarity_threshold: 0.62
+  prefer_onnx_minilm: true
+  onnx_model_path: "data/models/minilm_int8.onnx"
+
+cache_failover:
+  ttl_seconds: 120
+  max_entries: 5000
+
+simulation:
+  requests_per_scenario: 120
+  scenarios:
+    - "normal_replay"
+    - "peak_5x_timeouts"
+    - "supplier_drift"
+    - "room_traps"
+    - "checkout_chaos_ambiguous"
+  strategies:
+    - "all_suppliers"
+    - "random_k"
+    - "static_top_k"
+    - "lgbm_epsilon_greedy"
+  output_json: "data/outputs/metrics.json"
+  output_csv: "data/outputs/summary.csv"

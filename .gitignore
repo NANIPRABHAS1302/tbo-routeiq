@@ -1,0 +1,16 @@
+﻿# Local-only phase logs (never push to GitHub)
+_local_logs/
+*.log
+
+# Python & Environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+routeiq.db
+
+# OS / Junk
+__MACOSX/
+.DS_Store
+Thumbs.db

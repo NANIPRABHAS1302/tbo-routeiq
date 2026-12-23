@@ -1,0 +1,10 @@
+[project]
+name = "tbo-routeiq"
+version = "0.2.0"
+description = "TBO RouteIQ Round 2 Prototype (SYNTHETIC prototype benchmarks) — VoyageHack 4.0 Multi Supplier Optimization"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
