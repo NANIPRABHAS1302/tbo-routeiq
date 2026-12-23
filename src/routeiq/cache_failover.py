@@ -19,7 +19,7 @@ import time
 from typing import Any
 import uuid
 
-from routeiq.dedup import are_compatible
+from routeiq.dedup import are_compatible, compatibility_key
 from routeiq.models import BookingRequest, BookingResponse, Offer
 
 
@@ -78,6 +78,8 @@ class FailoverCacheStore:
         self.ttl_seconds = ttl_seconds
         self.max_entries = max_entries
         self._entries: dict[str, CacheEntry] = {}
+        self._by_compat: dict[tuple, set[str]] = {}
+        self._fp_compat: dict[str, tuple] = {}
         self._idempotency_results: dict[str, BookingResponse] = {}
         self._ambiguous_keys: set[str] = set()
         self._event_log: list[dict[str, Any]] = []
@@ -108,13 +110,23 @@ class FailoverCacheStore:
             return list(self._event_log)
         return [e for e in self._event_log if e["correlation_id"] == correlation_id]
 
+    def _remove_fp(self, fp: str) -> None:
+        self._entries.pop(fp, None)
+        ckey = self._fp_compat.pop(fp, None)
+        if ckey is not None:
+            bucket = self._by_compat.get(ckey)
+            if bucket is not None:
+                bucket.discard(fp)
+                if not bucket:
+                    del self._by_compat[ckey]
+
     def put_offer(self, offer: Offer, *, now: float | None = None) -> str:
         t = time.monotonic() if now is None else now
         fp = compute_offer_fingerprint(offer)
         policy = _extract_policy_snapshot(offer)
-        if len(self._entries) >= self.max_entries:
+        if fp not in self._entries and len(self._entries) >= self.max_entries:
             oldest_key = min(self._entries, key=lambda k: self._entries[k].stored_at)
-            del self._entries[oldest_key]
+            self._remove_fp(oldest_key)
         self._entries[fp] = CacheEntry(
             fingerprint=fp,
             offer=offer,
@@ -122,6 +134,9 @@ class FailoverCacheStore:
             stored_at=t,
             ttl_seconds=self.ttl_seconds,
         )
+        ckey = compatibility_key(offer)
+        self._fp_compat[fp] = ckey
+        self._by_compat.setdefault(ckey, set()).add(fp)
         return fp
 
     def get_offer(self, fingerprint: str, *, now: float | None = None) -> CacheEntry | None:
@@ -129,7 +144,7 @@ class FailoverCacheStore:
         if entry is None:
             return None
         if entry.is_expired(now=now):
-            del self._entries[fingerprint]
+            self._remove_fp(fingerprint)
             return None
         return entry
 
@@ -138,20 +153,21 @@ class FailoverCacheStore:
     ) -> list[Offer]:
         """Return non-expired cached offers commercially compatible with primary_offer from other suppliers."""
         t = time.monotonic() if now is None else now
+        ckey = compatibility_key(primary_offer)
+        candidate_fps = list(self._by_compat.get(ckey, ()))
         expired_keys: list[str] = []
         compatible: list[Offer] = []
-        for fp, entry in self._entries.items():
-            if entry.is_expired(now=t):
+        for fp in candidate_fps:
+            entry = self._entries.get(fp)
+            if entry is None or entry.is_expired(now=t):
                 expired_keys.append(fp)
                 continue
             cand = entry.offer
             if cand.supplier_id == primary_offer.supplier_id:
                 continue
-            ok, _ = are_compatible(primary_offer, cand)
-            if ok:
-                compatible.append(cand)
+            compatible.append(cand)
         for fp in expired_keys:
-            del self._entries[fp]
+            self._remove_fp(fp)
         compatible.sort(key=lambda o: (o.sell_price, o.latency_ms, o.offer_id))
         return compatible
 

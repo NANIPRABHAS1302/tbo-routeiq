@@ -75,10 +75,13 @@ class SupplierRouter:
         epsilon: float = 0.12,
         min_epsilon: float = 0.0,
         max_epsilon: float = 0.35,
+        epsilon_decay: float = 1.0,
+        epsilon_floor: float = 0.02,
         cooldown_failures_threshold: int = 2,
         cooldown_steps: int = 4,
         seed: int = 42,
         priors: dict[str, float] | None = None,
+        static_order: list[str] | None = None,
         rate_limiter: SupplierRateLimiter | None = None,
         min_exposure_floors: dict[str, float] | None = None,
     ) -> None:
@@ -87,6 +90,8 @@ class SupplierRouter:
         self.min_epsilon = max(0.0, min(1.0, float(min_epsilon)))
         self.max_epsilon = max(self.min_epsilon, min(1.0, float(max_epsilon)))
         self.epsilon = float(np.clip(epsilon, self.min_epsilon, self.max_epsilon))
+        self.epsilon_decay = max(0.0, min(1.0, float(epsilon_decay)))
+        self.epsilon_floor = float(np.clip(epsilon_floor, self.min_epsilon, self.max_epsilon))
         self.cooldown_failures_threshold = cooldown_failures_threshold
         self.cooldown_steps = cooldown_steps
         self.rng = np.random.default_rng(seed)
@@ -106,14 +111,26 @@ class SupplierRouter:
             )
             for sid in self.supplier_ids
         }
-        self._static_order = sorted(
-            self.supplier_ids,
-            key=lambda s: (self.stats[s].reliability_prior, s),
-            reverse=True,
-        )
+        if static_order is not None:
+            valid = [s for s in static_order if s in self.supplier_ids]
+            missing = [s for s in self.supplier_ids if s not in valid]
+            self._static_order = valid + missing
+        else:
+            self._static_order = sorted(
+                self.supplier_ids,
+                key=lambda s: (self.stats[s].reliability_prior, s),
+                reverse=True,
+            )
         self._feature_rows: list[list[float]] = []
         self._targets: list[float] = []
         self._model: lgb.Booster | None = None
+
+    def current_epsilon(self) -> float:
+        """Return effective exploration rate (fixed when epsilon_decay==1.0, decaying with floor otherwise)."""
+        if self.epsilon_decay >= 1.0:
+            return self.epsilon
+        decayed = self.epsilon * (self.epsilon_decay ** self._total_decisions)
+        return float(np.clip(max(self.epsilon_floor, decayed), self.min_epsilon, self.max_epsilon))
 
     def open_circuit(self, supplier_id: str, steps: int | None = None) -> None:
         """Manually trip the circuit breaker for a supplier."""
@@ -154,6 +171,7 @@ class SupplierRouter:
             "learning_rate": 0.08,
             "num_leaves": 7,
             "min_data_in_leaf": 8,
+            "num_threads": 1,
             "seed": 42,
             "verbose": -1,
         }
@@ -322,10 +340,11 @@ class SupplierRouter:
         remaining_slots = effective_k - len(selected)
 
         # 2) Bounded epsilon-greedy set-aware selection for remaining slots
+        eff_epsilon = self.current_epsilon()
         if remaining_slots > 0:
             if (
-                self.epsilon > 0.0
-                and self.rng.random() < self.epsilon
+                eff_epsilon > 0.0
+                and self.rng.random() < eff_epsilon
                 and len(remaining_pool) > remaining_slots
             ):
                 exploit_n = max(0, remaining_slots - 1)
@@ -361,5 +380,5 @@ class SupplierRouter:
             circuit_open_suppliers=circuit_open,
             contract_floor_suppliers=contract_reserved,
             reason_codes=reason_codes,
-            epsilon_used=self.epsilon,
+            epsilon_used=eff_epsilon,
         )
