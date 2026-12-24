@@ -23,6 +23,8 @@ import sqlite3
 from typing import Any
 
 DEFAULT_DB_PATH = Path("routeiq.db")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CURATED_JSON = REPO_ROOT / "data" / "kaggle_hotels_curated.json"
 
 _CITIES: dict[str, tuple[str, float, float, list[str], list[str]]] = {
     "Bengaluru": (
@@ -157,6 +159,12 @@ def _ensure_geo_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE hotels ADD COLUMN state TEXT NOT NULL DEFAULT ''")
     if "mandal_locality" not in cols:
         conn.execute("ALTER TABLE hotels ADD COLUMN mandal_locality TEXT NOT NULL DEFAULT ''")
+    if "data_source" not in cols:
+        conn.execute("ALTER TABLE hotels ADD COLUMN data_source TEXT NOT NULL DEFAULT 'SYNTHETIC'")
+    if "country_name" not in cols:
+        conn.execute("ALTER TABLE hotels ADD COLUMN country_name TEXT NOT NULL DEFAULT ''")
+    if "description" not in cols:
+        conn.execute("ALTER TABLE hotels ADD COLUMN description TEXT NOT NULL DEFAULT ''")
     # Backfill existing base rows if migrated from an earlier schema
     for city, (state_name, _, _, _, areas) in _CITIES.items():
         conn.execute(
@@ -169,13 +177,54 @@ def _ensure_geo_columns(conn: sqlite3.Connection) -> None:
         )
 
 
+def load_kaggle_curated_rows(
+    curated_json_path: str | Path = DEFAULT_CURATED_JSON,
+) -> list[tuple[Any, ...]]:
+    """Load curated real-world Kaggle TBO hotels JSON into SQLite insert tuples."""
+    path = Path(curated_json_path)
+    if not path.exists():
+        return []
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    items = payload.get("hotels", []) if isinstance(payload, dict) else payload
+    rows: list[tuple[Any, ...]] = []
+    for item in items:
+        fac = item.get("facilities") or {"food": True, "spa": False, "pool": False}
+        rows.append(
+            (
+                str(item["hotel_code"]),
+                str(item["hotel_name"]),
+                str(item["city_name"]),
+                str(item.get("state", "")),
+                str(item.get("mandal_locality", item["city_name"])),
+                int(item["star_rating"]),
+                json.dumps(
+                    {
+                        "food": bool(fac.get("food", True)),
+                        "spa": bool(fac.get("spa", False)),
+                        "pool": bool(fac.get("pool", False)),
+                    }
+                ),
+                str(item.get("nearby_attractions") or f"Central {item['city_name']}"),
+                str(item["address"]),
+                float(item["lat"]),
+                float(item["lon"]),
+                str(item.get("data_source", "KAGGLE_TBO_CURATED")),
+                str(item.get("country_name", "")),
+                str(item.get("description", "")),
+            )
+        )
+    return rows
+
+
 def init_db(
     db_path: str | Path = DEFAULT_DB_PATH,
     *,
     seed_count: int = 50,
     include_india_extended: bool = False,
+    include_kaggle_curated: bool = False,
+    curated_json_path: str | Path = DEFAULT_CURATED_JSON,
 ) -> int:
-    """Create hotels table if missing, auto-seed 50 base hotels, and optionally add 20 India 1★–5★ hotels."""
+    """Create hotels table if missing, auto-seed 50 base hotels, and optionally add India + Kaggle curated hotels."""
     conn = get_connection(db_path)
     try:
         conn.execute(
@@ -191,7 +240,10 @@ def init_db(
                 nearby_attractions TEXT NOT NULL,
                 address TEXT NOT NULL,
                 lat REAL NOT NULL,
-                lon REAL NOT NULL
+                lon REAL NOT NULL,
+                data_source TEXT NOT NULL DEFAULT 'SYNTHETIC',
+                country_name TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -219,6 +271,19 @@ def init_db(
                 """,
                 _INDIA_EXTENDED_HOTELS,
             )
+        if include_kaggle_curated:
+            curated_rows = load_kaggle_curated_rows(curated_json_path)
+            if curated_rows:
+                conn.executemany(
+                    """
+                    INSERT OR IGNORE INTO hotels (
+                        hotel_code, hotel_name, city_name, state, mandal_locality,
+                        star_rating, facilities_json, nearby_attractions, address, lat, lon,
+                        data_source, country_name, description
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    curated_rows,
+                )
         conn.commit()
         return int(conn.execute("SELECT COUNT(*) FROM hotels").fetchone()[0])
     finally:
@@ -232,8 +297,15 @@ def list_hotels(
     state: str | None = None,
     mandal_locality: str | None = None,
     include_india_extended: bool = False,
+    include_kaggle_curated: bool = False,
+    curated_json_path: str | Path = DEFAULT_CURATED_JSON,
 ) -> list[dict[str, Any]]:
-    init_db(db_path, include_india_extended=include_india_extended)
+    init_db(
+        db_path,
+        include_india_extended=include_india_extended,
+        include_kaggle_curated=include_kaggle_curated,
+        curated_json_path=curated_json_path,
+    )
     conn = get_connection(db_path)
     try:
         clauses: list[str] = []

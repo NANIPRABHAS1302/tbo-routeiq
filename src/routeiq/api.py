@@ -191,6 +191,12 @@ def _get_db_path() -> Path:
     return getattr(app.state, "db_path", DB_PATH)
 
 
+def _use_kaggle_curated() -> bool:
+    if hasattr(app.state, "include_kaggle_curated"):
+        return bool(app.state.include_kaggle_curated)
+    return _get_db_path().resolve() == DB_PATH.resolve()
+
+
 def _compute_nights(check_in: str, check_out: str) -> int:
     try:
         d1 = date.fromisoformat(check_in)
@@ -226,24 +232,33 @@ def api_hotels(
     mandal_locality: str | None = Query(default=None),
     _role: Role | None = Depends(_require_roles({"b2c", "admin", "executive"})),
 ) -> dict[str, Any]:
-    """List seeded synthetic hotels from SQLite (`routeiq.db`), including 1★–5★ India geography."""
+    """List hotels from SQLite (`routeiq.db`), including 70 seeded + additive curated Kaggle TBO hotels."""
     db_path = _get_db_path()
-    init_db(db_path, include_india_extended=True)
+    use_kaggle = _use_kaggle_curated()
+    init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
     hotels = list_hotels(
         db_path,
         city_name=city,
         state=state,
         mandal_locality=mandal_locality,
         include_india_extended=True,
+        include_kaggle_curated=use_kaggle,
     )
-    all_hotels = list_hotels(db_path, include_india_extended=True)
+    all_hotels = list_hotels(
+        db_path,
+        include_india_extended=True,
+        include_kaggle_curated=use_kaggle,
+    )
     cities = sorted({h["city_name"] for h in all_hotels})
     states = sorted({h["state"] for h in all_hotels if h.get("state")})
     mandals = sorted({h["mandal_locality"] for h in all_hotels if h.get("mandal_locality")})
+    kaggle_count = sum(1 for h in hotels if h.get("data_source") == "KAGGLE_TBO_CURATED")
     return {
         "data_label": SYNTHETIC_LABEL,
         "synthetic": True,
         "count": len(hotels),
+        "kaggle_curated_count": kaggle_count,
+        "synthetic_count": len(hotels) - kaggle_count,
         "cities": cities,
         "states": states,
         "mandals": mandals,
@@ -374,7 +389,8 @@ def api_search(
     )
 
     db_path = _get_db_path()
-    init_db(db_path, include_india_extended=True)
+    use_kaggle = _use_kaggle_curated()
+    init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
     if req.city or req.state or req.mandal_locality:
         city_hotels = list_hotels(
             db_path,
@@ -382,9 +398,14 @@ def api_search(
             state=req.state,
             mandal_locality=req.mandal_locality,
             include_india_extended=True,
+            include_kaggle_curated=use_kaggle,
         )
     else:
-        city_hotels = list_hotels(db_path, include_india_extended=True)[:12]
+        city_hotels = list_hotels(
+            db_path,
+            include_india_extended=True,
+            include_kaggle_curated=use_kaggle,
+        )[:12]
 
     hotel_cards: list[dict[str, Any]] = []
     total_incompatible_merges = dedup_res.incompatible_merge_count
@@ -516,6 +537,8 @@ def api_search(
                 "city_name": h["city_name"],
                 "state": h.get("state", ""),
                 "mandal_locality": h.get("mandal_locality", ""),
+                "country_name": h.get("country_name", ""),
+                "data_source": h.get("data_source", "SYNTHETIC"),
                 "star_rating": star,
                 "address": h["address"],
                 "lat": h["lat"],
