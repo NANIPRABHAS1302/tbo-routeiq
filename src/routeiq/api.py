@@ -20,6 +20,7 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from routeiq import BENCHMARK_LABEL, __version__
+from routeiq.advanced_auth_routes import router as advanced_auth_router
 from routeiq.auth import ResilientSupplierKeyManager, Role, verify_role_key
 from routeiq.auth_routes import router as auth_router
 from routeiq.cache_failover import FailoverCacheStore
@@ -34,7 +35,10 @@ from routeiq.guest_admin_routes import admin_router as admin_gov_router
 from routeiq.guest_admin_routes import guest_router
 from routeiq.metrics import SYNTHETIC_LABEL, load_metrics
 from routeiq.models import BookingRequest, BookingResponse, Offer, RankedOffer, SearchRequest
+from routeiq.notifications_routes import router as notifications_router
 from routeiq.owner_routes import router as owner_router
+from routeiq.pricing import validate_stay_dates
+from routeiq.travel_assistant_routes import router as travel_assistant_router
 from routeiq.ranker import rank_offers
 from routeiq.rate_limiter import SupplierRateLimiter
 from routeiq.router import SupplierRouter
@@ -58,9 +62,12 @@ app = FastAPI(
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(auth_router)
+app.include_router(advanced_auth_router)
 app.include_router(owner_router)
 app.include_router(guest_router)
 app.include_router(admin_gov_router)
+app.include_router(notifications_router)
+app.include_router(travel_assistant_router)
 
 _profiles = build_supplier_profiles(num_suppliers=16, seed=42)
 _supplier_ids = [p.supplier_id for p in _profiles]
@@ -167,9 +174,9 @@ class SearchApiRequest(BaseModel):
     mandal_locality: str | None = None
     check_in: str = "2027-02-15"
     check_out: str = "2027-02-17"
-    adults: int = Field(default=2, ge=1, le=10)
-    children_ages: list[int] = Field(default_factory=list)
-    rooms: int = Field(default=1, ge=1, le=6)
+    adults: int = Field(default=2, ge=1, le=30)
+    children_ages: list[int] = Field(default_factory=list, max_length=15)
+    rooms: int = Field(default=1, ge=1, le=10)
     currency: str = "INR"
     scenario: str = "normal_replay"
     strategy: str | None = None
@@ -427,7 +434,9 @@ def api_search(
     global _last_search_trace
     req_id = req.request_id or f"srch-{uuid.uuid4().hex[:10]}"
     strategy = req.strategy or _admin_config.default_strategy
-    nights = _compute_nights(req.check_in, req.check_out)
+    _, _, nights = validate_stay_dates(req.check_in, req.check_out)
+    if req.adults < req.rooms:
+        raise HTTPException(status_code=422, detail="At least 1 adult is required per room.")
 
     search_req = SearchRequest(
         request_id=req_id,
@@ -519,7 +528,10 @@ def api_search(
 
     for h_idx, h in enumerate(city_hotels):
         star = int(h["star_rating"])
-        base_night_inr = (1150.0 + star * 1750.0 + (h_idx % 8) * 320.0) * req.rooms
+        extra_adults = max(0, req.adults - (2 * req.rooms))
+        paying_children = sum(1 for a in req.children_ages if int(a) > 5)
+        occ_surcharge_night = extra_adults * 1200.0 + paying_children * 650.0
+        base_night_inr = (1150.0 + star * 1750.0 + (h_idx % 8) * 320.0) * req.rooms + occ_surcharge_night
         h_offers: list[Offer] = []
         meal_plan = _MEAL_PLANS[(h_idx + star) % len(_MEAL_PLANS)]
         refundable = (h_idx % 4) != 3

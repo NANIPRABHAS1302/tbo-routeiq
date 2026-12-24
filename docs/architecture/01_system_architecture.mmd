@@ -1,0 +1,13 @@
+flowchart LR
+    START([Client Browser / API Caller]) --> UI["5-Role Web UI (HTML5 / Vanilla ES Modules / Leaflet / Chart.js)"]
+    UI --> API["FastAPI Gateway (src/routeiq/api.py)<br/>HttpOnly Sessions · CSRF · Scoped RBAC · Pydantic HTTP 422"]
+    API --> CORE{"Request Domain?"}
+    CORE -->|Hotel Search / Corridor| RTR["LightGBM + Bounded/Decaying ε-Greedy Router<br/>(router.py · Top 4–5 of 16)"]
+    RTR --> RL["RPM Token Buckets & Circuit Breakers<br/>(rate_limiter.py · 401/429 Key Failover)"]
+    RTR --> DEDUP["14-Field + payment_terms Hard Gate<br/>+ Negation/View/Unknown Guard (dedup.py)"]
+    DEDUP --> RANK["Conditional EV Ranker (ranker.py)<br/>Margin Floor & Price-Cap Guardrails"]
+    RANK --> CACHE["TTL Backup Cache & 1-Hop Revalidated Failover<br/>(cache_failover.py · idempotency · AMBIGUOUS_CHECK)"]
+    CORE -->|Direct PMS / Owner / Auth| PMS["Transactional SQLite PMS (28 Tables)<br/>BEGIN IMMEDIATE · Minor-Unit Pricing · Notifications"]
+    CACHE --> OBS["Correlation-ID Audit Log & 30-Seed Telemetry<br/>(metrics.py -> data/outputs/metrics.json)"]
+    PMS --> OBS
+    OBS --> DONE([Verified Response & UI State])

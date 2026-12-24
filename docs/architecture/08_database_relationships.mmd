@@ -1,0 +1,22 @@
+erDiagram
+    users ||--o{ user_roles : has
+    roles ||--o{ user_roles : defines
+    users ||--o{ sessions : owns
+    users ||--o{ passkey_credentials : registers
+    users ||--o{ hotel_owners : operates
+    hotels ||--o{ hotel_owners : assigned_to
+    hotels ||--o{ room_types : defines
+    hotels ||--o{ rooms : contains
+    hotels ||--o{ room_pricing_rules : configures
+    hotels ||--o{ meal_plans : offers
+    hotels ||--o{ dietary_options : supports
+    hotels ||--o{ bookings : receives
+    bookings ||--o{ room_allocations : allocates
+    rooms ||--o{ room_allocations : assigned
+    rooms ||--o{ maintenance_requests : tracks
+    rooms ||--o{ room_blocks : blocked_by
+    rooms ||--o{ housekeeping_tasks : cleaned_by
+    bookings ||--o| guest_reviews : verified_for
+    guest_reviews ||--o| review_responses : answered_by
+    users ||--o{ notifications : receives
+    users ||--o| notification_preferences : configures

@@ -420,6 +420,84 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
         PRIMARY KEY (user_id, hotel_code)
     )
     """,
+    # Phase 3.5C: Owner Occupancy & Child-Age Pricing Rules
+    """
+    CREATE TABLE IF NOT EXISTS room_pricing_rules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        hotel_code TEXT NOT NULL REFERENCES hotels(hotel_code) ON DELETE CASCADE,
+        category TEXT NOT NULL DEFAULT 'DEFAULT',
+        included_adults INTEGER NOT NULL DEFAULT 2 CHECK (included_adults >= 1),
+        max_adults INTEGER NOT NULL DEFAULT 4 CHECK (max_adults >= 1),
+        max_children INTEGER NOT NULL DEFAULT 2 CHECK (max_children >= 0),
+        max_occupancy INTEGER NOT NULL DEFAULT 5 CHECK (max_occupancy >= 1),
+        extra_adult_charge_minor INTEGER NOT NULL DEFAULT 120000 CHECK (extra_adult_charge_minor >= 0),
+        complimentary_child_max_age INTEGER NOT NULL DEFAULT 5 CHECK (complimentary_child_max_age BETWEEN 0 AND 17),
+        child_age_bands_json TEXT NOT NULL DEFAULT '[]',
+        extra_bed_available INTEGER NOT NULL DEFAULT 1,
+        extra_bed_rate_minor INTEGER NOT NULL DEFAULT 90000 CHECK (extra_bed_rate_minor >= 0),
+        tax_rate_bps INTEGER NOT NULL DEFAULT 1200 CHECK (tax_rate_bps BETWEEN 0 AND 3000),
+        mandatory_fee_minor INTEGER NOT NULL DEFAULT 25000 CHECK (mandatory_fee_minor >= 0),
+        updated_at TEXT NOT NULL,
+        UNIQUE (hotel_code, category)
+    )
+    """,
+    # Phase 3.5D: User Notification Preferences & Quiet Hours
+    """
+    CREATE TABLE IF NOT EXISTS notification_preferences (
+        user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        booking_alerts INTEGER NOT NULL DEFAULT 1,
+        price_alerts INTEGER NOT NULL DEFAULT 1,
+        checkin_reminders INTEGER NOT NULL DEFAULT 1,
+        travel_alerts INTEGER NOT NULL DEFAULT 1,
+        owner_alerts INTEGER NOT NULL DEFAULT 1,
+        review_reminders INTEGER NOT NULL DEFAULT 1,
+        browser_push_enabled INTEGER NOT NULL DEFAULT 0,
+        quiet_hours_enabled INTEGER NOT NULL DEFAULT 0,
+        quiet_start TEXT NOT NULL DEFAULT '22:00',
+        quiet_end TEXT NOT NULL DEFAULT '07:00',
+        updated_at TEXT NOT NULL
+    )
+    """,
+    # Phase 3.5F: Phone OTP challenges (HMAC-hashed, never plaintext)
+    """
+    CREATE TABLE IF NOT EXISTS phone_otps (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        phone_e164 TEXT NOT NULL,
+        otp_hash TEXT NOT NULL,
+        purpose TEXT NOT NULL DEFAULT 'login',
+        expires_at TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        max_attempts INTEGER NOT NULL DEFAULT 5,
+        used_at TEXT,
+        created_at TEXT NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_phone_otps_phone ON phone_otps(phone_e164, created_at)",
+    # Phase 3.5F: WebAuthn Passkey Credentials & Single-Use Challenges
+    """
+    CREATE TABLE IF NOT EXISTS passkey_credentials (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        credential_id TEXT NOT NULL UNIQUE,
+        public_key_b64 TEXT NOT NULL,
+        sign_count INTEGER NOT NULL DEFAULT 0,
+        device_name TEXT NOT NULL DEFAULT 'Passkey Device',
+        transports_json TEXT NOT NULL DEFAULT '[]',
+        created_at TEXT NOT NULL,
+        last_used_at TEXT
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS webauthn_challenges (
+        challenge_id TEXT PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        challenge_b64 TEXT NOT NULL,
+        flow TEXT NOT NULL CHECK (flow IN ('register', 'authenticate')),
+        expires_at TEXT NOT NULL,
+        used_at TEXT,
+        created_at TEXT NOT NULL
+    )
+    """,
 )
 
 
@@ -430,6 +508,36 @@ def _now_iso() -> str:
 def _demo_password(env_var: str) -> str | None:
     val = os.environ.get(env_var, "").strip()
     return val if len(val) >= 8 else None
+
+
+def _apply_phase3_5_column_upgrades(conn: sqlite3.Connection) -> None:
+    """Additive, idempotent column upgrades on existing tables (zero destructive changes)."""
+    u_cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+    if "phone_country_code" not in u_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN phone_country_code TEXT NOT NULL DEFAULT '+91'")
+    if "phone_verified" not in u_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN phone_verified INTEGER NOT NULL DEFAULT 0")
+    if "google_sub" not in u_cols:
+        conn.execute("ALTER TABLE users ADD COLUMN google_sub TEXT")
+
+    n_cols = {r[1] for r in conn.execute("PRAGMA table_info(notifications)").fetchall()}
+    if "dedup_key" not in n_cols:
+        conn.execute("ALTER TABLE notifications ADD COLUMN dedup_key TEXT")
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_notif_user_dedup ON notifications(user_id, dedup_key) WHERE dedup_key IS NOT NULL"
+    )
+
+    b_cols = {r[1] for r in conn.execute("PRAGMA table_info(bookings)").fetchall()}
+    if "extra_adult_minor" not in b_cols:
+        conn.execute("ALTER TABLE bookings ADD COLUMN extra_adult_minor INTEGER NOT NULL DEFAULT 0")
+    if "child_charges_minor" not in b_cols:
+        conn.execute("ALTER TABLE bookings ADD COLUMN child_charges_minor INTEGER NOT NULL DEFAULT 0")
+    if "extras_minor" not in b_cols:
+        conn.execute("ALTER TABLE bookings ADD COLUMN extras_minor INTEGER NOT NULL DEFAULT 0")
+    if "children_ages_json" not in b_cols:
+        conn.execute("ALTER TABLE bookings ADD COLUMN children_ages_json TEXT NOT NULL DEFAULT '[]'")
+    if "room_guests_json" not in b_cols:
+        conn.execute("ALTER TABLE bookings ADD COLUMN room_guests_json TEXT NOT NULL DEFAULT '[]'")
 
 
 def run_migrations(
@@ -449,6 +557,7 @@ def run_migrations(
     try:
         for stmt in SCHEMA_STATEMENTS:
             conn.execute(stmt)
+        _apply_phase3_5_column_upgrades(conn)
 
         for role_name, desc in ALL_ROLES:
             conn.execute(
@@ -698,6 +807,25 @@ def _seed_synthetic_accounts_and_inventory(conn: sqlite3.Connection) -> None:
                 """,
                 (hcode, dtype, dlabel, avail, dnotes),
             )
+
+        # Seed default occupancy pricing rules for synthetic HTL_* owner properties
+        default_bands = json.dumps(
+            [
+                {"min_age": 0, "max_age": 5, "charge_minor": 0, "label": "Complimentary (0-5 yrs)"},
+                {"min_age": 6, "max_age": 11, "charge_minor": 65000, "label": "Child Rate (6-11 yrs)"},
+                {"min_age": 12, "max_age": 17, "charge_minor": 100000, "label": "Teen Rate (12-17 yrs)"},
+            ]
+        )
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO room_pricing_rules (
+                hotel_code, category, included_adults, max_adults, max_children, max_occupancy,
+                extra_adult_charge_minor, complimentary_child_max_age, child_age_bands_json,
+                extra_bed_available, extra_bed_rate_minor, tax_rate_bps, mandatory_fee_minor, updated_at
+            ) VALUES (?, 'DEFAULT', 2, 4, 2, 5, 120000, 5, ?, 1, 90000, 1200, 25000, ?)
+            """,
+            (hcode, default_bands, now),
+        )
 
         # Seed default rate plans if none exist
         existing_rp = int(

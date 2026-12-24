@@ -1,0 +1,14 @@
+flowchart LR
+    START([User Clicks Start Travel Assistance]) --> MODE{"Live GPS or Simulated Demo?"}
+    MODE -->|Live GPS| PERM{"Browser Geolocation Permitted?"}
+    PERM -->|Denied| STOP_DENY([Graceful Stop: Permission Denied])
+    PERM -->|Granted| ACC{"GPS Accuracy <= 1500m?"}
+    ACC -->|Low| WAIT["Wait for Clearer Fix"]
+    ACC -->|Good| HAV["Compute On-Device Haversine<br/>Straight-Line Distance (Not Road Distance)"]
+    MODE -->|Simulated Demo| HAV
+    HAV --> TH{"Crossed 50 / 25 / 10 / 5 / 1 km<br/>(With Hysteresis)?"}
+    TH -->|Yes, First Time| ALERT["POST /api/travel-assistant/alert<br/>Deduplicated Notification"]
+    TH -->|No| NEAR["Load Nearby SQLite Hotels &<br/>OSM Overpass POIs (Attribution)"]
+    ALERT --> ARR{"<= 0.8 km or User Stops / Logs Out?"}
+    ARR -->|Yes| STOP([Clear watchPosition · Monitoring Stopped])
+    ARR -->|No| NEAR

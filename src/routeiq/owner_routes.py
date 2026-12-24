@@ -20,11 +20,13 @@ from routeiq.auth_routes import ensure_pms_db, require_app_roles
 from routeiq.db import get_connection
 from routeiq.pms_service import (
     allocate_room_transactional,
+    create_notification_safe,
     is_room_eligible_for_dates,
     now_iso,
     sanitize_ugc,
     validate_date_range,
 )
+from routeiq.pricing import DEFAULT_CHILD_BANDS, get_property_pricing_rule
 from routeiq.session_auth import assert_owner_property_access, record_audit_log
 
 router = APIRouter(prefix="/api/owner", tags=["hotel-owner"])
@@ -765,6 +767,25 @@ def update_booking_status(
             "UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?",
             (new_status, now, booking_id),
         )
+        if bk["user_id"] is not None:
+            if new_status == "cancelled":
+                create_notification_safe(
+                    conn,
+                    user_id=int(bk["user_id"]),
+                    category="booking_cancelled",
+                    title=f"Booking Cancelled: {bk['booking_ref']}",
+                    message=f"Your booking {bk['booking_ref']} ({bk['check_in']} to {bk['check_out']}) has been cancelled.",
+                    dedup_key=f"bk_cancel:{bk['booking_ref']}",
+                )
+            elif new_status == "checked_out":
+                create_notification_safe(
+                    conn,
+                    user_id=int(bk["user_id"]),
+                    category="review_reminder",
+                    title=f"Rate Your Stay: {bk['booking_ref']}",
+                    message=f"Thank you for staying with us! Share verified feedback for booking {bk['booking_ref']}.",
+                    dedup_key=f"review_rem:{bk['booking_ref']}",
+                )
         record_audit_log(
             conn,
             actor_user_id=user.get("user_id"),
@@ -1023,6 +1044,15 @@ def create_maintenance_request(
             resource_id=str(m_id),
             details={"room_id": payload.room_id, "block_id": block_id, "priority": payload.priority},
         )
+        if user.get("user_id") is not None:
+            create_notification_safe(
+                conn,
+                user_id=int(user["user_id"]),
+                category="maintenance",
+                title=f"Maintenance Logged: Room {room['room_number']}",
+                message=f"[{payload.category}] {sanitize_ugc(payload.title, 80)} ({payload.start_date} to {payload.end_date}).",
+                dedup_key=f"maint_created:{m_id}",
+            )
         row = conn.execute("SELECT * FROM maintenance_requests WHERE id = ?", (m_id,)).fetchone()
         conn.commit()
         return {"status": "created", "maintenance": dict(row), "room_block_id": block_id}
@@ -1298,6 +1328,127 @@ def upsert_dietary_option(
             (payload.hotel_code, payload.diet_type),
         ).fetchone()
         return {"status": "saved", "dietary_option": dict(row)}
+    finally:
+        conn.close()
+
+
+class ChildAgeBandPayload(BaseModel):
+    min_age: int = Field(ge=0, le=17)
+    max_age: int = Field(ge=0, le=17)
+    charge_minor: int = Field(ge=0)
+    label: str = Field(default="Child Band", max_length=60)
+
+
+class OwnerPricingRulePayload(BaseModel):
+    hotel_code: str
+    category: str = Field(default="DEFAULT", min_length=2, max_length=40)
+    included_adults: int = Field(default=2, ge=1, le=10)
+    max_adults: int = Field(default=4, ge=1, le=12)
+    max_children: int = Field(default=2, ge=0, le=8)
+    max_occupancy: int = Field(default=5, ge=1, le=16)
+    extra_adult_charge_minor: int = Field(default=120000, ge=0)
+    complimentary_child_max_age: int = Field(default=5, ge=0, le=17)
+    child_age_bands: list[ChildAgeBandPayload] = Field(default_factory=list)
+    extra_bed_available: bool = True
+    extra_bed_rate_minor: int = Field(default=90000, ge=0)
+    tax_rate_bps: int = Field(default=1200, ge=0, le=3000)
+    mandatory_fee_minor: int = Field(default=25000, ge=0)
+
+
+@router.get("/pricing-rules")
+def get_owner_pricing_rules(
+    request: Request,
+    hotel_code: str | None = Query(default=None),
+    user: dict[str, Any] = Depends(_owner_dep),
+) -> dict[str, Any]:
+    db_path = ensure_pms_db(request)
+    conn = get_connection(db_path)
+    try:
+        target = _resolve_target_hotel(conn, user, hotel_code)
+        rule = get_property_pricing_rule(conn, target, category="DEFAULT")
+        all_rules = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM room_pricing_rules WHERE hotel_code = ? ORDER BY category",
+                (target,),
+            ).fetchall()
+        ]
+        return {"hotel_code": target, "active_rule": rule, "rules": all_rules}
+    finally:
+        conn.close()
+
+
+@router.put("/pricing-rules")
+def upsert_owner_pricing_rule(
+    payload: OwnerPricingRulePayload,
+    request: Request,
+    user: dict[str, Any] = Depends(_owner_dep),
+) -> dict[str, Any]:
+    if payload.included_adults > payload.max_adults:
+        raise HTTPException(status_code=422, detail="included_adults cannot exceed max_adults.")
+    if payload.max_occupancy < payload.max_adults:
+        raise HTTPException(status_code=422, detail="max_occupancy cannot be less than max_adults.")
+    for b in payload.child_age_bands:
+        if b.min_age > b.max_age:
+            raise HTTPException(status_code=422, detail="Child age band min_age cannot exceed max_age.")
+
+    db_path = ensure_pms_db(request)
+    now = now_iso()
+    bands_json = json.dumps(
+        [b.model_dump() for b in payload.child_age_bands] if payload.child_age_bands else DEFAULT_CHILD_BANDS
+    )
+    conn = get_connection(db_path)
+    try:
+        assert_owner_property_access(conn, user=user, hotel_code=payload.hotel_code)
+        conn.execute(
+            """
+            INSERT INTO room_pricing_rules (
+                hotel_code, category, included_adults, max_adults, max_children, max_occupancy,
+                extra_adult_charge_minor, complimentary_child_max_age, child_age_bands_json,
+                extra_bed_available, extra_bed_rate_minor, tax_rate_bps, mandatory_fee_minor, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(hotel_code, category) DO UPDATE SET
+                included_adults = excluded.included_adults,
+                max_adults = excluded.max_adults,
+                max_children = excluded.max_children,
+                max_occupancy = excluded.max_occupancy,
+                extra_adult_charge_minor = excluded.extra_adult_charge_minor,
+                complimentary_child_max_age = excluded.complimentary_child_max_age,
+                child_age_bands_json = excluded.child_age_bands_json,
+                extra_bed_available = excluded.extra_bed_available,
+                extra_bed_rate_minor = excluded.extra_bed_rate_minor,
+                tax_rate_bps = excluded.tax_rate_bps,
+                mandatory_fee_minor = excluded.mandatory_fee_minor,
+                updated_at = excluded.updated_at
+            """,
+            (
+                payload.hotel_code,
+                sanitize_ugc(payload.category, 40),
+                payload.included_adults,
+                payload.max_adults,
+                payload.max_children,
+                payload.max_occupancy,
+                payload.extra_adult_charge_minor,
+                payload.complimentary_child_max_age,
+                bands_json,
+                1 if payload.extra_bed_available else 0,
+                payload.extra_bed_rate_minor,
+                payload.tax_rate_bps,
+                payload.mandatory_fee_minor,
+                now,
+            ),
+        )
+        record_audit_log(
+            conn,
+            actor_user_id=user.get("user_id"),
+            actor_role=user["primary_role"],
+            action="OWNER_PRICING_RULE_UPDATED",
+            resource_type="room_pricing_rule",
+            resource_id=f"{payload.hotel_code}:{payload.category}",
+            details={"included_adults": payload.included_adults, "extra_adult_charge_minor": payload.extra_adult_charge_minor},
+        )
+        conn.commit()
+        return {"status": "saved", "rule": get_property_pricing_rule(conn, payload.hotel_code, payload.category)}
     finally:
         conn.close()
 

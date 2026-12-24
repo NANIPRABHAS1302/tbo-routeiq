@@ -31,6 +31,7 @@ export const ROLE_NAV_MENUS = {
     { view: "guest", section: "home", label: "Home", dot: "dot-info" },
     { view: "b2c", label: "Explore Hotels", dot: "dot-success" },
     { view: "corridor", label: "Route Planner", dot: "dot-crimson" },
+    { view: "travel-assistant", label: "Travel Assistant", dot: "dot-info" },
     { view: "guest", section: "saved", label: "Saved Hotels", dot: "dot-warning" },
     { view: "guest", section: "bookings", label: "My Bookings", dot: "dot-success" },
     { view: "guest", section: "reviews", label: "My Reviews", dot: "dot-warning" },
@@ -41,6 +42,7 @@ export const ROLE_NAV_MENUS = {
   travel_agent: [
     { view: "b2c", label: "Explore Hotels", dot: "dot-success" },
     { view: "corridor", label: "Route Planner", dot: "dot-crimson" },
+    { view: "travel-assistant", label: "Travel Assistant", dot: "dot-info" },
     { view: "guest", section: "saved", label: "Saved Hotels", dot: "dot-warning" },
     { view: "guest", section: "bookings", label: "My Bookings", dot: "dot-success" },
     { view: "guest", section: "notifications", label: "Notifications", dot: "dot-info" },
@@ -82,10 +84,45 @@ export const ROLE_NAV_MENUS = {
 export function createAuthController({ onAuthChanged, onToast }) {
   let currentUser = null;
 
-  function openModal(tab = "login") {
+  async function loadProviders() {
+    const res = await api.authProviders();
+    if (!res.ok) return;
+    const p = res.data || {};
+    const gBtn = document.getElementById("btn-auth-google");
+    const otpTab = document.getElementById("tab-auth-otp");
+    const pkBtn = document.getElementById("btn-auth-passkey");
+    const statusNote = document.getElementById("auth-providers-note");
+
+    if (gBtn) {
+      gBtn.hidden = !p.google_oidc?.configured;
+    }
+    if (otpTab) {
+      otpTab.hidden = !p.phone_otp?.configured;
+    }
+    if (pkBtn) {
+      const webauthnClient = typeof window.PublicKeyCredential !== "undefined";
+      pkBtn.hidden = !(p.passkeys_webauthn?.configured && webauthnClient);
+    }
+    if (statusNote) {
+      const pending = [];
+      if (!p.google_oidc?.configured) pending.push("Google Sign-In");
+      if (!p.phone_otp?.configured) pending.push("Phone OTP");
+      if (!p.password_recovery?.configured) pending.push("Email Recovery");
+      statusNote.textContent = pending.length
+        ? `External providers pending server configuration: ${pending.join(", ")}. Email & Password (Argon2id) and Passkeys are ready.`
+        : "All authentication providers configured.";
+    }
+  }
+
+  function openModal(tab = "login", presetRole = null) {
     const modal = document.getElementById("auth-modal");
     if (!modal) return;
     setTab(tab);
+    if (presetRole) {
+      const sel = document.querySelector("#auth-register-form select[name='role']");
+      if (sel) sel.value = presetRole;
+    }
+    loadProviders();
     modal.hidden = false;
     requestAnimationFrame(() => modal.classList.add("modal-open"));
   }
@@ -103,6 +140,8 @@ export function createAuthController({ onAuthChanged, onToast }) {
     });
     document.getElementById("auth-login-form").hidden = tab !== "login";
     document.getElementById("auth-register-form").hidden = tab !== "register";
+    const otpForm = document.getElementById("auth-otp-form");
+    if (otpForm) otpForm.hidden = tab !== "otp";
     const fb = document.getElementById("auth-feedback");
     if (fb) fb.hidden = true;
   }
@@ -178,6 +217,7 @@ export function createAuthController({ onAuthChanged, onToast }) {
       const res = await api.authLogin({
         email: String(fd.get("email") || "").trim(),
         password: String(fd.get("password") || ""),
+        remember_me: fd.get("remember_me") === "on",
       });
       if (!res.ok) {
         showAuthFeedback(res.data?.detail || "Invalid credentials.", false);
@@ -188,6 +228,54 @@ export function createAuthController({ onAuthChanged, onToast }) {
       updateTopbarUser();
       closeModal();
       onToast(`Signed in as ${currentUser.full_name}`, "ok");
+      onAuthChanged(currentUser);
+    });
+
+    document.getElementById("btn-auth-continue-guest")?.addEventListener("click", () => {
+      closeModal();
+      onToast("Continuing as Guest Browser.", "ok");
+    });
+
+    document.getElementById("btn-auth-register-property")?.addEventListener("click", () => {
+      openModal("register", "hotel_owner");
+    });
+
+    document.getElementById("btn-auth-google")?.addEventListener("click", async () => {
+      const r = await api.googleOidcStart();
+      if (r.ok && r.data?.authorization_url) {
+        window.location.href = r.data.authorization_url;
+      } else {
+        showAuthFeedback(r.data?.detail || "Google Sign-In is not configured on this server.", false);
+      }
+    });
+
+    document.getElementById("btn-otp-send")?.addEventListener("click", async () => {
+      const form = document.getElementById("auth-otp-form");
+      const fd = new FormData(form);
+      const r = await api.requestPhoneOtp({
+        country_code: String(fd.get("country_code") || "+91"),
+        phone_number: String(fd.get("phone_number") || ""),
+      });
+      showAuthFeedback(r.ok ? r.data.message : r.data?.detail || "OTP request failed.", r.ok);
+    });
+
+    document.getElementById("auth-otp-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const r = await api.verifyPhoneOtp({
+        country_code: String(fd.get("country_code") || "+91"),
+        phone_number: String(fd.get("phone_number") || ""),
+        otp_code: String(fd.get("otp_code") || ""),
+      });
+      if (!r.ok) {
+        showAuthFeedback(r.data?.detail || "OTP verification failed.", false);
+        return;
+      }
+      currentUser = r.data.user;
+      if (r.data.csrf_token) setCsrfToken(r.data.csrf_token);
+      updateTopbarUser();
+      closeModal();
+      onToast(`Signed in via Phone OTP`, "ok");
       onAuthChanged(currentUser);
     });
 

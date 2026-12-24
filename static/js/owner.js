@@ -574,10 +574,41 @@ export function createOwnerController({ onToast }) {
     }
 
     if (section === "pricing") {
-      const res = await api.ownerPricing(hc);
+      const [res, rulesRes] = await Promise.all([api.ownerPricing(hc), api.ownerPricingRules(hc)]);
       const plans = res.ok ? res.data.rate_plans || [] : [];
       const rts = res.ok ? res.data.room_types || [] : [];
+      const rule = rulesRes.ok ? rulesRes.data.active_rule || {} : {};
+      const bands = rule.child_age_bands || [];
+      const bandMid = bands.find((b) => b.min_age >= 6 && b.max_age <= 12) || { charge_minor: 65000 };
+      const bandTeen = bands.find((b) => b.min_age >= 12) || { charge_minor: 100000 };
+
       host.innerHTML = `
+        <div class="card panel">
+          <div class="panel-header">
+            <div>
+              <h3>Occupancy, Extra-Adult &amp; Child-Age Pricing Rules</h3>
+              <p class="muted">Server-authoritative minor-unit rules applied automatically to dynamic occupancy quotes.</p>
+            </div>
+            <span class="badge badge-info">${esc(rule.source || "property_default")}</span>
+          </div>
+          <form id="owner-occ-rule-form" class="pms-form-grid">
+            <label class="field"><span>Included Adults / Room</span><input type="number" name="included_adults" min="1" max="10" value="${rule.included_adults ?? 2}" required /></label>
+            <label class="field"><span>Max Adults / Room</span><input type="number" name="max_adults" min="1" max="12" value="${rule.max_adults ?? 4}" required /></label>
+            <label class="field"><span>Max Children / Room</span><input type="number" name="max_children" min="0" max="8" value="${rule.max_children ?? 2}" required /></label>
+            <label class="field"><span>Total Room Capacity</span><input type="number" name="max_occupancy" min="1" max="16" value="${rule.max_occupancy ?? 5}" required /></label>
+            <label class="field"><span>Extra Adult / Night (INR)</span><input type="number" name="extra_adult_inr" min="0" value="${Math.round((rule.extra_adult_charge_minor ?? 120000) / 100)}" required /></label>
+            <label class="field"><span>Complimentary Child Max Age</span><input type="number" name="comp_child_age" min="0" max="17" value="${rule.complimentary_child_max_age ?? 5}" required /></label>
+            <label class="field"><span>Child (6–11y) / Night (INR)</span><input type="number" name="child_mid_inr" min="0" value="${Math.round((bandMid.charge_minor ?? 65000) / 100)}" required /></label>
+            <label class="field"><span>Teen (12–17y) / Night (INR)</span><input type="number" name="child_teen_inr" min="0" value="${Math.round((bandTeen.charge_minor ?? 100000) / 100)}" required /></label>
+            <label class="field"><span>Extra Bed / Night (INR)</span><input type="number" name="extra_bed_inr" min="0" value="${Math.round((rule.extra_bed_rate_minor ?? 90000) / 100)}" required /></label>
+            <label class="field"><span>Tax Rate (%)</span><input type="number" name="tax_pct" min="0" max="30" step="0.5" value="${((rule.tax_rate_bps ?? 1200) / 100).toFixed(1)}" required /></label>
+            <div class="pms-check-row">
+              <label><input type="checkbox" name="extra_bed_available" ${rule.extra_bed_available !== false ? "checked" : ""} /> Extra Beds Available</label>
+            </div>
+            <div class="field field-cta"><button type="submit" class="btn btn-primary btn-sm">Save Occupancy Rules</button></div>
+          </form>
+        </div>
+
         <div class="card panel">
           <h3>Rate Plans (${plans.length})</h3>
           <div class="table-wrap">
@@ -608,6 +639,31 @@ export function createOwnerController({ onToast }) {
           </form>
         </div>
       `;
+      document.getElementById("owner-occ-rule-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const compAge = Number(fd.get("comp_child_age"));
+        const r = await api.ownerUpdatePricingRule({
+          hotel_code: hc,
+          category: "DEFAULT",
+          included_adults: Number(fd.get("included_adults")),
+          max_adults: Number(fd.get("max_adults")),
+          max_children: Number(fd.get("max_children")),
+          max_occupancy: Number(fd.get("max_occupancy")),
+          extra_adult_charge_minor: Math.round(Number(fd.get("extra_adult_inr")) * 100),
+          complimentary_child_max_age: compAge,
+          child_age_bands: [
+            { min_age: 0, max_age: compAge, charge_minor: 0, label: `Complimentary (0-${compAge} yrs)` },
+            { min_age: Math.min(17, compAge + 1), max_age: 11, charge_minor: Math.round(Number(fd.get("child_mid_inr")) * 100), label: "Child Rate" },
+            { min_age: 12, max_age: 17, charge_minor: Math.round(Number(fd.get("child_teen_inr")) * 100), label: "Teen Rate" },
+          ],
+          extra_bed_available: fd.get("extra_bed_available") === "on",
+          extra_bed_rate_minor: Math.round(Number(fd.get("extra_bed_inr")) * 100),
+          tax_rate_bps: Math.round(Number(fd.get("tax_pct")) * 100),
+        });
+        onToast(r.ok ? "Occupancy pricing rules saved." : r.data?.detail || "Save failed.", r.ok ? "ok" : "err");
+        if (r.ok) renderSection("pricing");
+      });
       document.getElementById("owner-rp-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);

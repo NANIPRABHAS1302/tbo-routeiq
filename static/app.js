@@ -13,11 +13,14 @@ import { createAdminGovController } from "./js/admin-gov.js";
 import { createExecutiveController } from "./js/executive.js";
 import { createOwnerController } from "./js/owner.js";
 import { createGuestController } from "./js/guest.js";
+import { createNotificationController } from "./js/notifications.js";
+import { createTravelAssistantController } from "./js/travel-assistant.js";
 import { createAuthController, ROLE_NAV_MENUS } from "./js/auth-ui.js";
 
 const VIEW_LABELS = {
   b2c: "Explore Hotels",
   corridor: "Route Planner",
+  "travel-assistant": "Travel Assistant",
   admin: "Administration",
   executive: "Business Analytics",
   owner: "Hotel Owner Portal",
@@ -42,6 +45,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const adminGovCtrl = createAdminGovController({ onToast: showToast });
   const execCtrl = createExecutiveController({ onToast: showToast });
   const ownerCtrl = createOwnerController({ onToast: showToast });
+  const notifCtrl = createNotificationController({ onToast: showToast });
+  const travelCtrl = createTravelAssistantController({
+    onToast: showToast,
+    onNotificationCreated: () => notifCtrl.refreshCount(),
+  });
 
   let corridorCtrl = null;
   let guestCtrl = null;
@@ -73,6 +81,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       ownerCtrl.renderSection(section || "dashboard");
     } else if (view === "guest" && guestCtrl) {
       guestCtrl.renderGuestSection(section || "home");
+    } else if (view === "travel-assistant") {
+      travelCtrl.refresh();
     }
   }
 
@@ -162,8 +172,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   authCtrl = createAuthController({
     onAuthChanged: (user) => {
+      if (!user) travelCtrl.stopMonitoring("");
       ownerCtrl.setUser(user);
       guestCtrl.setUser(user);
+      notifCtrl.setUser(user);
       renderSidebarForUser(user);
     },
     onToast: showToast,
@@ -200,6 +212,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   execCtrl.init();
   ownerCtrl.init();
   guestCtrl.init();
+  notifCtrl.init();
+  travelCtrl.init();
   corridorCtrl.init();
   authCtrl.init();
 

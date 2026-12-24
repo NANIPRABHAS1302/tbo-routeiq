@@ -28,7 +28,7 @@ function getEffectiveCsrf() {
   return csrfToken || readCookie("riq_csrf") || "";
 }
 
-async function request(url, { method = "GET", body = null, roleOverride = null } = {}) {
+async function request(url, { method = "GET", body = null, roleOverride = null, signal = undefined } = {}) {
   const headers = {
     "X-RouteIQ-Role": roleOverride || currentRole,
   };
@@ -46,6 +46,7 @@ async function request(url, { method = "GET", body = null, roleOverride = null }
     method,
     headers,
     credentials: "same-origin",
+    signal,
     body: body !== null ? JSON.stringify(body) : undefined,
   });
 
@@ -92,12 +93,39 @@ export const api = {
 
   // Authentication & Session
   authMe: () => request("/api/auth/me"),
+  authProviders: () => request("/api/auth/providers"),
   authLogin: (payload) => request("/api/auth/login", { method: "POST", body: payload }),
   authRegister: (payload) => request("/api/auth/register", { method: "POST", body: payload }),
   authLogout: () => request("/api/auth/logout", { method: "POST", body: {} }),
   authUpdateProfile: (payload) => request("/api/auth/profile", { method: "PATCH", body: payload }),
-  authNotifications: () => request("/api/auth/notifications"),
-  authReadNotification: (id) => request(`/api/auth/notifications/${id}/read`, { method: "POST", body: {} }),
+  authNotifications: () => request("/api/notifications"),
+  authReadNotification: (id) => request(`/api/notifications/${id}/read`, { method: "POST", body: {} }),
+  requestPhoneOtp: (payload) => request("/api/auth/otp/request", { method: "POST", body: payload }),
+  verifyPhoneOtp: (payload) => request("/api/auth/otp/verify", { method: "POST", body: payload }),
+  googleOidcStart: () => request("/api/auth/google/start"),
+  passkeyRegisterOptions: () => request("/api/auth/passkey/register/options", { method: "POST", body: {} }),
+  passkeyRegisterVerify: (payload) => request("/api/auth/passkey/register/verify", { method: "POST", body: payload }),
+  passkeyLoginOptions: (email) => request("/api/auth/passkey/login/options", { method: "POST", body: { email } }),
+  passkeyLoginVerify: (payload) => request("/api/auth/passkey/login/verify", { method: "POST", body: payload }),
+
+  // Notification Centre
+  getNotifications: () => request("/api/notifications"),
+  markNotificationRead: (id) => request(`/api/notifications/${id}/read`, { method: "POST", body: {} }),
+  markAllNotificationsRead: () => request("/api/notifications/read-all", { method: "POST", body: {} }),
+  getNotificationPreferences: () => request("/api/notifications/preferences"),
+  updateNotificationPreferences: (payload) => request("/api/notifications/preferences", { method: "PUT", body: payload }),
+
+  // Travel Assistant & Nearby Recommendations
+  getTravelDestinations: () => request("/api/travel-assistant/destinations"),
+  recordTravelAlert: (payload) => request("/api/travel-assistant/alert", { method: "POST", body: payload }),
+  getNearbyRecommendations: (params) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/travel-assistant/nearby?${qs}`);
+  },
+
+  // Dynamic Occupancy Pricing
+  calculatePricing: (payload, { signal } = {}) =>
+    request("/api/pricing/calculate", { method: "POST", body: payload, signal }),
 
   // Hotel Owner Portal
   ownerDashboard: (hotelCode = "") =>
@@ -138,6 +166,10 @@ export const api = {
   ownerUpsertDietary: (payload) => request("/api/owner/dining/dietary", { method: "PUT", body: payload }),
   ownerPricing: (hotelCode = "") =>
     request(`/api/owner/pricing${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerPricingRules: (hotelCode = "") =>
+    request(`/api/owner/pricing-rules${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerUpdatePricingRule: (payload) =>
+    request("/api/owner/pricing-rules", { method: "PUT", body: payload }),
   ownerCreateRatePlan: (payload) => request("/api/owner/pricing/rate-plans", { method: "POST", body: payload }),
   ownerReviews: (hotelCode = "") =>
     request(`/api/owner/reviews${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),

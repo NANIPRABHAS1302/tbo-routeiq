@@ -1,0 +1,19 @@
+flowchart LR
+    START([Search Request]) --> FILTER["Inspect All 16 Suppliers"]
+    FILTER --> CB{"Circuit Breaker Open?"}
+    CB -->|Yes| SKIP_CB["Exclude (CIRCUIT_OPEN_COOLDOWN)"]
+    CB -->|No| RPM{"RPM Token Available?"}
+    RPM -->|No| SKIP_RPM["Defer & Count Separately (RPM_THROTTLED)"]
+    RPM -->|Yes| FLOOR{"Contract Min Exposure Floor Due?"}
+    FLOOR -->|Yes| FORCE["Reserve Slot (CONTRACT_MIN_EXPOSURE_FLOOR)"]
+    FLOOR -->|No| SCORE["Score via LightGBM / Warm-Up Learned Priors"]
+    SCORE --> EPS{"Decaying ε-Greedy (0.20 -> 0.03)?"}
+    EPS -->|Explore| EXPL["Select Exploration Candidate (EPSILON_EXPLORE)"]
+    EPS -->|Exploit| EXPLOIT["Select Top Predicted EV Suppliers"]
+    FORCE --> DISPATCH["Dispatch Parallel Calls to Top 4–5 Suppliers"]
+    EXPL --> DISPATCH
+    EXPLOIT --> DISPATCH
+    DISPATCH --> KEY{"HTTP 401 / 429?"}
+    KEY -->|Yes| KEYFO["Primary -> Secondary API Key Failover (auth.py)"]
+    KEY -->|No| COLLECT([Collect Offers & Update Bandit Stats])
+    KEYFO --> COLLECT

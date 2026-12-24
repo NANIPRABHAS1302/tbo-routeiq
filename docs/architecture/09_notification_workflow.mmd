@@ -1,0 +1,12 @@
+flowchart LR
+    START([Trigger: Booking / Price Delta / Maint / Checkout / Travel]) --> PREF{"User Category Enabled?"}
+    PREF -->|Disabled| DROP1([Suppressed by Preference])
+    PREF -->|Enabled| QUIET{"In Quiet Hours & Non-Critical?"}
+    QUIET -->|Yes| DROP2([Suppressed: Quiet Hours])
+    QUIET -->|No| DEDUP{"(user_id, dedup_key) Exists?"}
+    DEDUP -->|Duplicate| SKIP([Duplicate Blocked Safely])
+    DEDUP -->|Unique| INSERT["Insert Persistent SQLite Notification"]
+    INSERT --> BELL["Update Topbar Bell Unread Badge & Drawer"]
+    BELL --> PUSH{"Browser Push Permitted?"}
+    PUSH -->|Yes| BROWSER([Browser Alert + In-App History])
+    PUSH -->|No| INAPP([In-App Notification Centre Fallback])

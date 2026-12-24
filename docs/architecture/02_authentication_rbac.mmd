@@ -1,0 +1,20 @@
+flowchart TD
+    START([User Visits Login / Register]) --> CHOICE{"Auth Method"}
+    CHOICE -->|Email + Password| EMAIL["Verify Argon2id Hash (session_auth.py)"]
+    CHOICE -->|Passkey WebAuthn| PK["Verify Challenge & Origin (py_webauthn)"]
+    CHOICE -->|Phone OTP / Google OIDC| EXT{"External Provider Configured?"}
+    EXT -->|No| UNAVAIL["HTTP 503 + UI Hidden (Pending Config)"]
+    EXT -->|Yes| VEREXT["Verify HMAC OTP / OIDC Token (Guest Role Only)"]
+    EMAIL --> STATUS{"Account Status == active?"}
+    PK --> STATUS
+    VEREXT --> STATUS
+    STATUS -->|Invalid Creds| ERR401([HTTP 401 Rejected])
+    STATUS -->|pending_approval / suspended| ERR403([HTTP 403 Blocked Until Admin Action])
+    STATUS -->|active| SESS["Create SHA-256 Session in SQLite<br/>Set HttpOnly riq_session + riq_csrf Cookies"]
+    SESS --> RBAC{"Verify Role & CSRF on Every Write"}
+    RBAC -->|Owner Endpoint| PROP["assert_owner_property_access(user_id, hotel_code)"]
+    RBAC -->|Admin Endpoint| ADM["Require admin Role (Never Self-Registered)"]
+    RBAC -->|Guest / Agent / Exec| ALLOW([Authorized Scoped Workspace])
+    PROP -->|Not Assigned| DENY403([HTTP 403 Cross-Owner Denied])
+    PROP -->|Approved Match| ALLOW
+    ADM --> ALLOW

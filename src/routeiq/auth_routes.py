@@ -147,7 +147,8 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(min_length=3, max_length=160)
     password: str = Field(min_length=1, max_length=128)
-    ttl_seconds: int | None = Field(default=None, ge=1, le=86400 * 7)
+    remember_me: bool = False
+    ttl_seconds: int | None = Field(default=None, ge=1, le=86400 * 30)
 
 
 class ProfileUpdateRequest(BaseModel):
@@ -263,7 +264,11 @@ def login_account(payload: LoginRequest, request: Request, response: Response) -
 
         user_id = int(row["id"])
         roles = get_user_roles(conn, user_id)
-        ttl = payload.ttl_seconds if payload.ttl_seconds is not None else DEFAULT_SESSION_TTL_HOURS * 3600
+        ttl = (
+            payload.ttl_seconds
+            if payload.ttl_seconds is not None
+            else (14 * 86400 if payload.remember_me else DEFAULT_SESSION_TTL_HOURS * 3600)
+        )
         sess = create_session(
             conn,
             user_id,

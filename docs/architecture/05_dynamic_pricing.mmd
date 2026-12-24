@@ -1,0 +1,17 @@
+flowchart LR
+    START([Dates + Occupancy + Meal + Extras]) --> VAL["Validate Stay Dates & Bounds<br/>Adults 1–30 · Children 0–15 · Rooms 1–10"]
+    VAL -->|Invalid| ERR422([HTTP 422 Validation Error])
+    VAL -->|Valid| RULE["Load Owner Rule (room_pricing_rules)<br/>or Property Default"]
+    RULE --> CAP{"Room Capacity Valid?"}
+    CAP -->|Exceeded| ERR422
+    CAP -->|OK| BASE["Base Room Rate × Nights × Rooms (Minor Units)"]
+    BASE --> OCC{"Supplier Quote Already<br/>Includes Occupancy?"}
+    OCC -->|Yes| NO_DBL1["Skip Extra Adult / Child Surcharges (0)"]
+    OCC -->|No| ADD_OCC["Add Extra Adults + Child Age Band Charges<br/>(Complimentary <= max_age = 0)"]
+    NO_DBL1 --> MEAL
+    ADD_OCC --> MEAL{"Supplier Quote Already<br/>Includes Meal?"}
+    MEAL -->|Yes| NO_DBL2["Skip Meal Charge (0)"]
+    MEAL -->|No| ADD_MEAL["Add Owner Meal Plan (RO/BB/HB/FB)"]
+    NO_DBL2 --> TAX["Add Extra Beds + Extras + Tax BPS + Mandatory Fee"]
+    ADD_MEAL --> TAX
+    TAX --> OUT([Authoritative Minor-Unit Breakdown])

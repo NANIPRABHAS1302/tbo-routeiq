@@ -6,6 +6,8 @@
  */
 
 import { api } from "./api-client.js";
+import { createDateRangePicker } from "./date-range-picker.js";
+import { createOccupancyPicker } from "./occupancy-picker.js";
 
 const MEAL_LABELS = {
   RO: "Room Only",
@@ -536,9 +538,21 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
     const mandalVal = document.getElementById("filter-mandal")?.value || "all";
     const check_in = document.getElementById("agent-checkin").value;
     const check_out = document.getElementById("agent-checkout").value;
-    const adults = Number(document.getElementById("agent-adults").value);
-    const childCount = Number(document.getElementById("agent-children").value);
-    const rooms = Number(document.getElementById("agent-rooms").value);
+    const occState = state.occPicker
+      ? state.occPicker.getState()
+      : {
+          adults: Number(document.getElementById("agent-adults").value || 2),
+          children: Number(document.getElementById("agent-children").value || 0),
+          rooms: Number(document.getElementById("agent-rooms").value || 1),
+          childrenAges: [],
+        };
+    const adults = occState.adults;
+    const rooms = occState.rooms;
+    const children_ages =
+      occState.childrenAges.length === occState.children
+        ? occState.childrenAges
+        : Array.from({ length: occState.children }, (_, i) => 6 + (i % 6));
+    window.__routeiqChildrenAges = children_ages;
     const sort_by = document.getElementById("agent-sort").value;
 
     const res = await api.searchHotels({
@@ -548,7 +562,7 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
       check_in,
       check_out,
       adults,
-      children_ages: Array.from({ length: childCount }, (_, i) => 6 + i * 2),
+      children_ages,
       rooms,
       sort_by,
       seed: Math.floor(Date.now() % 10000),
@@ -646,6 +660,21 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
 
   return {
     async init() {
+      state.datePicker = createDateRangePicker({
+        checkInInputId: "agent-checkin",
+        checkOutInputId: "agent-checkout",
+        triggerBtnId: "btn-date-range-trigger",
+        popoverId: "date-range-popover",
+        onApply: () => runSearch(),
+      });
+      state.occPicker = createOccupancyPicker({
+        adultsInputId: "agent-adults",
+        childrenInputId: "agent-children",
+        roomsInputId: "agent-rooms",
+        triggerBtnId: "btn-occupancy-trigger",
+        popoverId: "occupancy-popover",
+        onApply: () => runSearch(),
+      });
       bindEvents();
       await initDestinations();
       await runSearch();

@@ -25,6 +25,15 @@ from routeiq.pms_service import (
     sanitize_ugc,
     validate_date_range,
 )
+from routeiq.pricing import (
+    MAX_ADULTS,
+    MAX_CHILDREN,
+    MAX_ROOMS,
+    OPTIONAL_EXTRAS_CATALOG,
+    RoomOccupancySpec,
+    calculate_occupancy_pricing,
+    get_property_pricing_rule,
+)
 from routeiq.session_auth import VALID_APP_ROLES, hash_password, record_audit_log
 
 guest_router = APIRouter(tags=["guest-portal"])
@@ -150,6 +159,8 @@ def get_hotel_detail(
             "check_out": d_out,
             "nights": nights,
             "has_direct_inventory": len(room_list) > 0,
+            "pricing_rule": get_property_pricing_rule(conn, hotel_code),
+            "optional_extras": OPTIONAL_EXTRAS_CATALOG,
             "rooms": room_list,
             "meal_plans": meal_plans,
             "dietary_options": dietary_options,
@@ -177,9 +188,16 @@ class GuestQuoteRequest(BaseModel):
     room_id: int
     check_in: str
     check_out: str
-    adults: int = Field(default=2, ge=1, le=10)
-    children: int = Field(default=0, ge=0, le=8)
+    adults: int = Field(default=2, ge=1, le=MAX_ADULTS)
+    children: int = Field(default=0, ge=0, le=MAX_CHILDREN)
+    children_ages: list[int] | None = None
+    rooms_count: int = Field(default=1, ge=1, le=MAX_ROOMS)
+    room_guests: list[RoomOccupancySpec] | None = None
     meal_plan_code: Literal["RO", "BB", "HB", "FB", "AI"] = "RO"
+    extra_beds: int = Field(default=0, ge=0, le=10)
+    selected_extras: list[str] = Field(default_factory=list)
+    supplier_quote_includes_occupancy: bool = False
+    supplier_quote_includes_meal: bool = False
 
 
 class GuestBookingCreateRequest(BaseModel):
@@ -192,19 +210,25 @@ class GuestBookingCreateRequest(BaseModel):
     guest_email: str = Field(default="", max_length=160)
     check_in: str
     check_out: str
-    adults: int = Field(default=2, ge=1, le=10)
-    children: int = Field(default=0, ge=0, le=8)
+    adults: int = Field(default=2, ge=1, le=MAX_ADULTS)
+    children: int = Field(default=0, ge=0, le=MAX_CHILDREN)
+    children_ages: list[int] | None = None
+    rooms_count: int = Field(default=1, ge=1, le=MAX_ROOMS)
+    room_guests: list[RoomOccupancySpec] | None = None
     meal_plan_code: Literal["RO", "BB", "HB", "FB", "AI"] = "RO"
     dietary_preference: Literal["none", "vegetarian", "non_vegetarian", "vegan", "jain", "other"] = "none"
+    extra_beds: int = Field(default=0, ge=0, le=10)
+    selected_extras: list[str] = Field(default_factory=list)
     expected_total_minor: int | None = None
     price_change_consent: bool = False
     correlation_id: str | None = None
 
 
+@guest_router.post("/api/pricing/calculate")
 @guest_router.post("/api/guest/bookings/quote")
 def quote_guest_booking(payload: GuestQuoteRequest, request: Request) -> dict[str, Any]:
     db_path = ensure_pms_db(request)
-    _, _, nights = validate_date_range(payload.check_in, payload.check_out)
+    ages = list(payload.children_ages) if payload.children_ages is not None else ([8] * max(0, payload.children))
     conn = get_connection(db_path)
     try:
         room = conn.execute(
@@ -213,17 +237,30 @@ def quote_guest_booking(payload: GuestQuoteRequest, request: Request) -> dict[st
         ).fetchone()
         if room is None:
             raise HTTPException(status_code=404, detail="Room not found.")
-        pricing = compute_server_booking_price(
+        pricing = calculate_occupancy_pricing(
             conn,
             hotel_code=payload.hotel_code,
-            room_base_price_minor=int(room["base_price_minor"]),
-            nights=nights,
+            base_nightly_minor=int(room["base_price_minor"]),
+            check_in=payload.check_in,
+            check_out=payload.check_out,
             adults=payload.adults,
-            children=payload.children,
-            rooms_count=1,
+            children_ages=ages,
+            rooms_count=payload.rooms_count,
+            room_guests=payload.room_guests,
+            category=str(room["category"]),
             meal_plan_code=payload.meal_plan_code,
+            extra_beds=payload.extra_beds,
+            selected_extras=payload.selected_extras,
+            supplier_quote_includes_occupancy=payload.supplier_quote_includes_occupancy,
+            supplier_quote_includes_meal=payload.supplier_quote_includes_meal,
+            validate_capacity=True,
         )
-        return {"hotel_code": payload.hotel_code, "room_id": payload.room_id, "nights": nights, "pricing": pricing}
+        return {
+            "hotel_code": payload.hotel_code,
+            "room_id": payload.room_id,
+            "nights": pricing["nights"],
+            "pricing": pricing,
+        }
     finally:
         conn.close()
 
@@ -248,11 +285,16 @@ def create_guest_booking(
             check_out=payload.check_out,
             adults=payload.adults,
             children=payload.children,
+            children_ages=payload.children_ages,
+            rooms_count=payload.rooms_count,
+            room_guests=payload.room_guests,
             category=payload.category,
             requires_ac=payload.requires_ac,
             specific_room_id=payload.room_id,
             meal_plan_code=payload.meal_plan_code,
             dietary_preference=payload.dietary_preference,
+            extra_beds=payload.extra_beds,
+            selected_extras=payload.selected_extras,
             expected_total_minor=payload.expected_total_minor,
             price_change_consent=payload.price_change_consent,
             correlation_id=payload.correlation_id,

@@ -1,0 +1,14 @@
+flowchart TD
+    START([Booking Request + idempotency_key + correlation_id]) --> IDEM{"idempotency_key Already Seen?"}
+    IDEM -->|Yes| REPLAY([DUPLICATE_REPLAY: Return Prior Outcome])
+    IDEM -->|No| PRIM["Revalidate & Book Primary Supplier Live"]
+    PRIM -->|Timeout Ambiguous| AMB([AMBIGUOUS_CHECK: Check Status Before Retry])
+    PRIM -->|Price Changed & No Consent| CONSENT([PRICE_CHANGED_CONFIRM_REQUIRED + price_delta])
+    PRIM -->|Confirmed| OK([CONFIRMED + Audit Log])
+    PRIM -->|Primary Failed| BACK{"Compatible Non-Expired Backup in TTL Cache?"}
+    BACK -->|No| FAIL([FAILED: Safe Stop])
+    BACK -->|Yes| HOP1["Strict 1-Hop Live Revalidation on Backup #1"]
+    HOP1 -->|Backup Timeout| AMB
+    HOP1 -->|Backup Repriced & No Consent| CONSENT
+    HOP1 -->|Backup Failed| FAIL
+    HOP1 -->|Backup Confirmed| OK

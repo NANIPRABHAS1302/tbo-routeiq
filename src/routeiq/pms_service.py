@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timezone
 import html
+import json
 import re
 import sqlite3
 from typing import Any
@@ -19,7 +20,87 @@ import uuid
 
 from fastapi import HTTPException
 
+from routeiq.pricing import (
+    RoomOccupancySpec,
+    calculate_occupancy_pricing,
+    distribute_guests_across_rooms,
+)
 from routeiq.session_auth import record_audit_log
+
+_NOTIF_PREF_MAP: dict[str, str] = {
+    "booking": "booking_alerts",
+    "booking_cancelled": "booking_alerts",
+    "price_consent": "price_alerts",
+    "checkin_reminder": "checkin_reminders",
+    "checkout_reminder": "checkin_reminders",
+    "travel": "travel_alerts",
+    "owner_booking": "owner_alerts",
+    "maintenance": "owner_alerts",
+    "review_reminder": "review_reminders",
+}
+
+
+def _in_quiet_hours(quiet_start: str, quiet_end: str, now_dt: datetime | None = None) -> bool:
+    try:
+        sh, sm = [int(x) for x in quiet_start.split(":")]
+        eh, em = [int(x) for x in quiet_end.split(":")]
+    except Exception:
+        return False
+    dt = now_dt or datetime.now()
+    cur_m = dt.hour * 60 + dt.minute
+    start_m = sh * 60 + sm
+    end_m = eh * 60 + em
+    if start_m <= end_m:
+        return start_m <= cur_m < end_m
+    return cur_m >= start_m or cur_m < end_m
+
+
+def create_notification_safe(
+    conn: sqlite3.Connection,
+    *,
+    user_id: int,
+    category: str,
+    title: str,
+    message: str,
+    dedup_key: str | None = None,
+    respect_preferences: bool = True,
+) -> dict[str, Any]:
+    """Insert a user-scoped notification safely, enforcing preferences, quiet hours, and deduplication."""
+    if respect_preferences:
+        pref = conn.execute(
+            "SELECT * FROM notification_preferences WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        if pref is not None:
+            col = _NOTIF_PREF_MAP.get(category)
+            if col and int(pref[col]) == 0:
+                return {"delivered": False, "reason": "disabled_by_preference"}
+            if int(pref["quiet_hours_enabled"]) == 1 and category not in {"booking", "price_consent"}:
+                if _in_quiet_hours(str(pref["quiet_start"]), str(pref["quiet_end"])):
+                    return {"delivered": False, "reason": "suppressed_quiet_hours"}
+
+    if dedup_key:
+        existing = conn.execute(
+            "SELECT id FROM notifications WHERE user_id = ? AND dedup_key = ?",
+            (user_id, dedup_key),
+        ).fetchone()
+        if existing is not None:
+            return {"delivered": False, "duplicate": True, "notification_id": int(existing["id"])}
+
+    cur = conn.execute(
+        """
+        INSERT INTO notifications (user_id, category, title, message, is_read, dedup_key, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?)
+        """,
+        (
+            user_id,
+            sanitize_ugc(category, 40),
+            sanitize_ugc(title, 140),
+            sanitize_ugc(message, 500),
+            dedup_key,
+            now_iso(),
+        ),
+    )
+    return {"delivered": True, "duplicate": False, "notification_id": int(cur.lastrowid)}
 
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -388,18 +469,25 @@ def create_inventory_booking_transactional(
     check_out: str,
     adults: int,
     children: int,
+    children_ages: list[int] | None = None,
     rooms_count: int = 1,
+    room_guests: list[RoomOccupancySpec] | None = None,
     category: str | None = None,
     requires_ac: bool | None = None,
     specific_room_id: int | None = None,
     meal_plan_code: str = "RO",
     dietary_preference: str = "none",
+    extra_beds: int = 0,
+    selected_extras: list[str] | None = None,
     expected_total_minor: int | None = None,
     price_change_consent: bool = False,
     correlation_id: str | None = None,
 ) -> dict[str, Any]:
-    """Create a direct-inventory booking atomically with idempotency, meal pricing, price-delta consent & allocation."""
+    """Create a direct-inventory booking atomically with idempotency, occupancy+meal pricing, price-delta consent & multi-room allocation."""
     _, _, nights = validate_date_range(check_in, check_out)
+    ages = list(children_ages) if children_ages is not None else ([8] * max(0, children))
+    effective_children = len(ages)
+    distribution = distribute_guests_across_rooms(adults, ages, rooms_count, room_guests)
     corr_id = correlation_id or f"corr-bk-{uuid.uuid4().hex[:10]}"
     now = now_iso()
 
@@ -411,25 +499,29 @@ def create_inventory_booking_transactional(
             (idempotency_key,),
         ).fetchone()
         if existing is not None:
-            alloc = conn.execute(
-                """
-                SELECT ra.*, r.room_number FROM room_allocations ra
-                JOIN rooms r ON r.id = ra.room_id
-                WHERE ra.booking_id = ? AND ra.status IN ('active', 'checked_in', 'checked_out')
-                ORDER BY ra.id DESC LIMIT 1
-                """,
-                (int(existing["id"]),),
-            ).fetchone()
+            allocs = [
+                dict(r)
+                for r in conn.execute(
+                    """
+                    SELECT ra.*, r.room_number FROM room_allocations ra
+                    JOIN rooms r ON r.id = ra.room_id
+                    WHERE ra.booking_id = ? AND ra.status IN ('active', 'checked_in', 'checked_out')
+                    ORDER BY ra.id ASC
+                    """,
+                    (int(existing["id"]),),
+                ).fetchall()
+            ]
             conn.commit()
             return {
                 "status": "DUPLICATE_REPLAY",
                 "idempotent_replay": True,
                 "booking": dict(existing),
-                "allocation": dict(alloc) if alloc else None,
+                "allocation": allocs[0] if allocs else None,
+                "allocations": allocs,
             }
 
-        # Find an eligible physical room first so base price & availability are real
-        if specific_room_id is not None:
+        # Find `rooms_count` distinct eligible physical rooms atomically
+        if specific_room_id is not None and rooms_count == 1:
             candidates = conn.execute(
                 "SELECT * FROM rooms WHERE id = ? AND hotel_code = ?",
                 (specific_room_id, hotel_code),
@@ -439,50 +531,76 @@ def create_inventory_booking_transactional(
                 """
                 SELECT * FROM rooms
                 WHERE hotel_code = ? AND is_active = 1
-                ORDER BY base_price_minor ASC, floor ASC, room_number ASC
+                ORDER BY CASE WHEN id = ? THEN 0 ELSE 1 END, base_price_minor ASC, floor ASC, room_number ASC
                 """,
-                (hotel_code,),
+                (hotel_code, specific_room_id or -1),
             ).fetchall()
 
-        chosen_room: sqlite3.Row | None = None
+        chosen_rooms: list[sqlite3.Row] = []
+        used_room_ids: set[int] = set()
         last_err = "No eligible rooms available for the selected dates and preferences."
-        for cand in candidates:
-            ok, reason = is_room_eligible_for_dates(
-                conn,
-                room=cand,
-                check_in=check_in,
-                check_out=check_out,
-                adults=adults,
-                children=children,
-                category=category,
-                requires_ac=requires_ac,
-                require_clean_ready=True,
-            )
-            if ok:
-                chosen_room = cand
-                break
-            last_err = reason
+        for rg in distribution:
+            rg_adults = int(rg["adults"])
+            rg_children = len(rg["children_ages"])
+            found: sqlite3.Row | None = None
+            for cand in candidates:
+                if int(cand["id"]) in used_room_ids:
+                    continue
+                ok, reason = is_room_eligible_for_dates(
+                    conn,
+                    room=cand,
+                    check_in=check_in,
+                    check_out=check_out,
+                    adults=rg_adults,
+                    children=rg_children,
+                    category=category,
+                    requires_ac=requires_ac,
+                    require_clean_ready=True,
+                )
+                if ok:
+                    found = cand
+                    break
+                last_err = reason
+            if found is None:
+                conn.rollback()
+                raise HTTPException(status_code=409, detail=last_err)
+            chosen_rooms.append(found)
+            used_room_ids.add(int(found["id"]))
 
-        if chosen_room is None:
-            conn.rollback()
-            raise HTTPException(status_code=409, detail=last_err)
-
-        pricing = compute_server_booking_price(
+        avg_base_minor = int(round(sum(int(r["base_price_minor"]) for r in chosen_rooms) / len(chosen_rooms)))
+        pricing = calculate_occupancy_pricing(
             conn,
             hotel_code=hotel_code,
-            room_base_price_minor=int(chosen_room["base_price_minor"]),
-            nights=nights,
+            base_nightly_minor=avg_base_minor,
+            check_in=check_in,
+            check_out=check_out,
             adults=adults,
-            children=children,
+            children_ages=ages,
             rooms_count=rooms_count,
+            room_guests=room_guests,
+            category=str(chosen_rooms[0]["category"]),
             meal_plan_code=meal_plan_code,
+            extra_beds=extra_beds,
+            selected_extras=selected_extras,
+            validate_capacity=True,
         )
         live_total_minor = int(pricing["total_minor"])
         price_delta_minor = 0
         if expected_total_minor is not None and live_total_minor != int(expected_total_minor):
             price_delta_minor = live_total_minor - int(expected_total_minor)
             if not price_change_consent:
-                conn.rollback()
+                if user_id is not None:
+                    create_notification_safe(
+                        conn,
+                        user_id=user_id,
+                        category="price_consent",
+                        title="Revised Price Confirmation Required",
+                        message=f"Revalidated total changed by ₹{price_delta_minor / 100:.0f}. Review and confirm before booking.",
+                        dedup_key=f"price_consent:{idempotency_key}",
+                    )
+                    conn.commit()
+                else:
+                    conn.rollback()
                 return {
                     "status": "PRICE_CHANGED_CONFIRM_REQUIRED",
                     "idempotent_replay": False,
@@ -501,7 +619,9 @@ def create_inventory_booking_transactional(
                 source_type, inventory_mapped, supplier_id, guest_name, guest_email,
                 check_in, check_out, adults, children, rooms_count,
                 meal_plan_code, dietary_preference,
-                room_subtotal_minor, meal_total_minor, tax_minor, fees_minor, total_minor,
+                room_subtotal_minor, extra_adult_minor, child_charges_minor,
+                meal_total_minor, extras_minor, tax_minor, fees_minor, total_minor,
+                children_ages_json, room_guests_json,
                 currency, status, price_delta_minor, revalidated_at, is_synthetic,
                 created_at, updated_at
             ) VALUES (
@@ -509,7 +629,9 @@ def create_inventory_booking_transactional(
                 'direct_inventory', 1, 'DIRECT', ?, ?,
                 ?, ?, ?, ?, ?,
                 ?, ?,
+                ?, ?, ?,
                 ?, ?, ?, ?, ?,
+                ?, ?,
                 ?, 'confirmed', ?, ?, 1,
                 ?, ?
             )
@@ -525,15 +647,20 @@ def create_inventory_booking_transactional(
                 check_in,
                 check_out,
                 adults,
-                children,
+                effective_children,
                 rooms_count,
                 meal_plan_code,
                 dietary_preference,
                 int(pricing["room_subtotal_minor"]),
+                int(pricing["extra_adult_minor"]),
+                int(pricing["child_charges_minor"]),
                 int(pricing["meal_total_minor"]),
+                int(pricing["extras_minor"]),
                 int(pricing["tax_minor"]),
                 int(pricing["fees_minor"]),
                 live_total_minor,
+                json.dumps(ages),
+                json.dumps(distribution),
                 str(pricing["currency"]),
                 price_delta_minor,
                 now,
@@ -543,33 +670,85 @@ def create_inventory_booking_transactional(
         )
         booking_id = int(cur.lastrowid)
 
-        alloc = allocate_room_transactional(
-            conn,
-            booking_id=booking_id,
-            hotel_code=hotel_code,
-            check_in=check_in,
-            check_out=check_out,
-            adults=adults,
-            children=children,
-            specific_room_id=int(chosen_room["id"]),
-            allocated_by=user_id,
-            allocation_mode="auto" if specific_room_id is None else "manual",
-            require_clean_ready=True,
-            manage_transaction=False,
-        )
-
-        if user_id is not None:
-            conn.execute(
+        allocations: list[dict[str, Any]] = []
+        for idx, (room_row, rg) in enumerate(zip(chosen_rooms, distribution)):
+            # Insert each room's allocation directly inside the active BEGIN IMMEDIATE transaction
+            acur = conn.execute(
                 """
-                INSERT INTO notifications (user_id, category, title, message, is_read, created_at)
-                VALUES (?, 'booking', ?, ?, 0, ?)
+                INSERT INTO room_allocations (
+                    booking_id, room_id, hotel_code, check_in, check_out,
+                    allocation_mode, allocated_by, status, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
                 """,
                 (
+                    booking_id,
+                    int(room_row["id"]),
+                    hotel_code,
+                    check_in,
+                    check_out,
+                    "manual" if (specific_room_id is not None and idx == 0) else "auto",
                     user_id,
-                    f"Booking Confirmed: {booking_ref}",
-                    f"Room {alloc['room_number']} allocated for {check_in} to {check_out} ({meal_plan_code}).",
+                    now,
                     now,
                 ),
+            )
+            conn.execute(
+                """
+                INSERT INTO booking_rooms (
+                    booking_id, room_id, room_type_id, requested_category,
+                    requires_ac, adults, children, nightly_rate_minor, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'allocated', ?)
+                """,
+                (
+                    booking_id,
+                    int(room_row["id"]),
+                    room_row["room_type_id"],
+                    room_row["category"],
+                    1 if room_row["ac_type"] == "ac" else 0,
+                    int(rg["adults"]),
+                    len(rg["children_ages"]),
+                    int(room_row["base_price_minor"]),
+                    now,
+                ),
+            )
+            allocations.append(
+                {
+                    "allocation_id": int(acur.lastrowid),
+                    "booking_id": booking_id,
+                    "room_id": int(room_row["id"]),
+                    "room_number": room_row["room_number"],
+                    "category": room_row["category"],
+                    "ac_type": room_row["ac_type"],
+                    "check_in": check_in,
+                    "check_out": check_out,
+                    "status": "active",
+                }
+            )
+
+        room_nums_label = ", ".join(a["room_number"] for a in allocations)
+        if user_id is not None:
+            create_notification_safe(
+                conn,
+                user_id=user_id,
+                category="booking",
+                title=f"Booking Confirmed: {booking_ref}",
+                message=f"Room(s) {room_nums_label} allocated for {check_in} to {check_out} ({meal_plan_code}).",
+                dedup_key=f"bk_confirm:{booking_ref}",
+            )
+
+        # Notify approved property owners about the new booking
+        owners = conn.execute(
+            "SELECT user_id FROM hotel_owners WHERE hotel_code = ? AND approval_status = 'approved'",
+            (hotel_code,),
+        ).fetchall()
+        for own in owners:
+            create_notification_safe(
+                conn,
+                user_id=int(own["user_id"]),
+                category="owner_booking",
+                title=f"New Booking: {booking_ref}",
+                message=f"{sanitize_ugc(guest_name, 80)} booked Room(s) {room_nums_label} ({check_in} to {check_out}).",
+                dedup_key=f"owner_bk:{booking_ref}",
             )
 
         record_audit_log(
@@ -580,7 +759,7 @@ def create_inventory_booking_transactional(
             resource_type="booking",
             resource_id=booking_ref,
             correlation_id=corr_id,
-            details={"hotel_code": hotel_code, "total_minor": live_total_minor, "room_number": alloc["room_number"]},
+            details={"hotel_code": hotel_code, "total_minor": live_total_minor, "rooms": room_nums_label},
         )
 
         bk_row = conn.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
@@ -589,7 +768,8 @@ def create_inventory_booking_transactional(
             "status": "CONFIRMED",
             "idempotent_replay": False,
             "booking": dict(bk_row),
-            "allocation": alloc,
+            "allocation": allocations[0],
+            "allocations": allocations,
             "pricing": pricing,
         }
     except Exception:

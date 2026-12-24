@@ -1,0 +1,8 @@
+flowchart LR
+    START([30 Seeds: 42..71]) --> WARM["25 Warm-Up Searches / Seed<br/>Learn Empirical Supplier Priors (No Leak)"]
+    WARM --> SIM["200 Mixed-Scenario Searches / Seed<br/>Normal · 5x Peak · Drift · Traps · Chaos"]
+    SIM --> STRAT["Compare 7 Strategies & 4 Ablations<br/>oracle_16 · all_16 · static · random · price_only · routeiq · decaying_eps"]
+    STRAT --> PILLAR["Compute 4 Webinar Pillars + Realised Profit<br/>Subtracting failure_cost · Throttles Separate"]
+    PILLAR --> CI["Two-Sided Student-t 95% CIs (df=29, t=2.0452)"]
+    CI --> EXPORT["Export data/outputs/metrics.json & summary.csv"]
+    EXPORT --> EXEC([Executive Hub GET /api/metrics + Chart.js])

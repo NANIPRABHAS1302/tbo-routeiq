@@ -49,22 +49,24 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
     host.innerHTML = `<div class="skeleton-card" aria-hidden="true"></div>`;
 
     if (section === "home") {
-      const name = state.currentUser ? state.currentUser.full_name : "Guest Traveler";
+      const name = state.currentUser ? state.currentUser.full_name : "Traveler";
       host.innerHTML = `
         <div class="card exec-hero">
           <div>
-            <span class="badge badge-info">TBO ROUTEIQ HOSPITALITY</span>
-            <h2>Welcome, ${esc(name)}</h2>
-            <p class="muted">Search hotels with verified policies, plan highway corridor stopovers, and manage reservations in one workspace.</p>
+            <span class="badge badge-crimson">TBO ROUTEIQ · AI-POWERED MULTI-SUPPLIER OPTIMIZATION</span>
+            <h2>Find Your Perfect Stay</h2>
+            <p class="muted">Welcome back, ${esc(name)}. Discover competitive hotel offers through intelligent multi-supplier optimization, highway route planning, and live travel assistance.</p>
           </div>
           <div class="row-actions">
             <button type="button" class="btn btn-primary" id="btn-gh-explore">Explore Hotels</button>
             <button type="button" class="btn btn-ghost" id="btn-gh-route">Route Planner</button>
+            <button type="button" class="btn btn-ghost" id="btn-gh-ta">Travel Assistant</button>
           </div>
         </div>
       `;
       document.getElementById("btn-gh-explore")?.addEventListener("click", () => onNavigate("b2c"));
       document.getElementById("btn-gh-route")?.addEventListener("click", () => onNavigate("corridor"));
+      document.getElementById("btn-gh-ta")?.addEventListener("click", () => onNavigate("travel-assistant"));
       return;
     }
 
@@ -304,6 +306,10 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
     const check_out = document.getElementById("agent-checkout")?.value || "2027-02-17";
     const adults = Number(document.getElementById("agent-adults")?.value || 2);
     const children = Number(document.getElementById("agent-children")?.value || 0);
+    const roomsCount = Number(document.getElementById("agent-rooms")?.value || 1);
+    const childrenAges = Array.isArray(window.__routeiqChildrenAges)
+      ? window.__routeiqChildrenAges
+      : Array.from({ length: children }, () => 7);
 
     const res = await api.getHotelDetail(hotelCode, { check_in, check_out, adults, children });
     if (!res.ok) {
@@ -348,8 +354,8 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
         rooms.length > 0
           ? `
         <div class="elevated-box" style="margin-bottom:0.85rem;">
-          <h4>Direct Inventory Rooms (${check_in} &rarr; ${check_out}, ${res.data.nights}N)</h4>
-          <div class="corridor-row-2" style="margin-bottom:0.7rem;">
+          <h4>Direct Inventory Rooms (${check_in} &rarr; ${check_out}, ${res.data.nights}N · ${adults}A, ${children}C, ${roomsCount}R)</h4>
+          <div class="pms-form-grid" style="margin-bottom:0.75rem;">
             <label class="field">
               <span>Meal Plan</span>
               <select id="detail-meal-plan">
@@ -359,12 +365,30 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
               </select>
             </label>
             <label class="field">
-              <span>Dietary Preference (Separate from Meal Plan)</span>
+              <span>Dietary Preference (Separate)</span>
               <select id="detail-diet">
                 <option value="none">No Preference</option>
                 ${diets.filter((d) => d.is_available).map((d) => `<option value="${esc(d.diet_type)}">${esc(d.label)}</option>`).join("")}
               </select>
             </label>
+            <label class="field">
+              <span>Extra Beds</span>
+              <select id="detail-extra-beds">
+                <option value="0" selected>0 Extra Beds</option>
+                <option value="1">1 Extra Bed (+${fmtMinorINR(res.data.pricing_rule?.extra_bed_rate_minor || 90000)}/N)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Optional Extras</span>
+              <select id="detail-extra-opt">
+                <option value="">None</option>
+                <option value="airport_transfer">Airport Transfer (+₹1,200)</option>
+                <option value="late_checkout">Late Check-Out 2 PM (+₹750)</option>
+              </select>
+            </label>
+          </div>
+          <div id="detail-live-breakdown" class="elevated-box" style="margin-bottom:0.75rem;background:var(--bg);" aria-live="polite">
+            <span class="muted" style="font-size:0.78rem;">Select options above to view live server-authoritative occupancy breakdown.</span>
           </div>
           <div class="detail-rooms-list">
             ${rooms
@@ -377,7 +401,7 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
                 </div>
                 <div style="text-align:right;">
                   <strong class="mono-num">${fmtMinorINR(r.price_breakdown_ro.total_minor)}</strong>
-                  <div class="muted" style="font-size:0.72rem;">Base Room Only (incl. tax/fees)</div>
+                  <div class="muted" style="font-size:0.72rem;">Base Room Only (${res.data.nights}N incl. tax/fees)</div>
                   ${
                     r.available
                       ? `<button type="button" class="btn btn-primary btn-sm btn-reserve-direct" data-room-id="${r.id}" style="margin-top:0.3rem;">Reserve Room</button>`
@@ -416,6 +440,67 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
       </div>
     `;
 
+    let activeAbort = null;
+    let debounceTimer = null;
+    const firstRoomId = rooms[0]?.id;
+
+    async function refreshLiveBreakdown(roomId = firstRoomId) {
+      const box = document.getElementById("detail-live-breakdown");
+      if (!box || !roomId) return;
+      if (activeAbort) activeAbort.abort();
+      activeAbort = new AbortController();
+      const mealCode = document.getElementById("detail-meal-plan")?.value || "RO";
+      const extraBeds = Number(document.getElementById("detail-extra-beds")?.value || 0);
+      const extraOpt = document.getElementById("detail-extra-opt")?.value || "";
+      try {
+        const q = await api.calculatePricing(
+          {
+            hotel_code: hotelCode,
+            room_id: roomId,
+            check_in,
+            check_out,
+            adults,
+            children,
+            children_ages: childrenAges,
+            rooms_count: roomsCount,
+            meal_plan_code: mealCode,
+            extra_beds: extraBeds,
+            selected_extras: extraOpt ? [extraOpt] : [],
+          },
+          { signal: activeAbort.signal }
+        );
+        if (!q.ok) {
+          box.innerHTML = `<span class="muted">${esc(q.data?.detail || "Occupancy exceeds room policy.")}</span>`;
+          return;
+        }
+        const pr = q.data.pricing;
+        box.innerHTML = `
+          <div class="kv-list" style="margin:0;border:none;padding:0;">
+            <div><span>Room Charges (${pr.nights}N &times; ${pr.rooms_count}R)</span><span class="mono-num">${fmtMinorINR(pr.room_subtotal_minor)}</span></div>
+            <div><span>Additional Adult Charges (${pr.extra_adult_count} extra)</span><span class="mono-num">${fmtMinorINR(pr.extra_adult_minor)}</span></div>
+            <div><span>Child Charges (${pr.complimentary_children} complimentary)</span><span class="mono-num">${fmtMinorINR(pr.child_charges_minor)}</span></div>
+            <div><span>Meal Plan (${esc(pr.meal_plan_code)})</span><span class="mono-num">${fmtMinorINR(pr.meal_total_minor)}</span></div>
+            <div><span>Extras &amp; Extra Beds</span><span class="mono-num">${fmtMinorINR(pr.extras_minor)}</span></div>
+            <div><span>Taxes &amp; Mandatory Fees</span><span class="mono-num">${fmtMinorINR(pr.tax_minor + pr.fees_minor)}</span></div>
+            <div><strong>Final Payable Amount</strong><strong class="mono-num" style="color:var(--success);font-size:1.05rem;">${fmtMinorINR(pr.total_minor)}</strong></div>
+          </div>
+        `;
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          box.innerHTML = `<span class="muted">Unable to recalculate price right now.</span>`;
+        }
+      }
+    }
+
+    const scheduleRecalc = () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => refreshLiveBreakdown(firstRoomId), 180);
+    };
+    ["detail-meal-plan", "detail-extra-beds", "detail-extra-opt"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", scheduleRecalc);
+    });
+    if (firstRoomId) refreshLiveBreakdown(firstRoomId);
+
     body.querySelectorAll(".btn-reserve-direct").forEach((btn) => {
       btn.addEventListener("click", async () => {
         if (!state.currentUser) {
@@ -426,6 +511,8 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
         const roomId = Number(btn.dataset.roomId);
         const mealCode = document.getElementById("detail-meal-plan")?.value || "RO";
         const dietPref = document.getElementById("detail-diet")?.value || "none";
+        const extraBeds = Number(document.getElementById("detail-extra-beds")?.value || 0);
+        const extraOpt = document.getElementById("detail-extra-opt")?.value || "";
         const quote = await api.guestQuote({
           hotel_code: hotelCode,
           room_id: roomId,
@@ -433,7 +520,11 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
           check_out,
           adults,
           children,
+          children_ages: childrenAges,
+          rooms_count: roomsCount,
           meal_plan_code: mealCode,
+          extra_beds: extraBeds,
+          selected_extras: extraOpt ? [extraOpt] : [],
         });
         if (!quote.ok) {
           onToast(quote.data?.detail || "Quote failed.", "err");
@@ -450,8 +541,12 @@ export function createGuestController({ onToast, onNavigate, onRequireAuth }) {
           check_out,
           adults,
           children,
+          children_ages: childrenAges,
+          rooms_count: roomsCount,
           meal_plan_code: mealCode,
           dietary_preference: dietPref,
+          extra_beds: extraBeds,
+          selected_extras: extraOpt ? [extraOpt] : [],
           expected_total_minor: expectedTotal,
           price_change_consent: false,
         });

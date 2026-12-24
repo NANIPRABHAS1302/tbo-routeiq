@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TBO RouteIQ — Multi-Supplier Optimization Platform</title>
+  <title>TBO RouteIQ — AI-Powered Multi-Supplier Optimization &amp; Intelligent Travel Booking Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -27,7 +27,7 @@
         </div>
         <div class="sidebar-brand-text">
           <strong>TBO RouteIQ</strong>
-          <span>Hospitality Optimization Platform</span>
+          <span>AI-Powered Multi-Supplier Optimization</span>
         </div>
       </div>
 
@@ -71,6 +71,9 @@
         </div>
 
         <div class="topbar-right">
+          <button type="button" id="btn-notif-bell" class="icon-btn notif-bell-btn" hidden aria-label="Open Notification Centre" title="Notifications">
+            &#128276;<span id="notif-unread-badge" class="notif-badge" hidden>0</span>
+          </button>
           <span id="topbar-session-badge" class="badge badge-neutral">Guest Browser</span>
           <button type="button" id="btn-auth-trigger" class="btn btn-primary btn-sm">Sign In / Register</button>
           <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Toggle dark or light theme" title="Switch Dark / Light Theme">
@@ -81,49 +84,42 @@
 
       <main class="main-content">
         <!-- ============================================================ -->
-        <!-- ROLE A: NORMAL / TRAVEL AGENT PORTAL (b2c)                   -->
+        <!-- EXPLORE HOTELS (b2c)                                         -->
         <!-- ============================================================ -->
-        <section id="view-b2c" class="role-view active" aria-label="Travel Agent Hotel Portal">
-          <!-- Sticky Search Bar -->
+        <section id="view-b2c" class="role-view active" aria-label="Explore Hotels">
+          <div class="hero-search-banner">
+            <h1>Find Your Perfect Stay</h1>
+            <p class="muted">Discover competitive hotel offers through intelligent multi-supplier optimization.</p>
+          </div>
+          <!-- Sticky Search Bar with Dual-Month Calendar & Unified Occupancy Selector -->
           <form id="agent-search-form" class="card sticky-search" novalidate>
-            <div class="search-grid">
+            <div class="search-grid search-grid-v2">
               <label class="field">
                 <span>Destination</span>
                 <select id="agent-city" name="city"></select>
               </label>
-              <label class="field">
-                <span>Check-in</span>
-                <input type="date" id="agent-checkin" value="2027-02-15" required />
-              </label>
-              <label class="field">
-                <span>Check-out</span>
-                <input type="date" id="agent-checkout" value="2027-02-17" required />
-              </label>
-              <label class="field">
-                <span>Adults</span>
-                <select id="agent-adults">
-                  <option value="1">1</option>
-                  <option value="2" selected>2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Children</span>
-                <select id="agent-children">
-                  <option value="0" selected>0</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Rooms</span>
-                <select id="agent-rooms">
-                  <option value="1" selected>1</option>
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                </select>
-              </label>
+
+              <div class="field popover-anchor">
+                <span>Check-in &amp; Check-out</span>
+                <button type="button" id="btn-date-range-trigger" class="picker-trigger" aria-expanded="false" aria-haspopup="dialog">
+                  <span class="drp-summary-text">15 Feb 2027 &rarr; 17 Feb 2027 · 2 nights</span>
+                </button>
+                <input type="hidden" id="agent-checkin" value="2027-02-15" />
+                <input type="hidden" id="agent-checkout" value="2027-02-17" />
+                <div id="date-range-popover" class="picker-popover drp-popover" hidden role="dialog" aria-label="Select Stay Dates"></div>
+              </div>
+
+              <div class="field popover-anchor">
+                <span>Guests &amp; Rooms</span>
+                <button type="button" id="btn-occupancy-trigger" class="picker-trigger" aria-expanded="false" aria-haspopup="dialog">
+                  <span class="occ-summary-text">2 Adults, 0 Children, 1 Room</span>
+                </button>
+                <input type="hidden" id="agent-adults" value="2" />
+                <input type="hidden" id="agent-children" value="0" />
+                <input type="hidden" id="agent-rooms" value="1" />
+                <div id="occupancy-popover" class="picker-popover occ-popover" hidden role="dialog" aria-label="Select Guests and Rooms"></div>
+              </div>
+
               <label class="field">
                 <span>Sort By</span>
                 <select id="agent-sort">
@@ -633,6 +629,78 @@
         </section>
 
         <!-- ============================================================ -->
+        <!-- ROUTEIQ TRAVEL ASSISTANT & NEARBY RECOMMENDATIONS            -->
+        <!-- ============================================================ -->
+        <section id="view-travel-assistant" class="role-view" aria-label="RouteIQ Travel Assistant">
+          <div class="ops-two-col">
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <span class="badge badge-info">ON-DEVICE PROXIMITY ALERTS</span>
+                  <h2 style="margin-top:0.35rem;">RouteIQ Travel Assistant</h2>
+                  <p class="muted">Optional on-device Haversine straight-line proximity alerts (50, 25, 10, 5, 1 km). Continuous GPS tracks are never stored on the server.</p>
+                </div>
+                <span id="ta-status-badge" class="badge badge-neutral">IDLE</span>
+              </div>
+
+              <div id="ta-booking-card" class="elevated-box" style="margin-bottom:0.8rem;font-size:0.82rem;"></div>
+
+              <label class="field" style="margin-bottom:0.75rem;">
+                <span>Select Destination (Confirmed Bookings &amp; Route Hubs)</span>
+                <select id="ta-dest-select"></select>
+              </label>
+
+              <div class="ta-metric-bar">
+                <div>
+                  <span class="muted" style="font-size:0.72rem;">REMAINING STRAIGHT-LINE DISTANCE (HAVERSINE)</span>
+                  <strong id="ta-distance-value" class="mono-num" style="display:block;font-size:1.75rem;">—</strong>
+                  <small class="muted">Straight-line geographical distance — not road distance or driving time.</small>
+                </div>
+              </div>
+
+              <div id="ta-thresholds-strip" class="chips-row" style="margin:0.75rem 0;"></div>
+              <p id="ta-mode-note" class="muted" style="font-size:0.78rem;margin:0 0 0.8rem;"></p>
+
+              <div class="row-actions">
+                <button type="button" id="btn-ta-start" class="btn btn-primary btn-sm">Start Travel Assistance (GPS)</button>
+                <button type="button" id="btn-ta-sim" class="btn btn-ghost btn-sm">Simulated Journey Mode (Demo)</button>
+                <button type="button" id="btn-ta-stop" class="btn btn-ghost btn-sm" disabled>Stop Travel Assistance</button>
+              </div>
+
+              <details class="admin-dev-tools" style="margin-top:0.9rem;">
+                <summary>Manual Destination Coordinates</summary>
+                <div class="dev-tools-body pms-form-grid">
+                  <label class="field"><span>Label</span><input type="text" id="ta-manual-name" placeholder="e.g., Goa Airport" /></label>
+                  <label class="field"><span>Latitude</span><input type="number" id="ta-manual-lat" step="0.0001" placeholder="15.3800" /></label>
+                  <label class="field"><span>Longitude</span><input type="number" id="ta-manual-lon" step="0.0001" placeholder="73.8314" /></label>
+                  <div class="field field-cta"><button type="button" id="btn-ta-manual-apply" class="btn btn-ghost btn-sm">Set Destination</button></div>
+                </div>
+              </details>
+            </div>
+
+            <div class="card panel">
+              <div class="panel-header">
+                <div>
+                  <h3>Nearby Recommendations</h3>
+                  <p id="ta-nearby-attribution" class="muted">Real verified records from SQLite Catalog &amp; OpenStreetMap Overpass API.</p>
+                </div>
+              </div>
+              <div class="chips-row" style="margin-bottom:0.8rem;">
+                <button type="button" class="preset-chip ta-cat-btn active" data-cat="hotels">Hotels</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="veg_restaurants">Veg Restaurants</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="nonveg_restaurants">Non-Veg Restaurants</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="attractions">Attractions</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="fuel">Fuel Stations</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="ev_charging">EV Charging</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="railway">Railway</button>
+                <button type="button" class="preset-chip ta-cat-btn" data-cat="airport">Airports</button>
+              </div>
+              <div id="ta-nearby-list" class="timeline-list" style="max-height:420px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
         <!-- GUEST PORTAL SECTIONS (guest)                                -->
         <!-- ============================================================ -->
         <section id="view-guest" class="role-view" aria-label="Guest Account Workspace">
@@ -865,29 +933,72 @@
     </div>
   </div>
 
-  <!-- Authentication Modal (Sign In & Registration) -->
+  <!-- Notification Centre Slide-Out Drawer -->
+  <div id="notif-backdrop" class="backdrop" hidden></div>
+  <aside id="notif-drawer" class="drawer" aria-hidden="true" aria-label="Notification Centre">
+    <div class="drawer-header">
+      <div>
+        <span class="badge badge-info">NOTIFICATION CENTRE</span>
+        <h3>Alerts &amp; Preferences</h3>
+      </div>
+      <button type="button" id="btn-close-notif" class="icon-btn" aria-label="Close notification centre">&times;</button>
+    </div>
+    <div id="notif-drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Authentication Modal (Sign In, Registration, Phone OTP, Google OIDC, Passkeys) -->
   <div id="auth-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <div class="modal-card auth-modal-card card">
       <div class="modal-head">
         <div>
-          <span class="badge badge-crimson">SECURE SESSION ACCESS</span>
-          <h3 id="auth-modal-title">Sign In to TBO RouteIQ</h3>
+          <span class="badge badge-crimson">TBO ROUTEIQ ACCOUNT</span>
+          <h3 id="auth-modal-title">Welcome to TBO RouteIQ</h3>
+          <p class="muted" style="margin:0.2rem 0 0;font-size:0.78rem;">Sign in to manage your bookings and continue your journey.</p>
         </div>
         <button type="button" id="btn-close-auth" class="icon-btn" aria-label="Close sign in dialog">&times;</button>
       </div>
       <div class="modal-body">
         <div class="auth-tabs" role="tablist">
-          <button type="button" class="tab-btn auth-tab-btn active" data-auth-tab="login">Sign In</button>
+          <button type="button" class="tab-btn auth-tab-btn active" data-auth-tab="login">Email Sign In</button>
+          <button type="button" class="tab-btn auth-tab-btn" id="tab-auth-otp" data-auth-tab="otp" hidden>Phone OTP</button>
           <button type="button" class="tab-btn auth-tab-btn" data-auth-tab="register">Create Account</button>
         </div>
 
         <form id="auth-login-form" class="auth-form" novalidate>
           <label class="field"><span>Email Address</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" /></label>
           <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password" /></label>
+          <label class="filter-toggle"><input type="checkbox" name="remember_me" /> <span>Remember me (14-day secure session)</span></label>
           <button type="submit" class="btn btn-primary" style="width:100%;min-height:42px;">Sign In</button>
-          <p class="muted" style="font-size:0.75rem;margin:0.5rem 0 0;">
-            Need access? Register a Guest account immediately, or apply as a Travel Agent / Hotel Owner for administrator approval. Password recovery is handled by your platform administrator.
-          </p>
+
+          <div class="row-actions" style="flex-direction:column;gap:0.45rem;">
+            <button type="button" id="btn-auth-google" class="btn btn-ghost btn-sm" style="width:100%;" hidden>Continue with Google</button>
+            <button type="button" id="btn-auth-passkey" class="btn btn-ghost btn-sm" style="width:100%;" hidden>Sign in with Passkey (WebAuthn)</button>
+          </div>
+
+          <div class="auth-quick-links">
+            <button type="button" id="btn-auth-continue-guest" class="btn-link">Continue as guest</button>
+            <button type="button" id="btn-auth-register-property" class="btn-link">Register your property</button>
+          </div>
+          <p id="auth-providers-note" class="muted" style="font-size:0.72rem;margin:0.2rem 0 0;"></p>
+        </form>
+
+        <form id="auth-otp-form" class="auth-form" hidden novalidate>
+          <div class="corridor-row-2">
+            <label class="field">
+              <span>Country</span>
+              <select name="country_code">
+                <option value="+91" selected>India (+91)</option>
+                <option value="+971">UAE (+971)</option>
+                <option value="+65">Singapore (+65)</option>
+                <option value="+1">US / Canada (+1)</option>
+                <option value="+44">UK (+44)</option>
+              </select>
+            </label>
+            <label class="field"><span>Mobile Number</span><input type="tel" name="phone_number" required placeholder="9876543210" /></label>
+          </div>
+          <button type="button" id="btn-otp-send" class="btn btn-ghost btn-sm" style="width:100%;">Send Verification Code</button>
+          <label class="field"><span>6-Digit Code</span><input type="text" name="otp_code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit OTP" /></label>
+          <button type="submit" class="btn btn-primary" style="width:100%;min-height:42px;">Verify &amp; Sign In</button>
         </form>
 
         <form id="auth-register-form" class="auth-form" hidden novalidate>
