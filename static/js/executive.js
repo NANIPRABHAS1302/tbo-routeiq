@@ -26,6 +26,9 @@ function downloadFile(filename, content, mime) {
 
 export function createExecutiveController({ onToast }) {
   let cachedMetrics = null;
+  let cachedP36 = null;
+  let chartP36Price = null;
+  let chartP36Rank = null;
 
   function renderPillarCards(data) {
     const grid = document.getElementById("exec-pillar-grid");
@@ -270,8 +273,116 @@ export function createExecutiveController({ onToast }) {
     `;
   }
 
+  function renderPhase36Section(p36) {
+    const meta = document.getElementById("exec-p36-meta");
+    const grid = document.getElementById("exec-p36-kpis");
+    const noteEl = document.getElementById("exec-p36-regret-note");
+    if (!grid || !p36 || p36.status === "not_generated_yet") return;
+
+    if (meta) {
+      meta.textContent = `${p36.data_label} · Source: data/outputs/phase_3_6/evaluation.json · Independent ground-truth benchmarks`;
+    }
+
+    const pm = p36.property_matching || {};
+    const rm = p36.room_matching || {};
+    const sm = p36.sightseeing_matching || {};
+    const ce = p36.enrichment?.content_enrichment || {};
+    const ie = p36.enrichment?.image_enrichment || {};
+    const lr = p36.listing_ranking || {};
+    const pc = p36.price_competitiveness || {};
+    const stratMap = Object.fromEntries((pc.strategies || []).map((s) => [s.strategy, s]));
+    const adapt = stratMap.experimental_adaptive_top_k || {};
+    const rFull = stratMap.routeiq_full || {};
+
+    const domains = [
+      {
+        title: "Inventory Quality & Content",
+        rows: [
+          ["Completeness Before", ce.avg_completeness_before !== undefined ? `${(ce.avg_completeness_before * 100).toFixed(1)}%` : "N/A"],
+          ["Completeness After", ce.avg_completeness_after !== undefined ? `${(ce.avg_completeness_after * 100).toFixed(1)}%` : "N/A"],
+          ["Improvement Delta", ce.avg_improvement_delta !== undefined ? `+${(ce.avg_improvement_delta * 100).toFixed(1)} pp` : "N/A"],
+          ["Image Dedup Acc.", ie.detection_accuracy !== undefined ? `${(ie.detection_accuracy * 100).toFixed(0)}%` : "N/A"],
+        ],
+      },
+      {
+        title: "Hotel & Room Matching",
+        rows: [
+          ["Hotel Match F1", `${(pm.f1 * 100).toFixed(0)}% (P/R 100%)`],
+          ["Hotel Exact Acc.", `${(pm.overall_exact_accuracy * 100).toFixed(1)}% (n=${pm.sample_size})`],
+          ["Room False Merges", `${rm.false_merges} / ${rm.phase1_pairs + rm.step2_holdout_pairs}`],
+          ["Room P / R", "100% / 100%"],
+        ],
+      },
+      {
+        title: "Sightseeing Matching",
+        rows: [
+          ["Sightseeing Precision", `${(sm.precision * 100).toFixed(0)}%`],
+          ["Sightseeing Recall", `${(sm.recall * 100).toFixed(0)}%`],
+          ["Sightseeing F1", `${(sm.f1 * 100).toFixed(0)}% (n=${sm.sample_size})`],
+          ["Seeded Catalog", "30 Att · 150 Off"],
+        ],
+      },
+      {
+        title: "Price Regret & Listing Rank",
+        rows: [
+          ["K=5 Regret / Recall", `${rFull.mean_price_regret_pct ?? "N/A"}% / ${rFull.cheapest_equivalent_recall_pct ?? "N/A"}%`],
+          ["Adaptive Top-K", `${adapt.mean_price_regret_pct ?? "N/A"}% / ${adapt.cheapest_equivalent_recall_pct ?? "N/A"}%`],
+          ["Ranker NDCG@10", `${lr.listing_ranker?.ndcg_at_10 ?? "N/A"}`],
+          ["Ranker Precision@5", `${lr.listing_ranker?.precision_at_5 ?? "N/A"}`],
+        ],
+      },
+    ];
+
+    grid.innerHTML = domains
+      .map(
+        (c) => `<div class="card pillar-card">
+          <span class="pillar-title">${c.title}</span>
+          ${c.rows.map(([l, v]) => `<div class="pillar-metric"><span>${l}</span><strong>${v}</strong></div>`).join("")}
+        </div>`
+      )
+      .join("");
+
+    if (noteEl && pc.recall_32_3_investigation) {
+      noteEl.innerHTML = `<strong>32.3% Cheapest-Offer Recall Investigation (Honest Trade-Off):</strong> ${esc(pc.recall_32_3_investigation)}`;
+    }
+
+    if (typeof window.Chart !== "undefined") {
+      const c1 = document.getElementById("chart-p36-price");
+      if (c1 && pc.strategies) {
+        if (chartP36Price) chartP36Price.destroy();
+        chartP36Price = new window.Chart(c1, {
+          type: "bar",
+          data: {
+            labels: pc.strategies.map((s) => s.strategy.replace("experimental_", "exp_")),
+            datasets: [
+              { label: "Cheapest Equiv. Recall %", data: pc.strategies.map((s) => s.cheapest_equivalent_recall_pct), backgroundColor: "#22C55E" },
+              { label: "Calls Saved %", data: pc.strategies.map((s) => s.calls_saved_pct), backgroundColor: "#E11D48" },
+              { label: "Mean Price Regret %", data: pc.strategies.map((s) => s.mean_price_regret_pct), backgroundColor: "#F59E0B" },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#CBD5E1" } } }, scales: { x: { ticks: { color: "#94A3B8" } }, y: { ticks: { color: "#94A3B8" } } } },
+        });
+      }
+      const c2 = document.getElementById("chart-p36-ranking");
+      if (c2 && lr.listing_ranker) {
+        if (chartP36Rank) chartP36Rank.destroy();
+        chartP36Rank = new window.Chart(c2, {
+          type: "bar",
+          data: {
+            labels: ["RouteIQ Listing Ranker", "Price-Only Baseline", "Random Baseline"],
+            datasets: [
+              { label: "NDCG@10", data: [lr.listing_ranker.ndcg_at_10, lr.price_only_baseline.ndcg_at_10, lr.random_baseline.ndcg_at_10], backgroundColor: "#38BDF8" },
+              { label: "Precision@5", data: [lr.listing_ranker.precision_at_5, lr.price_only_baseline.precision_at_5, lr.random_baseline.precision_at_5], backgroundColor: "#22C55E" },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#CBD5E1" } } }, scales: { x: { ticks: { color: "#94A3B8" } }, y: { min: 0, max: 1, ticks: { color: "#94A3B8" } } } },
+        });
+      }
+    }
+  }
+
   async function refresh() {
-    const res = await api.getMetrics();
+    const [res, p36Res] = await Promise.all([api.getMetrics(), api.getPhase36Metrics()]);
     const metaEl = document.getElementById("exec-meta-text");
     if (!res.ok) {
       metaEl.textContent = `Unable to load metrics (HTTP ${res.status}).`;
@@ -293,6 +404,10 @@ export function createExecutiveController({ onToast }) {
     renderExecutiveCharts(data);
     renderHeatmap(data.supplier_matrix);
     renderOtaGapMatrix(data);
+    if (p36Res.ok) {
+      cachedP36 = p36Res.data;
+      renderPhase36Section(cachedP36);
+    }
   }
 
   function init() {

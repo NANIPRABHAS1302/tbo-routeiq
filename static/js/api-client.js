@@ -218,4 +218,30 @@ export const api = {
       body: { moderation_status },
     }),
   adminAuditLogs: () => request("/api/admin/audit-logs"),
+
+  // Phase 3.6 — Sightseeing, Same-Product Comparison, Inspectors & Evaluation
+  searchSightseeing: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/sightseeing/search${qs ? `?${qs}` : ""}`);
+  },
+  sightseeingDetail: (attractionId, params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/sightseeing/${encodeURIComponent(attractionId)}/detail${qs ? `?${qs}` : ""}`);
+  },
+  bookSightseeing: (payload) => request("/api/sightseeing/book", { method: "POST", body: payload }),
+  mySightseeingBookings: () => request("/api/sightseeing/bookings"),
+  compareSameHotel: (hotelCode, params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/compare/hotel/${encodeURIComponent(hotelCode)}${qs ? `?${qs}` : ""}`);
+  },
+  adminPropertyMatching: () => request("/api/admin/property-matching"),
+  adminReviewPropertyMatch: (payload) =>
+    request("/api/admin/property-matching/review", { method: "POST", body: payload }),
+  adminRoomMatching: () => request("/api/admin/room-matching"),
+  adminSightseeingMatching: () => request("/api/admin/sightseeing-matching"),
+  adminContentEnrichment: () => request("/api/admin/content-enrichment"),
+  adminImageEnrichment: () => request("/api/admin/image-enrichment"),
+  adminRankingInspector: (sortBy = "recommended") =>
+    request(`/api/admin/ranking-inspector?sort_by=${encodeURIComponent(sortBy)}`),
+  getPhase36Metrics: () => request("/api/metrics/phase3_6"),
 };

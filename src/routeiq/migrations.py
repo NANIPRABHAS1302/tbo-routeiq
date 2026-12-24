@@ -17,6 +17,7 @@ from typing import Any
 
 from routeiq.db import DEFAULT_DB_PATH, get_connection, init_db
 from routeiq.session_auth import hash_password
+from routeiq.sightseeing_seed import ensure_phase3_6_tables_and_seed
 
 ALL_ROLES: tuple[tuple[str, str], ...] = (
     ("guest", "Registered hotel guest / customer"),
@@ -558,6 +559,7 @@ def run_migrations(
         for stmt in SCHEMA_STATEMENTS:
             conn.execute(stmt)
         _apply_phase3_5_column_upgrades(conn)
+        ensure_phase3_6_tables_and_seed(conn)
 
         for role_name, desc in ALL_ROLES:
             conn.execute(

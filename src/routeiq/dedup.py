@@ -292,17 +292,42 @@ def _canonical_attr(offer: Offer, field_name: str):
     return value
 
 
+EXTENDED_POLICY_FIELDS: tuple[str, ...] = (
+    "payment_terms",
+    "payment_timing",
+    "deposit_conditions",
+    "mandatory_inclusions",
+    "ac_type",
+    "max_occupancy",
+)
+
+
+def _canonical_policy_val(val: object):
+    if _is_unknown_value(val):
+        return None
+    if isinstance(val, (list, tuple, set)):
+        cleaned = tuple(sorted(str(x).strip().lower() for x in val if not _is_unknown_value(x)))
+        return cleaned if cleaned else None
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, int):
+        return val
+    return str(val).strip().lower()
+
+
 def compatibility_key(offer: Offer) -> tuple:
-    """Strict tuple across all 14 mandatory compatibility attributes + optional payment_terms."""
+    """Strict tuple across all 14 mandatory compatibility attributes + extended commercial policy fields."""
     base = tuple(_canonical_attr(offer, f) for f in COMPATIBILITY_FIELDS)
-    pt = offer.policy_snapshot.get("payment_terms") if offer.policy_snapshot else None
-    pt_norm = None if _is_unknown_value(pt) else str(pt).strip().lower()
-    return (*base, pt_norm)
+    snap = offer.policy_snapshot or {}
+    ext = tuple(_canonical_policy_val(snap.get(pf)) for pf in EXTENDED_POLICY_FIELDS)
+    return (*base, *ext)
 
 
 def are_compatible(a: Offer, b: Offer) -> tuple[bool, list[str]]:
     """Return (is_compatible, list_of_mismatched_fields).
 
+    Enforces all 14 mandatory core fields plus any specified extended commercial policy fields
+    (payment_terms, payment_timing, deposit_conditions, mandatory_inclusions, ac_type, max_occupancy).
     Unknown or missing commercial fields NEVER silently merge with known OR unknown values.
     """
     mismatches: list[str] = []
@@ -314,14 +339,16 @@ def are_compatible(a: Offer, b: Offer) -> tuple[bool, list[str]]:
         elif va != vb:
             mismatches.append(f)
 
-    # Check payment_terms policy if specified on either offer
-    pt_a = a.policy_snapshot.get("payment_terms") if a.policy_snapshot else None
-    pt_b = b.policy_snapshot.get("payment_terms") if b.policy_snapshot else None
-    if pt_a is not None or pt_b is not None:
-        na = None if _is_unknown_value(pt_a) else str(pt_a).strip().lower()
-        nb = None if _is_unknown_value(pt_b) else str(pt_b).strip().lower()
-        if na is None or nb is None or na != nb:
-            mismatches.append("payment_terms")
+    snap_a = a.policy_snapshot or {}
+    snap_b = b.policy_snapshot or {}
+    for pf in EXTENDED_POLICY_FIELDS:
+        if pf in snap_a or pf in snap_b:
+            na = _canonical_policy_val(snap_a.get(pf))
+            nb = _canonical_policy_val(snap_b.get(pf))
+            if na is None or nb is None:
+                mismatches.append(f"{pf}_unknown" if pf != "payment_terms" else "payment_terms")
+            elif na != nb:
+                mismatches.append(pf)
 
     return (len(mismatches) == 0, mismatches)
 
@@ -481,3 +508,48 @@ def deduplicate_offers(
         total_offers=len(offer_list),
         unique_clusters=len(clusters),
     )
+
+
+def explain_room_match(
+    a: Offer,
+    b: Offer,
+    *,
+    similarity_threshold: float = 0.62,
+) -> dict[str, object]:
+    """Return an explicit, inspectable room commercial-equivalence explanation for Admin / Comparison views."""
+    compat, mismatches = are_compatible(a, b)
+    raw_a, raw_b = _preprocess_raw_tokens(a.room_name), _preprocess_raw_tokens(b.room_name)
+    tok_a, tok_b = _normalize_text(a.room_name), _normalize_text(b.room_name)
+    sig_a = _extract_product_signature(raw_a, tok_a)
+    sig_b = _extract_product_signature(raw_b, tok_b)
+    struct_ok = _room_texts_structurally_compatible(sig_a, sig_b)
+    idf = {t: 1.0 for t in set(tok_a) | set(tok_b)}
+    sim = round(_tfidf_cosine(tok_a, tok_b, idf), 4) if (compat and struct_ok) else 0.0
+
+    if not compat:
+        decision = "SEPARATE"
+        reason = f"Blocked by hard commercial compatibility gate: {', '.join(mismatches)}."
+    elif not struct_ok:
+        decision = "SEPARATE"
+        reason = "Blocked by room negation / tier / view-modifier near-miss guard."
+    elif sim >= similarity_threshold:
+        decision = "EQUIVALENT"
+        reason = f"All commercial terms & structural guards match; similarity {sim:.2f} >= {similarity_threshold:.2f}."
+    else:
+        decision = "SEPARATE"
+        reason = f"Commercial terms match, but room text similarity {sim:.2f} < {similarity_threshold:.2f}."
+
+    return {
+        "offer_a_id": a.offer_id,
+        "offer_b_id": b.offer_id,
+        "supplier_a": a.supplier_id,
+        "supplier_b": b.supplier_id,
+        "room_a": a.room_name,
+        "room_b": b.room_name,
+        "hard_gate_passed": compat,
+        "mismatched_fields": mismatches,
+        "structural_guard_passed": struct_ok,
+        "semantic_similarity": sim,
+        "decision": decision,
+        "explanation": reason,
+    }
