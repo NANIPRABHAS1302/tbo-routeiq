@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Hybrid TBO Sandbox API v2.1 and Zero-Error Fallback Architecture">
+  <defs>
+    <style>
+      .font-sans { font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+      .font-mono { font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace; }
+      .title { font-size: 27px; font-weight: 700; fill: #F8FAFC; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13.5px; fill: #94A3B8; }
+      .sec-label { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; }
+      .card-title { font-size: 15px; font-weight: 700; fill: #F8FAFC; }
+      .card-body { font-size: 12.5px; fill: #CBD5E1; }
+      .card-muted { font-size: 11.5px; fill: #94A3B8; }
+      .pill { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }
+      .mono-sm { font-size: 11.5px; font-weight: 600; }
+      .diamond-txt { font-size: 14px; font-weight: 700; fill: #F8FAFC; }
+      .footer { font-size: 11.5px; fill: #64748B; }
+    </style>
+
+    <pattern id="bg-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#141C2B" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="crimson-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+
+    <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#080B12"/>
+  <rect width="1600" height="900" fill="url(#bg-grid)" opacity="0.55"/>
+
+  <!-- Header -->
+  <rect x="40" y="28" width="6" height="62" rx="3" fill="url(#crimson-bar)"/>
+  <text x="62" y="57" class="font-sans title">Hybrid TBO Sandbox API v2.1 &amp; Zero-Error Fallback Architecture</text>
+  <text x="62" y="81" class="font-sans subtitle">Runtime Credential Configuration · Strict Password Redaction · 4.0s Read-Only Sandbox Probe · Deterministic Synthetic Fallback</text>
+
+  <rect x="1310" y="38" width="250" height="30" rx="15" fill="#0D2922" stroke="#10B981" stroke-width="1.2"/>
+  <circle cx="1328" cy="53" r="4.5" fill="#10B981"/>
+  <text x="1341" y="57" class="font-sans pill" fill="#6EE7B7">READ-ONLY · ZERO BOOK/CANCEL</text>
+
+  <!-- ========================================================= -->
+  <!-- LEFT COLUMN: API SETTINGS MODAL & RUNTIME CONFIG          -->
+  <!-- ========================================================= -->
+  <rect x="40" y="118" width="440" height="718" rx="14" fill="#0D131F" stroke="#223047" stroke-width="1.5"/>
+  <rect x="40" y="118" width="440" height="4" rx="2" fill="url(#crimson-bar)"/>
+  <text x="64" y="148" class="font-sans sec-label" fill="#FB7185">1. CREDENTIAL &amp; RUNTIME CONFIGURATION</text>
+
+  <!-- Card A: Header Modal -->
+  <rect x="64" y="168" width="392" height="222" rx="12" fill="#111827" stroke="#E11D48" stroke-width="1.4"/>
+  <text x="84" y="198" class="font-sans card-title">Top-Right ⚙ API Settings Modal</text>
+  <text x="84" y="219" class="font-sans card-muted">Accessible pre-login &amp; synced with Admin Console</text>
+  <line x1="84" y1="234" x2="436" y2="234" stroke="#1E293B" stroke-width="1"/>
+  <text x="84" y="258" class="font-sans card-body">• API Base URL (TBO Hotel API v2.1)</text>
+  <text x="84" y="282" class="font-sans card-body">• Username &amp; Masked Password (Show/Hide)</text>
+  <text x="84" y="306" class="font-sans card-body">• Enable Live TBO Sandbox Toggle Switch</text>
+  <text x="84" y="330" class="font-sans card-body">• Live Status Dot + Measured Latency Badge</text>
+  <rect x="84" y="346" width="168" height="30" rx="8" fill="#2A111B" stroke="#E11D48" stroke-width="1"/>
+  <text x="168" y="365" text-anchor="middle" class="font-mono mono-sm" fill="#FDA4AF">POST /api/tbo-settings</text>
+  <rect x="266" y="346" width="170" height="30" rx="8" fill="#0F2638" stroke="#38BDF8" stroke-width="1"/>
+  <text x="351" y="365" text-anchor="middle" class="font-mono mono-sm" fill="#7DD3FC">POST /api/tbo-test</text>
+
+  <!-- Down Arrow -->
+  <line x1="260" y1="390" x2="260" y2="424" stroke="#E11D48" stroke-width="2.2" marker-end="url(#arr-crimson)"/>
+
+  <!-- Card B: Runtime TBOConfig & .env -->
+  <rect x="64" y="432" width="392" height="202" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <text x="84" y="462" class="font-sans card-title">Runtime TBOConfig &amp; Secret Hygiene</text>
+  <line x1="84" y1="478" x2="436" y2="478" stroke="#1E293B" stroke-width="1"/>
+  <text x="84" y="502" class="font-sans card-body">• Persists only to local git-ignored .env</text>
+  <text x="84" y="526" class="font-sans card-body">• GET /api/tbo-settings returns ONLY</text>
+  <text x="98" y="548" class="font-mono mono-sm" fill="#7DD3FC">username_masked · configured · mode</text>
+  <text x="84" y="574" class="font-sans card-body">• Raw passwords NEVER returned or logged</text>
+  <rect x="84" y="590" width="352" height="30" rx="8" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="260" y="609" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">ZERO SECRETS IN HTML / JS / GIT / LOGS</text>
+
+  <!-- Card C: Isolation Note -->
+  <rect x="64" y="654" width="392" height="160" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="84" y="684" class="font-sans card-title">Strict Read-Only &amp; Air Isolation</text>
+  <line x1="84" y1="700" x2="436" y2="700" stroke="#1E293B" stroke-width="1"/>
+  <text x="84" y="724" class="font-sans card-body">• Allowed: /CityList · /TBOHotelCodeList</text>
+  <text x="98" y="746" class="font-sans card-body">/Hoteldetails · /Search (read-only)</text>
+  <text x="84" y="770" class="font-sans card-body">• Blocked: Book, Cancel, PreBook, Payment</text>
+  <text x="84" y="794" class="font-sans card-muted">• TBO Air Auth isolated in tbo_air.py</text>
+
+  <!-- Arrow Left -> Center Decision Diamond -->
+  <line x1="480" y1="478" x2="564" y2="478" stroke="#38BDF8" stroke-width="2.6" marker-end="url(#arr-sky)"/>
+  <text x="522" y="466" text-anchor="middle" class="font-mono mono-sm" fill="#7DD3FC">Probe</text>
+
+  <!-- ========================================================= -->
+  <!-- CENTER: DECISION DIAMOND                                  -->
+  <!-- ========================================================= -->
+  <polygon points="755,338 938,478 755,618 572,478" fill="#16111B" stroke="#E11D48" stroke-width="2.4"/>
+  <text x="755" y="446" text-anchor="middle" class="font-mono mono-sm" fill="#FDA4AF">tbo_client.py · httpx Basic Auth</text>
+  <text x="755" y="474" text-anchor="middle" class="font-sans diamond-txt">TBO_HOTEL_ENABLED == true</text>
+  <text x="755" y="498" text-anchor="middle" class="font-sans diamond-txt">&amp; HTTP 200 within 4.0s?</text>
+  <text x="755" y="528" text-anchor="middle" class="font-sans card-muted">Read-Only POST {base_url}/Search</text>
+
+  <!-- YES Branch (Top Right) -->
+  <path d="M 755 338 L 755 248 L 1018 248" fill="none" stroke="#10B981" stroke-width="2.8" marker-end="url(#arr-emerald)"/>
+  <rect x="802" y="232" width="166" height="30" rx="15" fill="#0D2922" stroke="#10B981" stroke-width="1.3"/>
+  <text x="885" y="251" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">YES · HTTP 200 &lt; 4.0s</text>
+
+  <!-- NO / Timeout / Error Branch (Bottom Right) -->
+  <path d="M 755 618 L 755 692 L 1018 692" fill="none" stroke="#F59E0B" stroke-width="2.8" marker-end="url(#arr-amber)"/>
+  <rect x="784" y="676" width="204" height="30" rx="15" fill="#271E10" stroke="#F59E0B" stroke-width="1.3"/>
+  <text x="886" y="695" text-anchor="middle" class="font-sans pill" fill="#FCD34D">NO / TIMEOUT / ERROR</text>
+
+  <!-- ========================================================= -->
+  <!-- TOP RIGHT: LIVE_SANDBOX_CONNECTED                         -->
+  <!-- ========================================================= -->
+  <rect x="1028" y="118" width="532" height="332" rx="14" fill="#0D1E1A" stroke="#10B981" stroke-width="1.8"/>
+  <rect x="1028" y="118" width="532" height="4" rx="2" fill="#10B981"/>
+  <rect x="1052" y="140" width="234" height="28" rx="14" fill="#064E3B" stroke="#10B981" stroke-width="1.2"/>
+  <circle cx="1070" cy="154" r="4.5" fill="#10B981"/>
+  <text x="1083" y="158" class="font-sans pill" fill="#6EE7B7">LIVE_SANDBOX_CONNECTED</text>
+  <text x="1536" y="158" text-anchor="end" class="font-mono mono-sm" fill="#34D399">supplier="TBO_SANDBOX_LIVE"</text>
+
+  <text x="1052" y="196" class="font-sans card-title">Normalized Official TBO Sandbox Offer Flow</text>
+  <line x1="1052" y1="210" x2="1536" y2="210" stroke="#164E3F" stroke-width="1"/>
+
+  <text x="1052" y="238" class="font-sans card-body">• Read-only /Search normalized into RouteIQ Offer schema</text>
+  <text x="1052" y="264" class="font-sans card-body">• Preserves native USD currency &amp; cancellation policies verbatim</text>
+  <text x="1052" y="290" class="font-sans card-body">• Missing payment terms honestly shown as Payment: Unknown</text>
+  <text x="1052" y="316" class="font-sans card-body">• Zero occupancy / meal double-charging on bundled TotalFare</text>
+  <text x="1052" y="342" class="font-sans card-body">• UI renders TBO SANDBOX INVENTORY + READ-ONLY badge</text>
+
+  <rect x="1052" y="366" width="484" height="62" rx="10" fill="#111827" stroke="#10B981" stroke-width="1.1"/>
+  <text x="1072" y="391" class="font-sans pill" fill="#6EE7B7">VERIFIED LIVE BENGALURU SANDBOX EVIDENCE</text>
+  <text x="1072" y="413" class="font-mono mono-sm" fill="#CBD5E1">1,137 IN Cities · 4,674 BLR Codes · 15 Hotels / 69 Offers (USD)</text>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM RIGHT: SYNTHETIC_FALLBACK                          -->
+  <!-- ========================================================= -->
+  <rect x="1028" y="484" width="532" height="352" rx="14" fill="#14141D" stroke="#F59E0B" stroke-width="1.8"/>
+  <rect x="1028" y="484" width="532" height="4" rx="2" fill="#F59E0B"/>
+  <rect x="1052" y="506" width="206" height="28" rx="14" fill="#451A03" stroke="#F59E0B" stroke-width="1.2"/>
+  <circle cx="1070" cy="520" r="4.5" fill="#F59E0B"/>
+  <text x="1083" y="524" class="font-sans pill" fill="#FCD34D">SYNTHETIC_FALLBACK</text>
+  <text x="1536" y="524" text-anchor="end" class="font-mono mono-sm" fill="#FBBF24">ZERO-ERROR RESILIENCE</text>
+
+  <text x="1052" y="562" class="font-sans card-title">Automatic Zero-Error Fallback &amp; Mode Isolation</text>
+  <line x1="1052" y1="576" x2="1536" y2="576" stroke="#33281A" stroke-width="1"/>
+
+  <text x="1052" y="604" class="font-sans card-body">• Triggers cleanly if disabled, unconfigured, HTTP ≠ 200, or &gt; 4.0s</text>
+  <text x="1052" y="630" class="font-sans card-body">• Seamless local fallback to 1,651-hotel SQLite catalog</text>
+  <text x="1052" y="656" class="font-sans card-body">• Full 16-supplier LightGBM + ε-greedy simulator stays active</text>
+  <text x="1052" y="682" class="font-sans card-body">• Fresh clones boot out-of-the-box with ZERO .env credentials</text>
+  <text x="1052" y="708" class="font-sans card-body">• Explicit TBO_API mode surfaces UNAVAILABLE (no silent swap)</text>
+
+  <rect x="1052" y="732" width="484" height="80" rx="10" fill="#111827" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="1072" y="757" class="font-sans pill" fill="#FCD34D">BENCHMARK &amp; TELEMETRY SEPARATION GUARANTEE</text>
+  <text x="1072" y="779" class="font-sans card-muted">Single-feed TBO Sandbox searches never alter or fabricate 16-supplier</text>
+  <text x="1072" y="797" class="font-sans card-muted">30-seed synthetic savings; Executive Hub reports Sections A &amp; B separately.</text>
+
+  <!-- Footer -->
+  <text x="40" y="876" class="font-sans footer">TBO RouteIQ · Hybrid Integration Architecture (src/routeiq/tbo_client.py + src/routeiq/integrations/)</text>
+  <text x="1560" y="876" text-anchor="end" class="font-sans footer">Official TBO Hotel API v2.1 Read-Only Sandbox · No credentials committed or exposed</text>
+</svg>

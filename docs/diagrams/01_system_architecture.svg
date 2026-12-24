@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="TBO RouteIQ System Architecture">
+  <defs>
+    <style>
+      .font-sans { font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+      .font-mono { font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace; }
+      .title { font-size: 27px; font-weight: 700; fill: #F8FAFC; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13.5px; font-weight: 400; fill: #94A3B8; }
+      .layer-num { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; }
+      .layer-title { font-size: 15px; font-weight: 700; fill: #F8FAFC; }
+      .card-title { font-size: 13.5px; font-weight: 700; fill: #F8FAFC; }
+      .card-sub { font-size: 11.5px; font-weight: 400; fill: #94A3B8; }
+      .pill-text { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }
+      .mono-sm { font-size: 11px; font-weight: 600; }
+      .footer { font-size: 11.5px; fill: #64748B; }
+    </style>
+
+    <pattern id="bg-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#141C2B" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="crimson-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+
+    <linearGradient id="emerald-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+
+    <linearGradient id="sky-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <linearGradient id="amber-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FBBF24"/>
+    </linearGradient>
+
+    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1600" height="900" fill="#080B12"/>
+  <rect width="1600" height="900" fill="url(#bg-grid)" opacity="0.55"/>
+
+  <!-- Top Header -->
+  <rect x="40" y="28" width="6" height="62" rx="3" fill="url(#crimson-bar)"/>
+  <text x="62" y="57" class="font-sans title">TBO RouteIQ — System Architecture</text>
+  <text x="62" y="81" class="font-sans subtitle">4-Layer Hybrid Multi-Supplier Optimization Platform · Hotels &amp; Sightseeing · FastAPI + SQLite + LightGBM + Official TBO Sandbox v2.1</text>
+
+  <!-- Top Right Badges -->
+  <rect x="1152" y="38" width="184" height="30" rx="15" fill="#0D2922" stroke="#10B981" stroke-width="1.2"/>
+  <circle cx="1170" cy="53" r="4.5" fill="#10B981"/>
+  <text x="1183" y="57" class="font-sans pill-text" fill="#6EE7B7">TBO SANDBOX READ-ONLY</text>
+
+  <rect x="1350" y="38" width="210" height="30" rx="15" fill="#2A111B" stroke="#E11D48" stroke-width="1.2"/>
+  <circle cx="1368" cy="53" r="4.5" fill="#E11D48"/>
+  <text x="1381" y="57" class="font-sans pill-text" fill="#FDA4AF">VOYAGEHACK 4.0 · ROUND 2</text>
+
+  <!-- ========================================================= -->
+  <!-- LAYER 1: CLIENTS / 5-ROLE WEB APP                         -->
+  <!-- ========================================================= -->
+  <rect x="40" y="112" width="1520" height="142" rx="14" fill="#0D131F" stroke="#223047" stroke-width="1.5"/>
+  <rect x="40" y="112" width="1520" height="4" rx="2" fill="url(#sky-bar)"/>
+  <text x="62" y="138" class="font-sans layer-num" fill="#38BDF8">LAYER 1 · PRESENTATION &amp; 5-ROLE WEB APPLICATION (HTML5 · CSS3 · VANILLA ES MODULES · CHART.JS · LEAFLET OSM)</text>
+
+  <!-- 5 Role Cards + API Settings Modal -->
+  <!-- Card 1.1: Guest -->
+  <rect x="62" y="152" width="232" height="86" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="78" y="177" class="font-sans card-title">Guest Portal</text>
+  <text x="78" y="196" class="font-sans card-sub">Hotels · Sightseeing · Route Planner</text>
+  <text x="78" y="213" class="font-sans card-sub">Calendar · Pax Pricing · Compare</text>
+  <rect x="234" y="162" width="48" height="19" rx="9" fill="#0F2638" stroke="#38BDF8" stroke-width="1"/>
+  <text x="258" y="175" text-anchor="middle" class="font-mono mono-sm" fill="#7DD3FC" style="font-size:9.5px">PUBLIC</text>
+
+  <!-- Card 1.2: Travel Agent -->
+  <rect x="308" y="152" width="242" height="86" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="324" y="177" class="font-sans card-title">Travel Agent Portal</text>
+  <text x="324" y="196" class="font-sans card-sub">16→5 Routing Trace · Source Toggle</text>
+  <text x="324" y="213" class="font-sans card-sub">1-Hop Failover &amp; Consent Drawer</text>
+  <rect x="486" y="162" width="52" height="19" rx="9" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="512" y="175" text-anchor="middle" class="font-mono mono-sm" fill="#6EE7B7" style="font-size:9.5px">B2B</text>
+
+  <!-- Card 1.3: Hotel Owner -->
+  <rect x="564" y="152" width="234" height="86" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="580" y="177" class="font-sans card-title">Hotel Owner Portal</text>
+  <text x="580" y="196" class="font-sans card-sub">Property-Isolated Direct Inventory</text>
+  <text x="580" y="213" class="font-sans card-sub">Rooms · Meal/AC · Housekeeping</text>
+  <rect x="734" y="162" width="52" height="19" rx="9" fill="#271E10" stroke="#F59E0B" stroke-width="1"/>
+  <text x="760" y="175" text-anchor="middle" class="font-mono mono-sm" fill="#FCD34D" style="font-size:9.5px">PMS</text>
+
+  <!-- Card 1.4: Admin Console -->
+  <rect x="812" y="152" width="236" height="86" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="828" y="177" class="font-sans card-title">Admin Console</text>
+  <text x="828" y="196" class="font-sans card-sub">Config · RPM Matrix · Match Audit</text>
+  <text x="828" y="213" class="font-sans card-sub">Provider Health · Correlation Trace</text>
+  <rect x="984" y="162" width="52" height="19" rx="9" fill="#2A111B" stroke="#E11D48" stroke-width="1"/>
+  <text x="1010" y="175" text-anchor="middle" class="font-mono mono-sm" fill="#FDA4AF" style="font-size:9.5px">OPS</text>
+
+  <!-- Card 1.5: Executive Hub -->
+  <rect x="1062" y="152" width="234" height="86" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="1078" y="177" class="font-sans card-title">Executive Hub</text>
+  <text x="1078" y="196" class="font-sans card-sub">30-Seed 95% CI KPIs &amp; Ablations</text>
+  <text x="1078" y="213" class="font-sans card-sub">Separate TBO Validation Section</text>
+  <rect x="1234" y="162" width="50" height="19" rx="9" fill="#1E1B3A" stroke="#818CF8" stroke-width="1"/>
+  <text x="1259" y="175" text-anchor="middle" class="font-mono mono-sm" fill="#C7D2FE" style="font-size:9.5px">EXEC</text>
+
+  <!-- Card 1.6: Top-Right API Settings Modal -->
+  <rect x="1310" y="152" width="228" height="86" rx="10" fill="#1B1018" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="1326" y="177" class="font-sans card-title" fill="#FDA4AF">⚙ API Settings Modal</text>
+  <text x="1326" y="196" class="font-sans card-sub">Top-Right Header · Pre/Post Login</text>
+  <text x="1326" y="213" class="font-mono mono-sm" fill="#FDE68A" style="font-size:10.5px">TBO URL · Auth · Live Test</text>
+
+  <!-- Arrows Layer 1 -> Layer 2 -->
+  <line x1="260" y1="254" x2="260" y2="286" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-sky)"/>
+  <line x1="800" y1="254" x2="800" y2="286" stroke="#E11D48" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="1424" y1="254" x2="1424" y2="286" stroke="#E11D48" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <text x="814" y="274" class="font-mono mono-sm" fill="#94A3B8">HTTPS / JSON · HttpOnly Session Cookie</text>
+
+  <!-- ========================================================= -->
+  <!-- LAYER 2: API & AUTH GATEWAY                               -->
+  <!-- ========================================================= -->
+  <rect x="40" y="292" width="1520" height="114" rx="14" fill="#0D131F" stroke="#223047" stroke-width="1.5"/>
+  <rect x="40" y="292" width="1520" height="4" rx="2" fill="url(#amber-bar)"/>
+  <text x="62" y="317" class="font-sans layer-num" fill="#FBBF24">LAYER 2 · API &amp; SECURITY GATEWAY (100 OPENAPI PATHS · STRICT CREDENTIAL ISOLATION)</text>
+
+  <!-- 5 Gateway Modules -->
+  <rect x="62" y="330" width="286" height="62" rx="9" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="78" y="354" class="font-sans card-title">FastAPI + Uvicorn ASGI</text>
+  <text x="78" y="374" class="font-mono mono-sm" fill="#94A3B8">/api/search · /book · /corridor · /tbo-*</text>
+
+  <rect x="362" y="330" width="290" height="62" rx="9" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="378" y="354" class="font-sans card-title">Argon2id + HttpOnly Sessions</text>
+  <text x="378" y="374" class="font-sans card-sub">Zero plaintext passwords · TTL expiry</text>
+
+  <rect x="666" y="330" width="280" height="62" rx="9" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="682" y="354" class="font-sans card-title">Scoped 5-Role RBAC &amp; Approvals</text>
+  <text x="682" y="374" class="font-sans card-sub">Owner isolation · Pending/Suspended</text>
+
+  <rect x="960" y="330" width="288" height="62" rx="9" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="976" y="354" class="font-sans card-title">Per-Supplier RPM Rate Limiter</text>
+  <text x="976" y="374" class="font-sans card-sub">Token buckets · Key failover (401/429)</text>
+
+  <rect x="1262" y="330" width="276" height="62" rx="9" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="1278" y="354" class="font-sans card-title">CSRF · Pydantic v2 · Redaction</text>
+  <text x="1278" y="374" class="font-sans card-sub">SameSite · HTTP 422 bounds · No secrets</text>
+
+  <!-- Arrows Layer 2 -> Layer 3 -->
+  <line x1="360" y1="406" x2="360" y2="438" stroke="#E11D48" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="800" y1="406" x2="800" y2="438" stroke="#E11D48" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="1240" y1="406" x2="1240" y2="438" stroke="#10B981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- ========================================================= -->
+  <!-- LAYER 3: CORE AI & MULTI-SUPPLIER OPTIMIZATION ENGINE     -->
+  <!-- ========================================================= -->
+  <rect x="40" y="444" width="1520" height="196" rx="14" fill="#110D16" stroke="#E11D48" stroke-width="1.6"/>
+  <rect x="40" y="444" width="1520" height="4" rx="2" fill="url(#crimson-bar)"/>
+  <text x="62" y="470" class="font-sans layer-num" fill="#FB7185">LAYER 3 · CORE AI &amp; MULTI-SUPPLIER OPTIMIZATION ENGINE (src/routeiq/)</text>
+
+  <!-- Row 1 of Layer 3 (4 cards) -->
+  <rect x="62" y="484" width="356" height="66" rx="10" fill="#111827" stroke="#E11D48" stroke-width="1.2"/>
+  <text x="78" y="509" class="font-sans card-title">1. LightGBM + ε-Greedy Router (16→5)</text>
+  <text x="78" y="529" class="font-sans card-sub">68.75% calls saved · Circuit breakers · Floors</text>
+
+  <rect x="434" y="484" width="356" height="66" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="450" y="509" class="font-sans card-title">2. Property Entity Resolution</text>
+  <text x="450" y="529" class="font-sans card-sub">GIATA/Geo/Branch vetoes · F1 = 1.00</text>
+
+  <rect x="806" y="484" width="356" height="66" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="822" y="509" class="font-sans card-title">3. 14-Field + MiniLM Room Dedup</text>
+  <text x="822" y="529" class="font-sans card-sub">Hard gates + negations · 0/638 false merges</text>
+
+  <rect x="1178" y="484" width="360" height="66" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="1194" y="509" class="font-sans card-title">4. Sightseeing Commercial Matcher</text>
+  <text x="1194" y="529" class="font-sans card-sub">Transfer/Meal/Duration/Access · F1 = 1.00</text>
+
+  <!-- Horizontal pipeline micro-arrows Row 1 -->
+  <line x1="418" y1="517" x2="432" y2="517" stroke="#FB7185" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="790" y1="517" x2="804" y2="517" stroke="#FB7185" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="1162" y1="517" x2="1176" y2="517" stroke="#FB7185" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+
+  <!-- Row 2 of Layer 3 (3 wider cards) -->
+  <rect x="62" y="562" width="480" height="64" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <text x="78" y="586" class="font-sans card-title">5. Content &amp; Image dHash Enrichment</text>
+  <text x="78" y="606" class="font-sans card-sub">Completeness 70.84%→95.84% · SHA-256 exact + dHash near-dup</text>
+
+  <rect x="558" y="562" width="484" height="64" rx="10" fill="#111827" stroke="#E11D48" stroke-width="1.2"/>
+  <text x="574" y="586" class="font-sans card-title">6. 2-Stage Conditional EV &amp; Listing Ranker</text>
+  <text x="574" y="606" class="font-sans card-sub">Internal EV + Guardrails · Customer NDCG@10 = 0.9061 · Minor-Unit Pricing</text>
+
+  <rect x="1058" y="562" width="480" height="64" rx="10" fill="#111827" stroke="#10B981" stroke-width="1.3"/>
+  <text x="1074" y="586" class="font-sans card-title">7. 1-Hop Failover &amp; Audit Orchestrator</text>
+  <text x="1074" y="606" class="font-sans card-sub">TTL Backup · Revalidate · Price Consent · Idempotency · AMBIGUOUS_CHECK</text>
+
+  <!-- Horizontal pipeline micro-arrows Row 2 -->
+  <line x1="542" y1="594" x2="556" y2="594" stroke="#FB7185" stroke-width="2" marker-end="url(#arrow-crimson)"/>
+  <line x1="1042" y1="594" x2="1056" y2="594" stroke="#10B981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+
+  <!-- Arrows Layer 3 <-> Layer 4 -->
+  <line x1="300" y1="640" x2="300" y2="674" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-sky)"/>
+  <line x1="800" y1="640" x2="800" y2="674" stroke="#10B981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+  <line x1="1300" y1="640" x2="1300" y2="674" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-muted)"/>
+
+  <!-- ========================================================= -->
+  <!-- LAYER 4: HYBRID DATA & INVENTORY LAYER                    -->
+  <!-- ========================================================= -->
+  <rect x="40" y="680" width="1520" height="162" rx="14" fill="#0D131F" stroke="#223047" stroke-width="1.5"/>
+  <rect x="40" y="680" width="1520" height="4" rx="2" fill="url(#emerald-bar)"/>
+  <text x="62" y="706" class="font-sans layer-num" fill="#34D399">LAYER 4 · HYBRID DATA, SIMULATOR &amp; EXTERNAL INVENTORY LAYER (EXPLICIT SOURCE SEPARATION)</text>
+
+  <!-- Data Card 4.1: Synthetic Simulator & SQLite -->
+  <rect x="62" y="720" width="490" height="106" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <rect x="418" y="730" width="120" height="22" rx="11" fill="#0F2638" stroke="#38BDF8" stroke-width="1"/>
+  <text x="478" y="745" text-anchor="middle" class="font-sans pill-text" fill="#7DD3FC">SYNTHETIC</text>
+  <text x="78" y="746" class="font-sans card-title">16-Supplier Synthetic Simulator &amp; SQLite</text>
+  <text x="78" y="768" class="font-sans card-sub">1,651 Hotels (70 seeded + 1,581 curated Kaggle TBO)</text>
+  <text x="78" y="787" class="font-sans card-sub">30 Attractions · 90 Products · 150 Sightseeing Offers</text>
+  <text x="78" y="807" class="font-mono mono-sm" fill="#7DD3FC">routeiq.db (38 tables) · Log-normal latency &amp; drift</text>
+
+  <!-- Data Card 4.2: Live TBO Sandbox API -->
+  <rect x="570" y="720" width="510" height="106" rx="10" fill="#0E1F1B" stroke="#10B981" stroke-width="1.5"/>
+  <rect x="920" y="730" width="146" height="22" rx="11" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="993" y="745" text-anchor="middle" class="font-sans pill-text" fill="#6EE7B7">LIVE SANDBOX</text>
+  <text x="586" y="746" class="font-sans card-title" fill="#ECFDF5">Live TBO Sandbox Hotel API v2.1</text>
+  <text x="586" y="768" class="font-sans card-sub" fill="#A7F3D0">tbo_client.py + integrations/tbo_hotel.py (HTTP Basic)</text>
+  <text x="586" y="787" class="font-sans card-sub" fill="#A7F3D0">Read-Only /Search · 4.0s Timeout · Auto-Fallback</text>
+  <text x="586" y="807" class="font-mono mono-sm" fill="#34D399">Verified: 1,137 IN Cities · 4,674 BLR · 15 Hotels (USD)</text>
+
+  <!-- Data Card 4.3: OSRM / Leaflet Corridor Engine -->
+  <rect x="1098" y="720" width="440" height="106" rx="10" fill="#111827" stroke="#2A3850" stroke-width="1.2"/>
+  <rect x="1424" y="730" width="100" height="22" rx="11" fill="#271E10" stroke="#F59E0B" stroke-width="1"/>
+  <text x="1474" y="745" text-anchor="middle" class="font-sans pill-text" fill="#FCD34D">GEO ENGINE</text>
+  <text x="1114" y="746" class="font-sans card-title">OSRM / Leaflet OSM Corridor Engine</text>
+  <text x="1114" y="768" class="font-sans card-sub">POST /api/corridor-search · 5–50 km Haversine buffer</text>
+  <text x="1114" y="787" class="font-sans card-sub">2.5s OSRM routing with offline polyline fallback</text>
+  <text x="1114" y="807" class="font-mono mono-sm" fill="#FCD34D">NH 44 · BLR→HYD · BLR→Goa · MUM→Pune</text>
+
+  <!-- Footer -->
+  <text x="40" y="876" class="font-sans footer">TBO RouteIQ · Team Catch Me If You Can (P. Lakshmi Narasimha Reddy &amp; Chegireddy Pravallika Reddy)</text>
+  <text x="1560" y="876" text-anchor="end" class="font-sans footer">SYNTHETIC PROTOTYPE BENCHMARK (30 seeds, 95% CIs) strictly separated from Official TBO Read-Only Sandbox validation</text>
+</svg>

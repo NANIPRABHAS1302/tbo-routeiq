@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Hotel and Sightseeing Entity Resolution and Enrichment Pipeline">
+  <defs>
+    <style>
+      .font-sans { font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+      .font-mono { font-family: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace; }
+      .title { font-size: 27px; font-weight: 700; fill: #F8FAFC; letter-spacing: -0.3px; }
+      .subtitle { font-size: 13.5px; fill: #94A3B8; }
+      .col-label { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; }
+      .card-title { font-size: 14.5px; font-weight: 700; fill: #F8FAFC; }
+      .card-body { font-size: 12px; fill: #CBD5E1; }
+      .card-muted { font-size: 11.5px; fill: #94A3B8; }
+      .pill { font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; }
+      .mono-sm { font-size: 11px; font-weight: 600; }
+      .footer { font-size: 11.5px; fill: #64748B; }
+    </style>
+
+    <pattern id="bg-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#141C2B" stroke-width="1"/>
+    </pattern>
+
+    <linearGradient id="crimson-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+
+    <linearGradient id="emerald-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+
+    <marker id="arr-crimson" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="#080B12"/>
+  <rect width="1600" height="900" fill="url(#bg-grid)" opacity="0.55"/>
+
+  <!-- Header -->
+  <rect x="40" y="28" width="6" height="62" rx="3" fill="url(#crimson-bar)"/>
+  <text x="62" y="57" class="font-sans title">Hotel &amp; Sightseeing Entity Resolution &amp; Enrichment Pipeline</text>
+  <text x="62" y="81" class="font-sans subtitle">Multi-Supplier Inventory Consolidation · Hard Commercial Compatibility Gates · Content Completeness Merging · SHA-256 &amp; dHash Image Deduplication</text>
+
+  <rect x="1312" y="38" width="248" height="30" rx="15" fill="#0D2922" stroke="#10B981" stroke-width="1.2"/>
+  <circle cx="1330" cy="53" r="4.5" fill="#10B981"/>
+  <text x="1343" y="57" class="font-sans pill" fill="#6EE7B7">COMPLETENESS: 70.84% → 95.84%</text>
+
+  <!-- ========================================================= -->
+  <!-- LEFT COLUMN: FRAGMENTED MULTI-SUPPLIER FEEDS              -->
+  <!-- ========================================================= -->
+  <rect x="40" y="118" width="332" height="718" rx="14" fill="#0D131F" stroke="#223047" stroke-width="1.5"/>
+  <rect x="40" y="118" width="332" height="4" rx="2" fill="#38BDF8"/>
+  <text x="62" y="148" class="font-sans col-label" fill="#38BDF8">INPUT · FRAGMENTED FEEDS</text>
+
+  <!-- Feed 1: Hotels -->
+  <rect x="62" y="168" width="288" height="296" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <rect x="78" y="182" width="130" height="22" rx="11" fill="#0F2638" stroke="#38BDF8" stroke-width="1"/>
+  <text x="143" y="197" text-anchor="middle" class="font-sans pill" fill="#7DD3FC">HOTEL SUPPLIERS</text>
+  <text x="78" y="226" class="font-sans card-title">Overlapping Hotel Feeds</text>
+  <line x1="78" y1="240" x2="334" y2="240" stroke="#1E293B" stroke-width="1"/>
+  <text x="78" y="264" class="font-sans card-body">• Duplicate property spellings</text>
+  <text x="90" y="284" class="font-mono mono-sm" fill="#94A3B8">"Bangalore" vs "Bengaluru"</text>
+  <text x="78" y="308" class="font-sans card-body">• Missing GPS or GIATA conflicts</text>
+  <text x="78" y="332" class="font-sans card-body">• Inconsistent room/meal labels</text>
+  <text x="90" y="352" class="font-mono mono-sm" fill="#FDA4AF">"RO" vs "Breakfast Included"</text>
+  <text x="78" y="376" class="font-sans card-body">• Sparse amenities &amp; descriptions</text>
+  <text x="78" y="400" class="font-sans card-body">• Exact + cropped dup photos</text>
+  <text x="78" y="440" class="font-mono mono-sm" fill="#7DD3FC">16 Sim Suppliers + TBO Sandbox</text>
+
+  <!-- Feed 2: Sightseeing -->
+  <rect x="62" y="484" width="288" height="330" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <rect x="78" y="498" width="166" height="22" rx="11" fill="#271E10" stroke="#F59E0B" stroke-width="1"/>
+  <text x="161" y="513" text-anchor="middle" class="font-sans pill" fill="#FCD34D">SIGHTSEEING FEEDS</text>
+  <text x="78" y="542" class="font-sans card-title">Fragmented Tour Feeds</text>
+  <line x1="78" y1="556" x2="334" y2="556" stroke="#1E293B" stroke-width="1"/>
+  <text x="78" y="580" class="font-sans card-body">• Same attraction, multiple OTAs</text>
+  <text x="78" y="604" class="font-sans card-body">• Transfer vs. Ticket-Only traps</text>
+  <text x="78" y="628" class="font-sans card-body">• Meal Included vs. No Meal</text>
+  <text x="78" y="652" class="font-sans card-body">• VIP / Skip-the-Line vs. Standard</text>
+  <text x="78" y="676" class="font-sans card-body">• Varying durations &amp; time slots</text>
+  <text x="78" y="700" class="font-sans card-body">• Different refund/cancel policies</text>
+  <rect x="78" y="732" width="256" height="58" rx="9" fill="#0B111C" stroke="#263143" stroke-width="1"/>
+  <text x="94" y="756" class="font-mono mono-sm" fill="#FCD34D">30 Attractions · 90 Products</text>
+  <text x="94" y="776" class="font-mono mono-sm" fill="#94A3B8">150 Synthetic Supplier Offers</text>
+
+  <!-- Connector Arrows Left -> Middle -->
+  <line x1="372" y1="242" x2="432" y2="242" stroke="#38BDF8" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+  <line x1="372" y1="406" x2="432" y2="406" stroke="#E11D48" stroke-width="2.4" marker-end="url(#arr-crimson)"/>
+  <line x1="372" y1="582" x2="432" y2="582" stroke="#E11D48" stroke-width="2.4" marker-end="url(#arr-crimson)"/>
+  <line x1="372" y1="744" x2="432" y2="744" stroke="#38BDF8" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+  <!-- ========================================================= -->
+  <!-- MIDDLE COLUMN: 4 CONSOLIDATION & ENRICHMENT ENGINES       -->
+  <!-- ========================================================= -->
+  <rect x="440" y="118" width="676" height="718" rx="14" fill="#110D16" stroke="#E11D48" stroke-width="1.6"/>
+  <rect x="440" y="118" width="676" height="4" rx="2" fill="url(#crimson-bar)"/>
+  <text x="464" y="148" class="font-sans col-label" fill="#FB7185">CONSOLIDATION, COMMERCIAL MATCHING &amp; ENRICHMENT ENGINES</text>
+
+  <!-- Engine 1: Property Entity Resolution -->
+  <rect x="464" y="168" width="628" height="148" rx="12" fill="#111827" stroke="#E11D48" stroke-width="1.3"/>
+  <text x="484" y="196" class="font-sans card-title">1. Hotel Property Entity Resolution (property_matcher.py)</text>
+  <rect x="976" y="178" width="98" height="22" rx="11" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="1025" y="193" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">F1 = 1.00</text>
+  <text x="484" y="220" class="font-sans card-body">Normalized Name/City/Postal + Trusted External IDs (GIATA) + Haversine GPS</text>
+  <text x="484" y="242" class="font-sans card-muted">Hard Vetoes: Cross-country conflict, &gt;d_max distance, distinct chain branches (Airport vs Whitefield)</text>
+  <!-- 3 Status Chips -->
+  <rect x="484" y="262" width="124" height="32" rx="8" fill="#0D2922" stroke="#10B981" stroke-width="1.1"/>
+  <text x="546" y="282" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">MATCHED</text>
+  <rect x="622" y="262" width="184" height="32" rx="8" fill="#271E10" stroke="#F59E0B" stroke-width="1.1"/>
+  <text x="714" y="282" text-anchor="middle" class="font-sans pill" fill="#FCD34D">REVIEW_REQUIRED</text>
+  <rect x="820" y="262" width="124" height="32" rx="8" fill="#2A111B" stroke="#E11D48" stroke-width="1.1"/>
+  <text x="882" y="282" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">DISTINCT</text>
+  <text x="960" y="282" class="font-mono mono-sm" fill="#94A3B8">92.3% 3-class</text>
+
+  <!-- Engine 2: Sightseeing 14-Attribute Matcher -->
+  <rect x="464" y="332" width="628" height="148" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <text x="484" y="360" class="font-sans card-title">2. Sightseeing 14-Attribute Matcher (sightseeing_matcher.py)</text>
+  <rect x="976" y="342" width="98" height="22" rx="11" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="1025" y="357" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">F1 = 1.00</text>
+  <text x="484" y="384" class="font-sans card-body">Hard commercial gates enforced BEFORE title similarity — blocks unsafe tour merges:</text>
+  <!-- 5 Attribute Chips -->
+  <rect x="484" y="402" width="106" height="28" rx="7" fill="#1A111A" stroke="#E11D48" stroke-width="1"/>
+  <text x="537" y="420" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">TRANSFERS</text>
+  <rect x="602" y="402" width="88" height="28" rx="7" fill="#1A111A" stroke="#E11D48" stroke-width="1"/>
+  <text x="646" y="420" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">MEALS</text>
+  <rect x="702" y="402" width="104" height="28" rx="7" fill="#1A111A" stroke="#E11D48" stroke-width="1"/>
+  <text x="754" y="420" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">DURATION</text>
+  <rect x="818" y="402" width="114" height="28" rx="7" fill="#1A111A" stroke="#E11D48" stroke-width="1"/>
+  <text x="875" y="420" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">ACCESS TIER</text>
+  <rect x="944" y="402" width="130" height="28" rx="7" fill="#1A111A" stroke="#E11D48" stroke-width="1"/>
+  <text x="1009" y="420" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">CANCELLATION</text>
+  <text x="484" y="458" class="font-sans card-muted">+ Attraction ID, Date, Time Slot, Language, Currency, Guide Type, Pax Age Rules, Instant Confirm</text>
+
+  <!-- Engine 3: Content Completeness Merger -->
+  <rect x="464" y="496" width="628" height="148" rx="12" fill="#111827" stroke="#10B981" stroke-width="1.3"/>
+  <text x="484" y="524" class="font-sans card-title">3. Content Completeness Merger (content_enrichment.py)</text>
+  <rect x="920" y="506" width="154" height="22" rx="11" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="997" y="521" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">+25.00 pp LIFT</text>
+  <text x="484" y="548" class="font-sans card-body">Merges multi-supplier descriptions, coordinates, check-in policies &amp; amenity unions</text>
+  <!-- Visual Progress Bar -->
+  <text x="484" y="582" class="font-mono mono-sm" fill="#94A3B8">Before: 70.84%</text>
+  <rect x="614" y="570" width="320" height="14" rx="7" fill="#1E293B"/>
+  <rect x="614" y="570" width="227" height="14" rx="7" fill="#F59E0B"/>
+  <text x="484" y="612" class="font-mono mono-sm" fill="#6EE7B7">After:  95.84%</text>
+  <rect x="614" y="600" width="320" height="14" rx="7" fill="#1E293B"/>
+  <rect x="614" y="600" width="307" height="14" rx="7" fill="url(#emerald-bar)"/>
+  <text x="950" y="611" class="font-sans pill" fill="#6EE7B7">PROVENANCE TRACKED</text>
+
+  <!-- Engine 4: Image Pipeline -->
+  <rect x="464" y="660" width="628" height="154" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <text x="484" y="688" class="font-sans card-title">4. Image Quality &amp; Dedup Pipeline (image_enrichment.py)</text>
+  <rect x="942" y="670" width="132" height="22" rx="11" fill="#0D2922" stroke="#10B981" stroke-width="1"/>
+  <text x="1008" y="685" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">100% ACCURACY</text>
+  <text x="484" y="714" class="font-sans card-body">• Exact Duplicate Detection via cryptographic SHA-256 hash</text>
+  <text x="484" y="738" class="font-sans card-body">• Near-Duplicate Detection separated via Perceptual dHash (Hamming distance)</text>
+  <text x="484" y="762" class="font-sans card-body">• Resolution &amp; aspect-ratio quality scoring · Low-res images flagged</text>
+  <text x="484" y="786" class="font-mono mono-sm" fill="#7DD3FC">Output: Ordered, deduplicated primary hero gallery per canonical listing</text>
+
+  <!-- Connector Arrows Middle -> Right -->
+  <line x1="1116" y1="242" x2="1176" y2="242" stroke="#10B981" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+  <line x1="1116" y1="406" x2="1176" y2="406" stroke="#10B981" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+  <line x1="1116" y1="570" x2="1176" y2="570" stroke="#10B981" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+  <line x1="1116" y1="736" x2="1176" y2="736" stroke="#10B981" stroke-width="2.4" marker-end="url(#arr-emerald)"/>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT COLUMN: UNIFIED LISTINGS & SUPPLIER COMPARISON      -->
+  <!-- ========================================================= -->
+  <rect x="1184" y="118" width="376" height="718" rx="14" fill="#0D1E1A" stroke="#10B981" stroke-width="1.6"/>
+  <rect x="1184" y="118" width="376" height="4" rx="2" fill="url(#emerald-bar)"/>
+  <text x="1208" y="148" class="font-sans col-label" fill="#6EE7B7">OUTPUT · UNIFIED CUSTOMER INVENTORY</text>
+
+  <!-- Output Card 1: Unified Listing Card -->
+  <rect x="1208" y="168" width="328" height="304" rx="12" fill="#111827" stroke="#10B981" stroke-width="1.4"/>
+  <rect x="1226" y="184" width="174" height="22" rx="11" fill="#064E3B" stroke="#10B981" stroke-width="1"/>
+  <text x="1313" y="199" text-anchor="middle" class="font-sans pill" fill="#6EE7B7">UNIFIED LISTING CARD</text>
+  <text x="1226" y="230" class="font-sans card-title">Enriched Canonical Property</text>
+  <line x1="1226" y1="244" x2="1518" y2="244" stroke="#1E293B" stroke-width="1"/>
+  <text x="1226" y="268" class="font-sans card-body">• Single deduplicated hotel / tour card</text>
+  <text x="1226" y="292" class="font-sans card-body">• Enriched description &amp; full amenities</text>
+  <text x="1226" y="316" class="font-sans card-body">• Clean SHA-256/dHash hero gallery</text>
+  <text x="1226" y="340" class="font-sans card-body">• Explicit Meal / Refund / Transfer tags</text>
+  <text x="1226" y="364" class="font-sans card-body">• Ranked by Customer Listing Ranker</text>
+  <rect x="1226" y="388" width="292" height="62" rx="9" fill="#0B111C" stroke="#E11D48" stroke-width="1.1"/>
+  <text x="1244" y="413" class="font-sans pill" fill="#FDA4AF">CUSTOMER RANKING QUALITY</text>
+  <text x="1244" y="434" class="font-mono mono-sm" fill="#F8FAFC">NDCG@10: 0.9061 · P@5: 0.9450</text>
+
+  <!-- Output Card 2: Side-by-Side Comparison -->
+  <rect x="1208" y="492" width="328" height="322" rx="12" fill="#111827" stroke="#2A3850" stroke-width="1.3"/>
+  <rect x="1226" y="508" width="214" height="22" rx="11" fill="#2A111B" stroke="#E11D48" stroke-width="1"/>
+  <text x="1333" y="523" text-anchor="middle" class="font-sans pill" fill="#FDA4AF">SIDE-BY-SIDE COMPARISON</text>
+  <text x="1226" y="554" class="font-sans card-title">Equivalent Offer Comparison</text>
+  <line x1="1226" y1="568" x2="1518" y2="568" stroke="#1E293B" stroke-width="1"/>
+  <text x="1226" y="592" class="font-sans card-body">• Apples-to-apples room/tour offers</text>
+  <text x="1226" y="616" class="font-sans card-body">• Tax-inclusive minor-unit total price</text>
+  <text x="1226" y="640" class="font-sans card-body">• Cancellation &amp; Payment transparency</text>
+  <text x="1226" y="664" class="font-sans card-body">• "Why this offer?" explanation badges</text>
+  <text x="1226" y="688" class="font-sans card-body">• Zero internal net margins exposed</text>
+  <rect x="1226" y="716" width="292" height="76" rx="9" fill="#0D2922" stroke="#10B981" stroke-width="1.1"/>
+  <text x="1244" y="741" class="font-sans pill" fill="#6EE7B7">ZERO COMMERCIAL MISMATCHES</text>
+  <text x="1244" y="762" class="font-mono mono-sm" fill="#CBD5E1">Rooms: 0/638 False Merges</text>
+  <text x="1244" y="780" class="font-mono mono-sm" fill="#CBD5E1">Property &amp; Sightseeing: F1 = 1.00</text>
+
+  <!-- Footer -->
+  <text x="40" y="876" class="font-sans footer">TBO RouteIQ · Entity Resolution &amp; Enrichment Pipeline (data/outputs/phase_3_6/evaluation.json)</text>
+  <text x="1560" y="876" text-anchor="end" class="font-sans footer">SYNTHETIC PHASE 3.6 EVALUATION · Independent fixtures &amp; latent relevance labels</text>
+</svg>

@@ -95,6 +95,20 @@ flowchart LR
 
 Full architectural breakdown: [submission/SYSTEM_ARCHITECTURE.md](submission/SYSTEM_ARCHITECTURE.md).
 
+### Architecture & Workflow Diagrams
+
+High-resolution `1600×900` widescreen vector diagrams (`.svg` + 2× high-DPI `.png` copies in `docs/diagrams/`):
+
+| System Architecture | End-to-End Search, Matching & 1-Hop Failover |
+|---|---|
+| [![TBO RouteIQ System Architecture](docs/diagrams/01_system_architecture.svg)](docs/diagrams/01_system_architecture.svg) | [![End-to-End Search, Matching and 1-Hop Failover Workflow](docs/diagrams/02_search_failover_workflow.svg)](docs/diagrams/02_search_failover_workflow.svg) |
+| [SVG](docs/diagrams/01_system_architecture.svg) · [High-DPI PNG](docs/diagrams/01_system_architecture.png) | [SVG](docs/diagrams/02_search_failover_workflow.svg) · [High-DPI PNG](docs/diagrams/02_search_failover_workflow.png) |
+
+| Hybrid TBO Sandbox API v2.1 & Zero-Error Fallback | Hotel & Sightseeing Entity Resolution & Enrichment |
+|---|---|
+| [![Hybrid TBO Sandbox API v2.1 and Zero-Error Fallback Architecture](docs/diagrams/03_tbo_hybrid_api_flow.svg)](docs/diagrams/03_tbo_hybrid_api_flow.svg) | [![Hotel and Sightseeing Entity Resolution and Enrichment Pipeline](docs/diagrams/04_inventory_enrichment_pipeline.svg)](docs/diagrams/04_inventory_enrichment_pipeline.svg) |
+| [SVG](docs/diagrams/03_tbo_hybrid_api_flow.svg) · [High-DPI PNG](docs/diagrams/03_tbo_hybrid_api_flow.png) | [SVG](docs/diagrams/04_inventory_enrichment_pipeline.svg) · [High-DPI PNG](docs/diagrams/04_inventory_enrichment_pipeline.png) |
+
 ---
 
 ## 6. Animated Workflows
