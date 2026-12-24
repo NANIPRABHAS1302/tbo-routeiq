@@ -27,43 +27,34 @@
         </div>
         <div class="sidebar-brand-text">
           <strong>TBO RouteIQ</strong>
-          <span>VoyageHack 4.0 · Round 2</span>
+          <span>Hospitality Optimization Platform</span>
         </div>
       </div>
 
       <nav class="sidebar-nav" aria-label="Primary Views">
-        <span class="nav-section-label">Roles</span>
+        <span class="nav-section-label">Workspace</span>
         <button class="nav-item active" data-role="b2c" type="button">
           <span class="nav-dot dot-success"></span>
-          <span class="nav-label">Travel Agent Portal</span>
+          <span class="nav-label">Explore Hotels</span>
         </button>
         <button class="nav-item" data-role="corridor" type="button">
           <span class="nav-dot dot-crimson"></span>
-          <span class="nav-label">Transit Route Search</span>
+          <span class="nav-label">Route Planner</span>
         </button>
         <button class="nav-item" data-role="admin" type="button">
           <span class="nav-dot dot-warning"></span>
-          <span class="nav-label">Admin / Ops Console</span>
+          <span class="nav-label">Administration</span>
         </button>
         <button class="nav-item" data-role="executive" type="button">
           <span class="nav-dot dot-info"></span>
-          <span class="nav-label">Executive Hub</span>
+          <span class="nav-label">Business Analytics</span>
         </button>
-
-        <span class="nav-section-label">Quick Links</span>
-        <a class="nav-item nav-link" href="/docs" target="_blank" rel="noopener">
-          <span class="nav-dot dot-muted"></span>
-          <span class="nav-label">OpenAPI Docs (/docs)</span>
-        </a>
-        <a class="nav-item nav-link" href="/api/metrics" target="_blank" rel="noopener">
-          <span class="nav-dot dot-muted"></span>
-          <span class="nav-label">Raw Metrics JSON</span>
-        </a>
       </nav>
 
       <div class="sidebar-footer">
         <span class="badge badge-warning">SYNTHETIC PROTOTYPE</span>
-        <p class="sidebar-note">Team: Catch Me If You Can<br/>Not TBO production metrics</p>
+        <p class="sidebar-note">Prototype environment · Not TBO production metrics</p>
+        <button type="button" id="btn-open-about" class="btn-link" style="margin-top:0.35rem;font-size:0.74rem;">About TBO RouteIQ</button>
       </div>
     </aside>
 
@@ -76,16 +67,12 @@
             &#9776;
           </button>
           <span class="badge badge-warning">SYNTHETIC PROTOTYPE</span>
-          <span id="active-role-crumb" class="crumb">Travel Agent Portal (b2c)</span>
+          <span id="active-role-crumb" class="crumb">Explore Hotels</span>
         </div>
 
         <div class="topbar-right">
-          <div class="role-switcher" role="tablist" aria-label="Role Switcher">
-            <button type="button" class="role-pill active" data-role="b2c" role="tab" aria-selected="true">b2c · Agent</button>
-            <button type="button" class="role-pill" data-role="corridor" role="tab" aria-selected="false">corridor · Transit</button>
-            <button type="button" class="role-pill" data-role="admin" role="tab" aria-selected="false">admin · Ops</button>
-            <button type="button" class="role-pill" data-role="executive" role="tab" aria-selected="false">executive · Hub</button>
-          </div>
+          <span id="topbar-session-badge" class="badge badge-neutral">Guest Browser</span>
+          <button type="button" id="btn-auth-trigger" class="btn btn-primary btn-sm">Sign In / Register</button>
           <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Toggle dark or light theme" title="Switch Dark / Light Theme">
             &#9788;
           </button>
@@ -140,7 +127,7 @@
               <label class="field">
                 <span>Sort By</span>
                 <select id="agent-sort">
-                  <option value="ev" selected>RouteIQ Recommended EV</option>
+                  <option value="ev" selected>Recommended</option>
                   <option value="price">Lowest Total Price</option>
                   <option value="stars">Highest Star Rating</option>
                 </select>
@@ -159,7 +146,7 @@
                 </select>
               </label>
               <label class="filter-chip">
-                <span>Mandal / Locality</span>
+                <span>Area / Locality</span>
                 <select id="filter-mandal">
                   <option value="all">All Localities</option>
                 </select>
@@ -191,28 +178,59 @@
                 <select id="filter-meal">
                   <option value="all">All Plans</option>
                   <option value="breakfast">Breakfast+ (BB/HB/FB/AI)</option>
-                  <option value="RO">RO · Room Only</option>
-                  <option value="BB">BB · Bed &amp; Breakfast</option>
-                  <option value="HB">HB · Half Board</option>
-                  <option value="FB">FB · Full Board</option>
-                  <option value="AI">AI · All Inclusive</option>
+                  <option value="RO">Room Only</option>
+                  <option value="BB">Breakfast Included</option>
+                  <option value="HB">Half Board</option>
+                  <option value="FB">Full Board</option>
+                  <option value="AI">All Inclusive</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Climate</span>
+                <select id="filter-ac">
+                  <option value="all">AC &amp; Non-AC</option>
+                  <option value="ac">AC Rooms</option>
+                  <option value="non_ac">Non-AC Rooms</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Bed</span>
+                <select id="filter-bed">
+                  <option value="all">Any Bed</option>
+                  <option value="king">King</option>
+                  <option value="queen">Queen</option>
+                  <option value="twin">Twin</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Payment</span>
+                <select id="filter-payment">
+                  <option value="all">All Terms</option>
+                  <option value="pay_now">Pay Now</option>
+                  <option value="pay_at_hotel">Pay at Hotel</option>
                 </select>
               </label>
               <label class="filter-toggle"><input type="checkbox" id="filter-spa" /> <span>Spa</span></label>
               <label class="filter-toggle"><input type="checkbox" id="filter-pool" /> <span>Pool</span></label>
               <label class="filter-toggle"><input type="checkbox" id="filter-refundable" /> <span>Refundable Only</span></label>
+              <label class="filter-toggle"><input type="checkbox" id="filter-veg" /> <span>Veg Dining</span></label>
+              <label class="filter-toggle"><input type="checkbox" id="filter-nonveg" /> <span>Non-Veg Dining</span></label>
+              <label class="filter-toggle"><input type="checkbox" id="filter-accessible" /> <span>Accessible</span></label>
               <button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Clear Filters</button>
             </div>
           </form>
 
-          <!-- Interactive 16 -> Selected Top-K Supplier Routing Visualization -->
-          <section class="card routing-viz" aria-live="polite">
-            <div class="panel-header">
+          <!-- Expandable Supplier Routing Trace (for authorized travel agents) -->
+          <details class="card routing-viz routing-viz-details" id="agent-routing-details" aria-live="polite">
+            <summary class="routing-summary-bar">
               <div>
-                <h2>16 &rarr; Top-K Live Supplier Routing Trace</h2>
-                <p id="routing-trace-meta" class="muted">Evaluating eligible suppliers via LightGBM + bounded ε-greedy...</p>
+                <h2 style="display:inline;font-size:0.95rem;margin-right:0.6rem;">Supplier Routing Trace</h2>
+                <span id="routing-trace-meta" class="muted">Evaluating eligible suppliers via RouteIQ Adaptive Router...</span>
               </div>
-              <div class="routing-controls">
+              <span class="badge badge-info">Expand Trace</span>
+            </summary>
+            <div class="routing-details-body">
+              <div class="routing-controls" style="margin-bottom:0.7rem;">
                 <div class="legend-row">
                   <span class="legend-item"><i class="dot dot-success"></i>Selected</span>
                   <span class="legend-item"><i class="dot dot-warning"></i>Limited / RPM</span>
@@ -221,9 +239,9 @@
                 </div>
                 <button type="button" id="btn-skip-routing-anim" class="btn btn-ghost btn-sm">Skip Animation</button>
               </div>
+              <div id="supplier-node-grid" class="supplier-node-grid" aria-label="16 Supplier Routing Nodes"></div>
             </div>
-            <div id="supplier-node-grid" class="supplier-node-grid" aria-label="16 Supplier Routing Nodes"></div>
-          </section>
+          </details>
 
           <!-- Results Toolbar -->
           <div class="results-toolbar">
@@ -233,13 +251,13 @@
             </div>
             <div class="toolbar-actions">
               <button type="button" id="btn-open-map" class="btn btn-ghost btn-sm">
-                Map View (OSM)
+                Map View
               </button>
               <button type="button" id="btn-open-compare" class="btn btn-ghost btn-sm" disabled>
                 Compare Selected (<span id="compare-count">0</span>/3)
               </button>
               <button type="button" id="btn-open-general-terms" class="btn-link">
-                Prototype Booking Terms &amp; Policy
+                Booking Policies
               </button>
             </div>
           </div>
@@ -278,7 +296,10 @@
                     <span>Origin (City or lat,lng)</span>
                     <input type="text" id="corridor-origin" list="corridor-city-list" value="Bengaluru" placeholder="e.g., Bengaluru" required />
                   </label>
-                  <button type="button" id="btn-corridor-swap" class="icon-btn corridor-swap-btn" title="Swap origin and destination" aria-label="Swap origin and destination">&#8645;</button>
+                  <div class="corridor-swap-row">
+                    <span class="muted" style="font-size:0.72rem;">Highway Corridor Endpoints</span>
+                    <button type="button" id="btn-corridor-swap" class="btn btn-ghost btn-sm" title="Swap origin and destination" aria-label="Swap origin and destination">&#8645; Swap</button>
+                  </div>
                   <label class="field">
                     <span>Destination (City or lat,lng)</span>
                     <input type="text" id="corridor-destination" list="corridor-city-list" value="Hyderabad" placeholder="e.g., Hyderabad" required />
@@ -406,7 +427,7 @@
                   <select id="corridor-sort">
                     <option value="km" selected>Along Route (KM Order)</option>
                     <option value="price">Lowest Total Price</option>
-                    <option value="ev">RouteIQ Recommended EV</option>
+                    <option value="ev">Recommended</option>
                     <option value="stars">Highest Star Rating</option>
                   </select>
                 </label>
@@ -443,10 +464,10 @@
               </div>
               <div id="fault-sim-output" class="feedback-banner" hidden></div>
 
-              <!-- Live Active Demo Telemetry -->
-              <div class="demo-telemetry-panel" id="active-demo-telemetry" aria-live="polite">
+              <!-- Recent System Activity (Active Demo Telemetry) -->
+              <div class="demo-telemetry-panel" id="active-demo-telemetry" data-legacy-title="Active Demo Telemetry" aria-live="polite">
                 <div class="demo-telemetry-head">
-                  <h3>Active Demo Telemetry</h3>
+                  <h3>Recent System Activity</h3>
                   <div class="row-actions">
                     <button type="button" id="btn-trace-latest-corr" class="btn btn-ghost btn-sm" disabled>Trace Latest</button>
                     <button type="button" id="btn-telemetry-reset" class="btn btn-ghost btn-sm">Reset Demo</button>
@@ -465,40 +486,52 @@
               </div>
             </div>
 
-            <!-- Live Config Editor -->
+            <!-- Routing Settings -->
             <div class="card panel">
               <div class="panel-header">
                 <div>
-                  <h2>Live Guardrails &amp; Config Editor</h2>
-                  <p class="muted"><code>GET</code>/<code>POST /api/admin/config</code> with inline HTTP 422 validation.</p>
+                  <h2>Routing Settings</h2>
+                  <p class="muted">Runtime routing guardrails, margin floor, and circuit-breaker thresholds.</p>
                 </div>
                 <span class="badge badge-info">LIVE RUNTIME</span>
               </div>
               <form id="admin-config-form" novalidate>
                 <div class="config-grid">
                   <label class="field"><span>Top-K (1–16)</span><input type="number" id="cfg-top-k" min="1" max="16" step="1" value="5" /></label>
-                  <label class="field"><span>ε-Greedy (0.00–0.35)</span><input type="number" id="cfg-epsilon" min="0" max="0.35" step="0.01" value="0.12" /></label>
+                  <label class="field"><span>Exploration Rate (0.00–0.35)</span><input type="number" id="cfg-epsilon" min="0" max="0.35" step="0.01" value="0.12" /></label>
                   <label class="field"><span>Margin Floor (0.00–0.60)</span><input type="number" id="cfg-margin" min="0" max="0.60" step="0.01" value="0.08" /></label>
                   <label class="field"><span>Price-Cap Ratio (1.00–2.00)</span><input type="number" id="cfg-premium" min="1.0" max="2.0" step="0.01" value="1.08" /></label>
                   <label class="field"><span>Circuit Threshold (1–10)</span><input type="number" id="cfg-cb" min="1" max="10" step="1" value="2" /></label>
                   <label class="field"><span>Cooldown Steps (1–20)</span><input type="number" id="cfg-cooldown" min="1" max="20" step="1" value="4" /></label>
                   <label class="field"><span>Cache TTL sec (5–600)</span><input type="number" id="cfg-ttl" min="5" max="600" step="5" value="120" /></label>
                   <label class="field">
-                    <span>Strategy</span>
+                    <span>Routing Mode</span>
                     <select id="cfg-strategy">
-                      <option value="lgbm_epsilon_greedy">lgbm_epsilon_greedy</option>
-                      <option value="static_top_k">static_top_k</option>
-                      <option value="random_k">random_k</option>
-                      <option value="all_suppliers">all_suppliers</option>
+                      <option value="lgbm_epsilon_greedy">Adaptive Router (LightGBM + ε-greedy)</option>
+                      <option value="static_top_k">Static Top-K</option>
+                      <option value="random_k">Random-K Baseline</option>
+                      <option value="all_suppliers">Full Fan-Out (All 16)</option>
                     </select>
                   </label>
                 </div>
                 <div class="row-actions">
-                  <button type="submit" class="btn btn-primary btn-sm">Save Guardrails</button>
-                  <button type="button" id="btn-test-config-422" class="btn btn-ghost btn-sm">Trigger HTTP 422 Test</button>
+                  <button type="submit" class="btn btn-primary btn-sm">Save Routing Settings</button>
                 </div>
                 <div id="admin-config-feedback" class="feedback-banner" hidden role="alert"></div>
               </form>
+
+              <!-- Admin-Only Developer Tools -->
+              <details class="admin-dev-tools">
+                <summary>Developer Tools (Admin Only)</summary>
+                <div class="dev-tools-body">
+                  <p class="muted" style="margin:0 0 0.55rem;font-size:0.76rem;">API inspection endpoints and schema validation checks restricted to administrators.</p>
+                  <div class="row-actions">
+                    <a class="btn btn-ghost btn-sm" href="/docs" target="_blank" rel="noopener">OpenAPI Docs (/docs)</a>
+                    <a class="btn btn-ghost btn-sm" href="/api/metrics" target="_blank" rel="noopener">Raw Metrics JSON</a>
+                    <button type="button" id="btn-test-config-422" class="btn btn-ghost btn-sm">Trigger HTTP 422 Validation Test</button>
+                  </div>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -562,10 +595,49 @@
             </div>
             <div id="admin-event-timeline" class="timeline-list"></div>
           </div>
+          <!-- Platform Governance (Users, Approvals, Properties, Bookings, Maintenance, Reviews, Audit) -->
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <h2>Platform Governance &amp; Account Administration</h2>
+                <p class="muted">Approve pending travel agents and hotel owners, assign synthetic properties, moderate verified reviews, and audit system actions.</p>
+              </div>
+              <div class="inspector-tabs" role="tablist">
+                <button type="button" class="tab-btn gov-tab-btn active" data-gov="users">Users &amp; Approvals</button>
+                <button type="button" class="tab-btn gov-tab-btn" data-gov="properties">Properties</button>
+                <button type="button" class="tab-btn gov-tab-btn" data-gov="bookings">Bookings</button>
+                <button type="button" class="tab-btn gov-tab-btn" data-gov="maintenance">Maintenance</button>
+                <button type="button" class="tab-btn gov-tab-btn" data-gov="reviews">Reviews</button>
+                <button type="button" class="tab-btn gov-tab-btn" data-gov="audit">Audit History</button>
+              </div>
+            </div>
+            <div id="admin-gov-content" class="inspector-body"></div>
+          </div>
         </section>
 
         <!-- ============================================================ -->
-        <!-- ROLE C: MAIN / EXECUTIVE HUB (executive)                     -->
+        <!-- HOTEL OWNER PORTAL (owner)                                   -->
+        <!-- ============================================================ -->
+        <section id="view-owner" class="role-view" aria-label="Hotel Owner Portal">
+          <div class="card owner-topbar-card">
+            <div>
+              <span class="badge badge-info">HOTEL OWNER PORTAL</span>
+              <h2 style="margin:0.25rem 0 0;">Property Operations &amp; Inventory</h2>
+            </div>
+            <label class="field" style="min-width:260px;">
+              <span>Active Property</span>
+              <select id="owner-property-select"></select>
+            </label>
+          </div>
+          <div id="owner-section-host"></div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- GUEST PORTAL SECTIONS (guest)                                -->
+        <!-- ============================================================ -->
+        <section id="view-guest" class="role-view" aria-label="Guest Account Workspace">
+          <div id="guest-section-host"></div>
+        </section>
         <!-- ============================================================ -->
         <section id="view-executive" class="role-view" aria-label="Executive Hub">
           <div class="card exec-hero">
@@ -789,6 +861,89 @@
       <div class="modal-body">
         <div id="hotel-map-canvas" class="hotel-map-canvas"></div>
         <div id="hotel-map-fallback" class="map-fallback-grid" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentication Modal (Sign In & Registration) -->
+  <div id="auth-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card auth-modal-card card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-crimson">SECURE SESSION ACCESS</span>
+          <h3 id="auth-modal-title">Sign In to TBO RouteIQ</h3>
+        </div>
+        <button type="button" id="btn-close-auth" class="icon-btn" aria-label="Close sign in dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="tab-btn auth-tab-btn active" data-auth-tab="login">Sign In</button>
+          <button type="button" class="tab-btn auth-tab-btn" data-auth-tab="register">Create Account</button>
+        </div>
+
+        <form id="auth-login-form" class="auth-form" novalidate>
+          <label class="field"><span>Email Address</span><input type="email" name="email" required autocomplete="email" placeholder="you@example.com" /></label>
+          <label class="field"><span>Password</span><input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password" /></label>
+          <button type="submit" class="btn btn-primary" style="width:100%;min-height:42px;">Sign In</button>
+          <p class="muted" style="font-size:0.75rem;margin:0.5rem 0 0;">
+            Need access? Register a Guest account immediately, or apply as a Travel Agent / Hotel Owner for administrator approval. Password recovery is handled by your platform administrator.
+          </p>
+        </form>
+
+        <form id="auth-register-form" class="auth-form" hidden novalidate>
+          <label class="field"><span>Full Name</span><input type="text" name="full_name" required minlength="2" placeholder="Your full name" /></label>
+          <label class="field"><span>Email Address</span><input type="email" name="email" required placeholder="you@example.com" /></label>
+          <label class="field"><span>Phone (Optional)</span><input type="tel" name="phone" placeholder="+91-..." /></label>
+          <label class="field"><span>Password (Min 8 characters)</span><input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Create a strong password" /></label>
+          <label class="field">
+            <span>Account Type</span>
+            <select name="role">
+              <option value="guest" selected>Guest / Traveler (Immediate Access)</option>
+              <option value="travel_agent">Travel Agent (Requires Admin Approval)</option>
+              <option value="hotel_owner">Hotel Owner (Requires Admin Approval)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary" style="width:100%;min-height:42px;">Create Account</button>
+          <p class="muted" style="font-size:0.74rem;margin:0.4rem 0 0;">Administrator and Executive accounts are provisioned exclusively by authorized platform administrators.</p>
+        </form>
+
+        <div id="auth-feedback" class="feedback-banner" hidden role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Hotel Detail & Printable Receipt Modal -->
+  <div id="hotel-detail-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="hotel-detail-title">
+    <div class="modal-card modal-map card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-info">PROPERTY OVERVIEW &amp; INVENTORY</span>
+          <h3 id="hotel-detail-title">Hotel Details</h3>
+        </div>
+        <button type="button" id="btn-close-hotel-detail" class="icon-btn" aria-label="Close hotel details">&times;</button>
+      </div>
+      <div id="hotel-detail-body" class="modal-body" style="max-height:76vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- About Modal (Competition & Prototype Disclosures) -->
+  <div id="about-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal-card card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-warning">SYNTHETIC PROTOTYPE</span>
+          <h3 id="about-modal-title">About TBO RouteIQ</h3>
+        </div>
+        <button type="button" id="btn-close-about" class="icon-btn" aria-label="Close about modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0;"><strong>TBO RouteIQ</strong> — Multi-Supplier Hotel Orchestration &amp; Property Management Platform.</p>
+        <ul class="terms-list">
+          <li><strong>Submission Context:</strong> VoyageHack 4.0 · Round 2 · Track: Multi Supplier Optimization.</li>
+          <li><strong>Team:</strong> Catch Me If You Can (P. Lakshmi Narasimha Reddy &amp; Chegireddy Pravallika Reddy).</li>
+          <li><strong>Synthetic Benchmark Disclosure:</strong> All supplier latency, RPM, conversion, margin, and booking telemetry shown in this prototype are generated from seeded synthetic simulations — not TBO production metrics.</li>
+          <li><strong>Real-World Catalog Disclosure:</strong> Curated property metadata is sourced from the public Kaggle TBO Hotels dataset for geographic &amp; corridor search demonstrations; synthetic hotel owner accounts do not claim real-world property ownership.</li>
+        </ul>
       </div>
     </div>
   </div>

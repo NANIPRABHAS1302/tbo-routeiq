@@ -1,8 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "tbo-routeiq"
-version = "0.2.0"
+version = "0.3.4"
 description = "TBO RouteIQ Round 2 Prototype (SYNTHETIC prototype benchmarks) — VoyageHack 4.0 Multi Supplier Optimization"
 requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.8.0",
+    "numpy>=1.26.0",
+    "pandas>=2.2.0",
+    "lightgbm>=4.3.0",
+    "scipy>=1.13.0",
+    "PyYAML>=6.0.1",
+    "argon2-cffi>=23.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "playwright>=1.48.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

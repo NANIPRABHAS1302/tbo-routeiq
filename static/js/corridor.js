@@ -8,15 +8,16 @@
 import { api } from "./api-client.js";
 
 const MEAL_LABELS = {
-  RO: "RO · Room Only",
-  BB: "BB · Breakfast",
-  HB: "HB · Half Board",
-  FB: "FB · Full Board",
-  AI: "AI · All Inclusive",
+  RO: "Room Only",
+  BB: "Breakfast Included",
+  HB: "Half Board",
+  FB: "Full Board",
+  AI: "All Inclusive",
 };
 
-const DARK_TILES = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const LIGHT_TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 
 function fmtINR(v) {
   return "₹" + Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
@@ -37,6 +38,52 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+function cleanDisplayAddress(raw) {
+  return String(raw || "")
+    .replace(/([a-z])([A-Z])/g, "$1, $2")
+    .replace(/\s*,\s*,+/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildRouteFallbackSvg(route, junctions) {
+  const poly = route?.polyline || [];
+  if (poly.length < 2) return "";
+  const lats = poly.map((p) => p[0]);
+  const lons = poly.map((p) => p[1]);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLon = Math.min(...lons);
+  const maxLon = Math.max(...lons);
+  const spanLat = Math.max(0.05, maxLat - minLat);
+  const spanLon = Math.max(0.05, maxLon - minLon);
+
+  const w = 640;
+  const h = 240;
+  const pad = 28;
+  const toX = (lon) => pad + ((lon - minLon) / spanLon) * (w - pad * 2);
+  const toY = (lat) => h - pad - ((lat - minLat) / spanLat) * (h - pad * 2);
+
+  const pts = poly.map((p) => `${toX(p[1]).toFixed(1)},${toY(p[0]).toFixed(1)}`).join(" ");
+  const jMarks = (junctions || [])
+    .map((j) => {
+      const cx = toX(j.lon).toFixed(1);
+      const cy = toY(j.lat).toFixed(1);
+      return `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#38BDF8" stroke="#080B12" stroke-width="2" />
+              <text x="${cx}" y="${(Number(cy) - 10).toFixed(1)}" text-anchor="middle" fill="#F8FAFC" font-size="11" font-family="Inter,sans-serif">${esc(j.junction)}</text>`;
+    })
+    .join("");
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" class="route-fallback-svg" role="img" aria-label="Route outline from ${esc(route.origin.name)} to ${esc(route.destination.name)}">
+      <rect width="${w}" height="${h}" rx="10" fill="#0D111B" />
+      <polyline points="${pts}" fill="none" stroke="#14B8A6" stroke-width="7" stroke-opacity="0.3" stroke-linecap="round" stroke-linejoin="round" />
+      <polyline points="${pts}" fill="none" stroke="#E11D48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      ${jMarks}
+    </svg>
+  `;
+}
+
 export function createCorridorController({ onSelectCheckout, onToast }) {
   const state = {
     initialized: false,
@@ -44,6 +91,8 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
     lastData: null,
     selectedJunctions: new Set(),
     showBuffer: true,
+    tileFailed: false,
+    tileErrorCount: 0,
     map: null,
     tileLayer: null,
     routeLayer: null,
@@ -53,14 +102,50 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
     lastBounds: null,
   };
 
-  function getTileUrl() {
-    return document.documentElement.dataset.theme === "light" ? LIGHT_TILES : DARK_TILES;
+  function showRouteFallback(reasonText = "Map tiles are temporarily unavailable. Showing route outline and stop list.") {
+    const canvas = document.getElementById("corridor-map-canvas");
+    const fb = document.getElementById("corridor-map-fallback");
+    if (!canvas || !fb) return;
+    canvas.hidden = true;
+    fb.hidden = false;
+    const data = state.lastData;
+    if (!data) {
+      fb.innerHTML = `<p class="muted">${esc(reasonText)}</p>`;
+      return;
+    }
+    const route = data.route;
+    const junctions = data.junctions || [];
+    fb.innerHTML = `
+      <div class="route-fallback-box">
+        <div class="rfb-header">
+          <div>
+            <strong>${esc(route.origin.name)} &rarr; ${esc(route.destination.name)}</strong>
+            <span class="muted"> · ${route.distance_km} km · Est. ${fmtDuration(route.duration_min)}</span>
+          </div>
+          <span class="badge badge-warning">Offline / Fallback Route View</span>
+        </div>
+        <p class="muted" style="margin:0.25rem 0 0.75rem;font-size:0.78rem;">${esc(reasonText)}</p>
+        ${buildRouteFallbackSvg(route, junctions)}
+        <div class="rfb-stops">
+          ${junctions
+            .map(
+              (j) => `
+            <div class="rfb-stop-item">
+              <strong>${esc(j.junction)}</strong>
+              <span class="mono-num">KM ${Math.round(j.km_from_origin)}</span>
+              <span class="badge badge-info">${j.shown_count ?? j.hotel_count} stays</span>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
   }
 
   function ensureMap() {
-    if (typeof window.L === "undefined") {
-      document.getElementById("corridor-map-canvas").hidden = true;
-      document.getElementById("corridor-map-fallback").hidden = false;
+    if (typeof window.L === "undefined" || state.tileFailed) {
+      showRouteFallback();
       return null;
     }
 
@@ -73,10 +158,18 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
         scrollWheelZoom: true,
       }).setView([15.2, 77.9], 6);
 
-      state.tileLayer = window.L.tileLayer(getTileUrl(), {
+      state.tileLayer = window.L.tileLayer(OSM_TILES, {
         maxZoom: 18,
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        attribution: OSM_ATTRIBUTION,
       }).addTo(state.map);
+
+      state.tileLayer.on("tileerror", () => {
+        state.tileErrorCount += 1;
+        if (state.tileErrorCount >= 4 && !state.tileFailed) {
+          state.tileFailed = true;
+          showRouteFallback("Map tile server unreachable. Displaying verified route geometry and stopover summary.");
+        }
+      });
 
       state.bufferLayer = window.L.layerGroup().addTo(state.map);
       state.routeLayer = window.L.layerGroup().addTo(state.map);
@@ -87,8 +180,7 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
   }
 
   function refreshTileTheme() {
-    if (!state.map || !state.tileLayer) return;
-    state.tileLayer.setUrl(getTileUrl());
+    // Dark theme tint is handled cleanly via CSS on .leaflet-tile-pane without hiding attribution.
   }
 
   function resizeMap() {
@@ -203,22 +295,7 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
 
     const map = ensureMap();
     if (!map) {
-      const fb = document.getElementById("corridor-map-fallback");
-      fb.innerHTML = visibleHotels.length
-        ? visibleHotels
-            .slice(0, 24)
-            .map(
-              (h) => `
-            <div class="elevated-box">
-              <strong>${esc(h.hotel_name)} (${h.star_rating}★)</strong>
-              <p class="muted">${esc(h.junction)} · KM ${Math.round(h.corridor_km)} · ${h.detour_km} km off route</p>
-              <p class="mono-num" style="font-size:0.74rem;margin:0.25rem 0;">${h.lat}, ${h.lon}</p>
-              <strong class="mono-num">${fmtINR(h.total_price)}</strong>
-            </div>
-          `
-            )
-            .join("")
-        : `<p class="muted">No hotels match the selected junctions.</p>`;
+      showRouteFallback();
       return;
     }
 
@@ -358,7 +435,7 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
           ? `<span class="badge badge-success">Free Cancel ${h.cancel_deadline_hrs}h</span>`
           : `<span class="badge badge-crimson">Non-Refundable</span>`;
         const facTags = [
-          h.facilities?.food ? "Dining" : null,
+          h.facilities?.food ? "Dining Available" : null,
           h.facilities?.spa ? "Spa" : null,
           h.facilities?.pool ? "Pool" : null,
         ].filter(Boolean);
@@ -367,7 +444,7 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
           <article class="card corridor-hotel-card" data-code="${esc(h.hotel_code)}">
             <div class="chc-head">
               <div class="chc-badges">
-                <span class="star-badge">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+                <span class="star-badge" aria-label="${h.star_rating} out of 5 stars">${h.star_rating}★</span>
                 ${srcBadge}
               </div>
               <span class="badge badge-success">${h.total_suppliers} &rarr; ${h.compared_suppliers_count} Suppliers</span>
@@ -380,7 +457,7 @@ export function createCorridorController({ onSelectCheckout, onToast }) {
                 <span class="mono-num">· KM ${Math.round(h.corridor_km)}</span>
                 <span class="muted">(${h.detour_km} km off route)</span>
               </p>
-              <p class="chc-addr muted">${esc(h.address)}</p>
+              <p class="chc-addr muted">${esc(cleanDisplayAddress(h.address))}</p>
 
               <div class="chips-row">
                 <span class="chip">${esc(MEAL_LABELS[h.meal_plan] || h.meal_plan)}</span>

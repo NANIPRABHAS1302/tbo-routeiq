@@ -148,8 +148,10 @@ def _build_synthetic_hotels(count: int = 50) -> list[tuple[Any, ...]]:
 
 
 def get_connection(db_path: str | Path = DEFAULT_DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(db_path))
+    conn = sqlite3.connect(str(db_path), timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
     return conn
 
 
@@ -165,6 +167,8 @@ def _ensure_geo_columns(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE hotels ADD COLUMN country_name TEXT NOT NULL DEFAULT ''")
     if "description" not in cols:
         conn.execute("ALTER TABLE hotels ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+    if "approval_status" not in cols:
+        conn.execute("ALTER TABLE hotels ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'approved'")
     # Backfill existing base rows if migrated from an earlier schema
     for city, (state_name, _, _, _, areas) in _CITIES.items():
         conn.execute(

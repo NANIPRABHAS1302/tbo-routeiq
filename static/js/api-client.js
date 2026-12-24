@@ -1,9 +1,11 @@
 /**
  * Typed Fetch client for TBO RouteIQ backend API.
- * Uses scoped role headers only (zero raw API keys or secrets in frontend).
+ * Supports HttpOnly server-managed cookie sessions + CSRF protection (`X-CSRF-Token`)
+ * alongside backward-compatible scoped role headers (zero raw API keys in frontend).
  */
 
 let currentRole = "b2c";
+let csrfToken = "";
 
 export function setClientRole(role) {
   currentRole = role;
@@ -13,6 +15,19 @@ export function getClientRole() {
   return currentRole;
 }
 
+export function setCsrfToken(token) {
+  csrfToken = token || "";
+}
+
+function readCookie(name) {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+function getEffectiveCsrf() {
+  return csrfToken || readCookie("riq_csrf") || "";
+}
+
 async function request(url, { method = "GET", body = null, roleOverride = null } = {}) {
   const headers = {
     "X-RouteIQ-Role": roleOverride || currentRole,
@@ -20,10 +35,17 @@ async function request(url, { method = "GET", body = null, roleOverride = null }
   if (body !== null) {
     headers["Content-Type"] = "application/json";
   }
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase())) {
+    const token = getEffectiveCsrf();
+    if (token) {
+      headers["X-CSRF-Token"] = token;
+    }
+  }
 
   const resp = await fetch(url, {
     method,
     headers,
+    credentials: "same-origin",
     body: body !== null ? JSON.stringify(body) : undefined,
   });
 
@@ -34,28 +56,27 @@ async function request(url, { method = "GET", body = null, roleOverride = null }
     data = { detail: resp.statusText };
   }
 
+  if (data && typeof data.csrf_token === "string") {
+    csrfToken = data.csrf_token;
+  }
+
   return { ok: resp.ok, status: resp.status, data };
 }
 
 export const api = {
+  // Core search, corridor, checkout, metrics & ops
   getHotels: (city = null) =>
     request(city ? `/api/hotels?city=${encodeURIComponent(city)}` : "/api/hotels"),
-
-  searchHotels: (payload) =>
-    request("/api/search", { method: "POST", body: payload }),
-
+  getHotelDetail: (hotelCode, params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/hotels/${encodeURIComponent(hotelCode)}/detail${qs ? `?${qs}` : ""}`);
+  },
+  searchHotels: (payload) => request("/api/search", { method: "POST", body: payload }),
   corridorSearch: (payload) =>
     request("/api/corridor-search", { method: "POST", body: payload, roleOverride: "b2c" }),
-
-  bookOffer: (payload) =>
-    request("/api/book", { method: "POST", body: payload }),
-
-  getMetrics: () =>
-    request("/api/metrics"),
-
-  getOpsSuppliers: () =>
-    request("/api/ops/suppliers", { roleOverride: "admin" }),
-
+  bookOffer: (payload) => request("/api/book", { method: "POST", body: payload }),
+  getMetrics: () => request("/api/metrics"),
+  getOpsSuppliers: () => request("/api/ops/suppliers", { roleOverride: "admin" }),
   getOpsEvents: (correlationId = null) =>
     request(
       correlationId
@@ -63,13 +84,98 @@ export const api = {
         : "/api/ops/events",
       { roleOverride: "admin" }
     ),
-
   simulateFault: (payload) =>
     request("/api/ops/simulate-fault", { method: "POST", body: payload, roleOverride: "admin" }),
-
-  getAdminConfig: () =>
-    request("/api/admin/config", { roleOverride: "admin" }),
-
+  getAdminConfig: () => request("/api/admin/config", { roleOverride: "admin" }),
   updateAdminConfig: (payload) =>
     request("/api/admin/config", { method: "POST", body: payload, roleOverride: "admin" }),
+
+  // Authentication & Session
+  authMe: () => request("/api/auth/me"),
+  authLogin: (payload) => request("/api/auth/login", { method: "POST", body: payload }),
+  authRegister: (payload) => request("/api/auth/register", { method: "POST", body: payload }),
+  authLogout: () => request("/api/auth/logout", { method: "POST", body: {} }),
+  authUpdateProfile: (payload) => request("/api/auth/profile", { method: "PATCH", body: payload }),
+  authNotifications: () => request("/api/auth/notifications"),
+  authReadNotification: (id) => request(`/api/auth/notifications/${id}/read`, { method: "POST", body: {} }),
+
+  // Hotel Owner Portal
+  ownerDashboard: (hotelCode = "") =>
+    request(`/api/owner/dashboard${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerProperties: () => request("/api/owner/properties"),
+  ownerSubmitProperty: (payload) => request("/api/owner/properties", { method: "POST", body: payload }),
+  ownerRooms: (hotelCode = "") =>
+    request(`/api/owner/rooms${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerCreateRoom: (payload) => request("/api/owner/rooms", { method: "POST", body: payload }),
+  ownerUpdateRoom: (roomId, payload) =>
+    request(`/api/owner/rooms/${roomId}`, { method: "PATCH", body: payload }),
+  ownerDeactivateRoom: (roomId) =>
+    request(`/api/owner/rooms/${roomId}/deactivate`, { method: "POST", body: {} }),
+  ownerBookings: (hotelCode = "") =>
+    request(`/api/owner/bookings${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerAllocate: (payload) => request("/api/owner/allocations", { method: "POST", body: payload }),
+  ownerBookingStatus: (bookingId, status) =>
+    request(`/api/owner/bookings/${bookingId}/status`, { method: "PATCH", body: { status } }),
+  ownerCalendar: (hotelCode = "", startDate = "") => {
+    const qs = new URLSearchParams();
+    if (hotelCode) qs.set("hotel_code", hotelCode);
+    if (startDate) qs.set("start_date", startDate);
+    const s = qs.toString();
+    return request(`/api/owner/calendar${s ? `?${s}` : ""}`);
+  },
+  ownerMaintenance: (hotelCode = "") =>
+    request(`/api/owner/maintenance${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerCreateMaintenance: (payload) => request("/api/owner/maintenance", { method: "POST", body: payload }),
+  ownerUpdateMaintenance: (reqId, payload) =>
+    request(`/api/owner/maintenance/${reqId}`, { method: "PATCH", body: payload }),
+  ownerHousekeeping: (hotelCode = "") =>
+    request(`/api/owner/housekeeping${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerUpdateHousekeeping: (taskId, payload) =>
+    request(`/api/owner/housekeeping/${taskId}`, { method: "PATCH", body: payload }),
+  ownerDining: (hotelCode = "") =>
+    request(`/api/owner/dining${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerUpsertMealPlan: (payload) => request("/api/owner/dining/meal-plans", { method: "PUT", body: payload }),
+  ownerUpsertDietary: (payload) => request("/api/owner/dining/dietary", { method: "PUT", body: payload }),
+  ownerPricing: (hotelCode = "") =>
+    request(`/api/owner/pricing${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerCreateRatePlan: (payload) => request("/api/owner/pricing/rate-plans", { method: "POST", body: payload }),
+  ownerReviews: (hotelCode = "") =>
+    request(`/api/owner/reviews${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+  ownerRespondReview: (reviewId, response_text) =>
+    request(`/api/owner/reviews/${reviewId}/respond`, { method: "POST", body: { response_text } }),
+  ownerReports: (hotelCode = "") =>
+    request(`/api/owner/reports${hotelCode ? `?hotel_code=${encodeURIComponent(hotelCode)}` : ""}`),
+
+  // Guest Portal
+  guestQuote: (payload) => request("/api/guest/bookings/quote", { method: "POST", body: payload }),
+  guestCreateBooking: (payload) => request("/api/guest/bookings", { method: "POST", body: payload }),
+  guestBookings: () => request("/api/guest/bookings"),
+  guestReceipt: (bookingRef) => request(`/api/guest/bookings/${encodeURIComponent(bookingRef)}/receipt`),
+  guestSaved: () => request("/api/guest/saved"),
+  guestSaveHotel: (hotelCode) => request(`/api/guest/saved/${encodeURIComponent(hotelCode)}`, { method: "POST", body: {} }),
+  guestRemoveSaved: (hotelCode) => request(`/api/guest/saved/${encodeURIComponent(hotelCode)}`, { method: "DELETE" }),
+  guestReviews: () => request("/api/guest/reviews"),
+  guestSubmitReview: (payload) => request("/api/guest/reviews", { method: "POST", body: payload }),
+
+  // Admin Governance
+  adminUsers: () => request("/api/admin/users"),
+  adminProvisionUser: (payload) => request("/api/admin/users", { method: "POST", body: payload }),
+  adminUserStatus: (userId, account_status) =>
+    request(`/api/admin/users/${userId}/status`, { method: "PATCH", body: { account_status } }),
+  adminProperties: () => request("/api/admin/properties"),
+  adminApproveProperty: (hotelCode, approval_status) =>
+    request(`/api/admin/properties/${encodeURIComponent(hotelCode)}/approval`, {
+      method: "PATCH",
+      body: { approval_status },
+    }),
+  adminAssignOwner: (payload) => request("/api/admin/owner-assignments", { method: "POST", body: payload }),
+  adminBookings: () => request("/api/admin/bookings"),
+  adminMaintenance: () => request("/api/admin/maintenance"),
+  adminReviews: () => request("/api/admin/reviews"),
+  adminModerateReview: (reviewId, moderation_status) =>
+    request(`/api/admin/reviews/${reviewId}/moderate`, {
+      method: "PATCH",
+      body: { moderation_status },
+    }),
+  adminAuditLogs: () => request("/api/admin/audit-logs"),
 };

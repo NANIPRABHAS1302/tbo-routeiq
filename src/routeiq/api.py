@@ -7,7 +7,9 @@ and `/static/*` without shadowing `/api/*` or `/docs`.
 from __future__ import annotations
 
 from datetime import date
+import os
 from pathlib import Path
+import re
 from typing import Any, Literal
 import uuid
 
@@ -19,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from routeiq import BENCHMARK_LABEL, __version__
 from routeiq.auth import ResilientSupplierKeyManager, Role, verify_role_key
+from routeiq.auth_routes import router as auth_router
 from routeiq.cache_failover import FailoverCacheStore
 from routeiq.corridor import (
     fetch_corridor_route,
@@ -27,8 +30,11 @@ from routeiq.corridor import (
 )
 from routeiq.db import init_db, list_hotels
 from routeiq.dedup import COMPATIBILITY_FIELDS, deduplicate_offers
+from routeiq.guest_admin_routes import admin_router as admin_gov_router
+from routeiq.guest_admin_routes import guest_router
 from routeiq.metrics import SYNTHETIC_LABEL, load_metrics
 from routeiq.models import BookingRequest, BookingResponse, Offer, RankedOffer, SearchRequest
+from routeiq.owner_routes import router as owner_router
 from routeiq.ranker import rank_offers
 from routeiq.rate_limiter import SupplierRateLimiter
 from routeiq.router import SupplierRouter
@@ -51,6 +57,10 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.include_router(auth_router)
+app.include_router(owner_router)
+app.include_router(guest_router)
+app.include_router(admin_gov_router)
 
 _profiles = build_supplier_profiles(num_suppliers=16, seed=42)
 _supplier_ids = [p.supplier_id for p in _profiles]
@@ -208,13 +218,47 @@ def _get_metrics_path() -> Path:
 
 
 def _get_db_path() -> Path:
-    return getattr(app.state, "db_path", DB_PATH)
+    if hasattr(app.state, "db_path"):
+        return Path(app.state.db_path)
+    env_p = os.environ.get("ROUTEIQ_DB_PATH", "").strip()
+    return Path(env_p) if env_p else DB_PATH
 
 
 def _use_kaggle_curated() -> bool:
     if hasattr(app.state, "include_kaggle_curated"):
         return bool(app.state.include_kaggle_curated)
+    if os.environ.get("ROUTEIQ_INCLUDE_KAGGLE", "").lower() in {"1", "true", "yes"}:
+        return True
     return _get_db_path().resolve() == DB_PATH.resolve()
+
+
+_CAMEL_SPLIT_RE = re.compile(r"([a-z])([A-Z])")
+_ATTR_PREFIX_RE = re.compile(
+    r"^(?:distances\s+are\s+displayed[^.]*\.|1\s+mile\s+and\s+kilometer\.?|\d+(?:\.\d+)?\s*(?:km|mi)\b[.,:\-\s]*)+",
+    re.IGNORECASE,
+)
+
+
+def _clean_address(raw: str | None) -> str:
+    if not raw:
+        return ""
+    text = _CAMEL_SPLIT_RE.sub(r"\1, \2", str(raw))
+    text = re.sub(r"\s*,\s*,+", ", ", text)
+    text = re.sub(r"\s+", " ", text).strip(" ,;-")
+    return text
+
+
+def _clean_attractions(raw: str | None, city_name: str) -> list[str]:
+    if not raw:
+        return [f"Central {city_name}"]
+    text = _ATTR_PREFIX_RE.sub("", str(raw)).strip(" ,;-")
+    text = re.sub(r"\s*-\s*\d+(?:\.\d+)?\s*(?:km|mi)\b", "", text, flags=re.IGNORECASE)
+    parts = [re.sub(r"\s+", " ", p).strip(" ,;-.") for p in re.split(r"[,;|\n]+", text)]
+    clean: list[str] = []
+    for p in parts:
+        if len(p) >= 3 and not p.replace(".", "").isdigit() and p.lower() not in {"local landmarks"}:
+            clean.append(p[:64])
+    return clean[:4] if clean else [f"Central {city_name}"]
 
 
 def _compute_nights(check_in: str, check_out: str) -> int:
@@ -256,6 +300,26 @@ def api_hotels(
     db_path = _get_db_path()
     use_kaggle = _use_kaggle_curated()
     init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
+
+    # Load real room climate & dietary capabilities strictly from SQLite records if tables exist
+    ac_by_hotel: dict[str, set[str]] = {}
+    diet_by_hotel: dict[str, set[str]] = {}
+    try:
+        from routeiq.db import get_connection as _get_conn
+
+        _c = _get_conn(db_path)
+        try:
+            tbls = {r[0] for r in _c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "rooms" in tbls:
+                for rr in _c.execute("SELECT DISTINCT hotel_code, ac_type FROM rooms WHERE is_active = 1").fetchall():
+                    ac_by_hotel.setdefault(str(rr[0]), set()).add(str(rr[1]))
+            if "dietary_options" in tbls:
+                for dr in _c.execute("SELECT DISTINCT hotel_code, diet_type FROM dietary_options WHERE is_available = 1").fetchall():
+                    diet_by_hotel.setdefault(str(dr[0]), set()).add(str(dr[1]))
+        finally:
+            _c.close()
+    except Exception:
+        pass
     hotels = list_hotels(
         db_path,
         city_name=city,
@@ -411,6 +475,26 @@ def api_search(
     db_path = _get_db_path()
     use_kaggle = _use_kaggle_curated()
     init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
+
+    # Load real room climate & dietary capabilities strictly from SQLite records if tables exist
+    ac_by_hotel: dict[str, set[str]] = {}
+    diet_by_hotel: dict[str, set[str]] = {}
+    try:
+        from routeiq.db import get_connection as _get_conn
+
+        _c = _get_conn(db_path)
+        try:
+            tbls = {r[0] for r in _c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "rooms" in tbls:
+                for rr in _c.execute("SELECT DISTINCT hotel_code, ac_type FROM rooms WHERE is_active = 1").fetchall():
+                    ac_by_hotel.setdefault(str(rr[0]), set()).add(str(rr[1]))
+            if "dietary_options" in tbls:
+                for dr in _c.execute("SELECT DISTINCT hotel_code, diet_type FROM dietary_options WHERE is_available = 1").fetchall():
+                    diet_by_hotel.setdefault(str(dr[0]), set()).add(str(dr[1]))
+        finally:
+            _c.close()
+    except Exception:
+        pass
     if req.city or req.state or req.mandal_locality:
         city_hotels = list_hotels(
             db_path,
@@ -534,9 +618,7 @@ def api_search(
         best_offer = offer_by_id[top_ranked.offer_id]
         backup_offers = [offer_by_id[r.offer_id] for r in h_ranked[1:3]]
 
-        attractions_list = [
-            a.strip() for a in h["nearby_attractions"].split(",") if a.strip()
-        ]
+        attractions_list = _clean_attractions(h.get("nearby_attractions"), h["city_name"])
         attractions_with_dist = [
             {"name": name, "distance_km": round(0.6 + (h_idx * 0.35 + a_i * 1.15) % 4.8, 1)}
             for a_i, name in enumerate(attractions_list)
@@ -560,10 +642,12 @@ def api_search(
                 "country_name": h.get("country_name", ""),
                 "data_source": h.get("data_source", "SYNTHETIC"),
                 "star_rating": star,
-                "address": h["address"],
+                "address": _clean_address(h["address"]),
                 "lat": h["lat"],
                 "lon": h["lon"],
                 "facilities": h["facilities"],
+                "supported_ac_types": sorted(ac_by_hotel.get(h["hotel_code"], set())),
+                "dietary_types": sorted(diet_by_hotel.get(h["hotel_code"], set())),
                 "nearby_attractions": attractions_with_dist,
                 "nights": nights,
                 "rooms": req.rooms,
@@ -644,6 +728,26 @@ def api_corridor_search(
     db_path = _get_db_path()
     use_kaggle = _use_kaggle_curated()
     init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
+
+    # Load real room climate & dietary capabilities strictly from SQLite records if tables exist
+    ac_by_hotel: dict[str, set[str]] = {}
+    diet_by_hotel: dict[str, set[str]] = {}
+    try:
+        from routeiq.db import get_connection as _get_conn
+
+        _c = _get_conn(db_path)
+        try:
+            tbls = {r[0] for r in _c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if "rooms" in tbls:
+                for rr in _c.execute("SELECT DISTINCT hotel_code, ac_type FROM rooms WHERE is_active = 1").fetchall():
+                    ac_by_hotel.setdefault(str(rr[0]), set()).add(str(rr[1]))
+            if "dietary_options" in tbls:
+                for dr in _c.execute("SELECT DISTINCT hotel_code, diet_type FROM dietary_options WHERE is_available = 1").fetchall():
+                    diet_by_hotel.setdefault(str(dr[0]), set()).add(str(dr[1]))
+        finally:
+            _c.close()
+    except Exception:
+        pass
     all_hotels = list_hotels(
         db_path,
         include_india_extended=True,
@@ -794,7 +898,7 @@ def api_corridor_search(
                 "country_name": h.get("country_name", ""),
                 "data_source": h.get("data_source", "SYNTHETIC"),
                 "star_rating": star,
-                "address": h["address"],
+                "address": _clean_address(h["address"]),
                 "lat": h["lat"],
                 "lon": h["lon"],
                 "facilities": h["facilities"],

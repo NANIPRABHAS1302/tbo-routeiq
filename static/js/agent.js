@@ -8,11 +8,11 @@
 import { api } from "./api-client.js";
 
 const MEAL_LABELS = {
-  RO: "RO · Room Only",
-  BB: "BB · Bed & Breakfast",
-  HB: "HB · Half Board",
-  FB: "FB · Full Board",
-  AI: "AI · All Inclusive",
+  RO: "Room Only",
+  BB: "Breakfast Included",
+  HB: "Half Board",
+  FB: "Full Board",
+  AI: "All Inclusive",
 };
 
 const STRATEGY_LABELS = {
@@ -40,7 +40,7 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
-export function createAgentController({ onSelectCheckout, onToast }) {
+export function createAgentController({ onSelectCheckout, onViewDetail, onToast }) {
   const state = {
     lastResponse: null,
     allHotels: [],
@@ -181,9 +181,15 @@ export function createAgentController({ onSelectCheckout, onToast }) {
     const maxBudget = document.getElementById("filter-budget").value;
     const starsVal = document.getElementById("filter-stars").value;
     const meal = document.getElementById("filter-meal").value;
+    const acFilter = document.getElementById("filter-ac")?.value || "all";
+    const bedFilter = document.getElementById("filter-bed")?.value || "all";
+    const payFilter = document.getElementById("filter-payment")?.value || "all";
     const needSpa = document.getElementById("filter-spa").checked;
     const needPool = document.getElementById("filter-pool").checked;
     const needRef = document.getElementById("filter-refundable").checked;
+    const needVeg = document.getElementById("filter-veg")?.checked || false;
+    const needNonVeg = document.getElementById("filter-nonveg")?.checked || false;
+    const needAcc = document.getElementById("filter-accessible")?.checked || false;
 
     return state.allHotels.filter((h) => {
       if (stateFilter !== "all" && h.state !== stateFilter) return false;
@@ -193,9 +199,15 @@ export function createAgentController({ onSelectCheckout, onToast }) {
       if (starsVal !== "0" && starsVal !== "4plus" && h.star_rating !== Number(starsVal)) return false;
       if (meal === "breakfast" && h.meal_plan === "RO") return false;
       if (meal !== "all" && meal !== "breakfast" && h.meal_plan !== meal) return false;
+      if (acFilter !== "all" && !(h.supported_ac_types || []).includes(acFilter)) return false;
+      if (bedFilter !== "all" && h.best_offer?.bed_type !== bedFilter) return false;
+      if (payFilter !== "all" && (h.best_offer?.payment_terms || "pay_now") !== payFilter) return false;
       if (needSpa && !h.facilities?.spa) return false;
       if (needPool && !h.facilities?.pool) return false;
       if (needRef && !h.refundable) return false;
+      if (needVeg && !(h.dietary_types || []).includes("vegetarian")) return false;
+      if (needNonVeg && !(h.dietary_types || []).includes("non_vegetarian")) return false;
+      if (needAcc && !h.best_offer?.accessible) return false;
       return true;
     });
   }
@@ -232,10 +244,30 @@ export function createAgentController({ onSelectCheckout, onToast }) {
 
     if (!state.leafletMap) {
       state.leafletMap = window.L.map("hotel-map-canvas").setView([15.5, 77.5], 6);
-      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      const tileLayer = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18,
-        attribution: "&copy; OpenStreetMap contributors",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       }).addTo(state.leafletMap);
+      let tileErrs = 0;
+      tileLayer.on("tileerror", () => {
+        tileErrs += 1;
+        if (tileErrs >= 4) {
+          canvas.hidden = true;
+          fallback.hidden = false;
+          fallback.innerHTML = hotels
+            .slice(0, 30)
+            .map(
+              (h) => `
+            <div class="elevated-box">
+              <strong>${esc(h.hotel_name)} (${h.star_rating}★)</strong>
+              <p class="muted">${esc(h.mandal_locality || h.city_name)}, ${esc(h.state || h.city_name)}</p>
+              <p style="font-family:var(--font-mono);font-size:0.76rem;margin:0.3rem 0;">Lat ${h.lat}, Lon ${h.lon}</p>
+              <strong style="font-family:var(--font-mono);">${fmtINR(h.total_price)}</strong>
+            </div>`
+            )
+            .join("");
+        }
+      });
     }
 
     state.leafletMarkers.forEach((m) => m.remove());
@@ -316,17 +348,17 @@ export function createAgentController({ onSelectCheckout, onToast }) {
           .map(
             (h) => `
           <div class="elevated-box">
-            <span class="badge badge-warning">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+            <span class="badge badge-warning" aria-label="${h.star_rating} out of 5 stars">${h.star_rating}★</span>
             <h4 style="margin-top:0.5rem;">${esc(h.hotel_name)}</h4>
             <p class="muted">${esc(h.city_name)} · ${esc(h.room_name)}</p>
             <div class="kv-list" style="margin-top:0.6rem;">
               <div><span>Total (Tax-Incl.)</span><strong>${fmtINR(h.total_price)}</strong></div>
               <div><span>Per Night</span><span>${fmtINR(h.per_night_price)}</span></div>
-              <div><span>Meal Plan</span><span>${esc(h.meal_plan)}</span></div>
+              <div><span>Meal Plan</span><span>${esc(MEAL_LABELS[h.meal_plan] || h.meal_plan)}</span></div>
               <div><span>Cancellation</span><span>${h.refundable ? `Free (${h.cancel_deadline_hrs}h)` : "Non-Ref"}</span></div>
-              <div><span>Amenities</span><span>Food${h.facilities?.spa ? ", Spa" : ""}${h.facilities?.pool ? ", Pool" : ""}</span></div>
+              <div><span>Amenities</span><span>${[h.facilities?.food ? "Dining Available" : null, h.facilities?.spa ? "Spa" : null, h.facilities?.pool ? "Pool" : null].filter(Boolean).join(", ") || "Standard"}</span></div>
               <div><span>Suppliers Checked</span><span>${h.compared_suppliers_count} of ${h.total_suppliers}</span></div>
-              <div><span>Reliability Est.</span><span>${h.reliability_pct}%</span></div>
+              <div><span>Estimated Booking Success</span><span>${h.reliability_pct}%</span></div>
             </div>
             <button type="button" class="btn btn-primary btn-sm btn-compare-book" data-code="${esc(h.hotel_code)}" style="width:100%;">Select Room</button>
           </div>
@@ -391,10 +423,10 @@ export function createAgentController({ onSelectCheckout, onToast }) {
         <div class="hotel-visual" data-city="${esc(h.city_name)}">
           <img class="hotel-photo" src="${visual.src}" alt="${esc(h.hotel_name)} — ${visual.label} (Representative Synthetic Imagery)" loading="lazy" />
           <div class="visual-overlay">
-            <span class="star-badge">${"★".repeat(h.star_rating)} ${h.star_rating}★</span>
+            <span class="star-badge" aria-label="${h.star_rating} out of 5 stars">${h.star_rating}★</span>
             <div class="visual-bottom">
               <div class="visual-meta">
-                <span>${esc(h.hotel_code)} · ${visual.label}</span>
+                <span>${visual.label}</span>
                 <span>${esc(h.city_name)}</span>
               </div>
               <span class="synthetic-img-tag">Representative Synthetic Imagery</span>
@@ -414,7 +446,7 @@ export function createAgentController({ onSelectCheckout, onToast }) {
           <div class="chips-row">${attractionsHtml}</div>
           <div class="chips-row">
             <span class="badge badge-warning">${esc(mealLabel)}</span>
-            <span class="badge badge-neutral">Food</span>
+            ${h.facilities?.food ? `<span class="badge badge-neutral">Dining Available</span>` : ""}
             ${h.facilities?.spa ? `<span class="badge badge-neutral">Spa</span>` : ""}
             ${h.facilities?.pool ? `<span class="badge badge-neutral">Pool</span>` : ""}
             ${
@@ -424,8 +456,9 @@ export function createAgentController({ onSelectCheckout, onToast }) {
             }
           </div>
           <div class="row-actions">
+            <button type="button" class="btn-link btn-view-hotel-detail">View Details &amp; Rooms</button>
             <button type="button" class="btn-link btn-why-toggle">Why this offer?</button>
-            <button type="button" class="btn-link btn-offer-terms">Terms &amp; Policy</button>
+            <button type="button" class="btn-link btn-offer-terms">Booking Policies</button>
           </div>
           <div class="why-panel" hidden>
             <strong>RouteIQ Offer Explanation</strong>
@@ -438,7 +471,7 @@ export function createAgentController({ onSelectCheckout, onToast }) {
           <div>
             <div class="price-total">${fmtINR(h.total_price)}</div>
             <div class="price-sub">${fmtINR(h.per_night_price)} / night · Tax-inclusive</div>
-            <div class="price-sub">Fulfillment Est: ${h.reliability_pct}%</div>
+            <div class="price-sub">Estimated Booking Success: ${h.reliability_pct}%</div>
           </div>
           <div class="card-cta-stack">
             <button type="button" class="btn btn-primary btn-select-room">Select Room</button>
@@ -450,6 +483,9 @@ export function createAgentController({ onSelectCheckout, onToast }) {
         </div>
       `;
 
+      card.querySelector(".btn-view-hotel-detail")?.addEventListener("click", () => {
+        if (onViewDetail) onViewDetail(h.hotel_code);
+      });
       card.querySelector(".btn-why-toggle").addEventListener("click", () => {
         const panel = card.querySelector(".why-panel");
         panel.hidden = !panel.hidden;
@@ -457,11 +493,13 @@ export function createAgentController({ onSelectCheckout, onToast }) {
       card.querySelector(".btn-offer-terms").addEventListener("click", () => openTermsModal(h));
       card.querySelector(".btn-select-room").addEventListener("click", () => onSelectCheckout(h));
 
-      card.querySelector(".btn-save-toggle").addEventListener("click", () => {
+      card.querySelector(".btn-save-toggle").addEventListener("click", async () => {
         if (state.savedSet.has(h.hotel_code)) {
           state.savedSet.delete(h.hotel_code);
+          await api.guestRemoveSaved(h.hotel_code).catch(() => {});
         } else {
           state.savedSet.add(h.hotel_code);
+          await api.guestSaveHotel(h.hotel_code).catch(() => {});
           onToast(`Saved ${h.hotel_name}`, "ok");
         }
         updateSavedAndCompareUI();
@@ -551,9 +589,12 @@ export function createAgentController({ onSelectCheckout, onToast }) {
 
     document.getElementById("filter-mandal")?.addEventListener("change", () => runSearch());
 
-    ["filter-budget", "filter-stars", "filter-meal", "filter-spa", "filter-pool", "filter-refundable"].forEach(
-      (id) => document.getElementById(id).addEventListener("change", renderHotelList)
-    );
+    [
+      "filter-budget", "filter-stars", "filter-meal",
+      "filter-ac", "filter-bed", "filter-payment",
+      "filter-spa", "filter-pool", "filter-refundable",
+      "filter-veg", "filter-nonveg", "filter-accessible",
+    ].forEach((id) => document.getElementById(id)?.addEventListener("change", renderHotelList));
 
     document.getElementById("btn-clear-filters").addEventListener("click", () => {
       if (document.getElementById("filter-state")) document.getElementById("filter-state").value = "all";
@@ -561,9 +602,15 @@ export function createAgentController({ onSelectCheckout, onToast }) {
       document.getElementById("filter-budget").value = "all";
       document.getElementById("filter-stars").value = "0";
       document.getElementById("filter-meal").value = "all";
+      if (document.getElementById("filter-ac")) document.getElementById("filter-ac").value = "all";
+      if (document.getElementById("filter-bed")) document.getElementById("filter-bed").value = "all";
+      if (document.getElementById("filter-payment")) document.getElementById("filter-payment").value = "all";
       document.getElementById("filter-spa").checked = false;
       document.getElementById("filter-pool").checked = false;
       document.getElementById("filter-refundable").checked = false;
+      if (document.getElementById("filter-veg")) document.getElementById("filter-veg").checked = false;
+      if (document.getElementById("filter-nonveg")) document.getElementById("filter-nonveg").checked = false;
+      if (document.getElementById("filter-accessible")) document.getElementById("filter-accessible").checked = false;
       populateMandalOptions("all", document.getElementById("agent-city").value === "All" ? "all" : document.getElementById("agent-city").value);
       runSearch();
     });
