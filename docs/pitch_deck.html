@@ -89,7 +89,7 @@
         radial-gradient(circle at 8% 92%, rgba(245, 158, 11, 0.08), transparent 32%);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 42px 52px 30px;
+      padding: 36px 46px 24px;
       position: relative;
       flex-direction: column;
       justify-content: space-between;
@@ -102,8 +102,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       gap: 12px;
+      flex-shrink: 0;
     }
 
     .kicker {
@@ -128,34 +129,34 @@
     }
 
     h1 {
-      font-size: 46px;
+      font-size: 42px;
       font-weight: 800;
       line-height: 1.08;
       letter-spacing: -0.025em;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     h2 {
-      font-size: 30px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1.15;
       letter-spacing: -0.02em;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     h3 {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
       color: var(--text);
     }
 
     .subtitle {
-      font-size: 20px;
+      font-size: 19px;
       color: var(--muted);
-      max-width: 880px;
-      line-height: 1.4;
-      margin-bottom: 24px;
+      max-width: 900px;
+      line-height: 1.38;
+      margin-bottom: 18px;
     }
 
     .accent-crimson { color: var(--crimson); }
@@ -168,20 +169,22 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       min-height: 0;
+      overflow: hidden;
     }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-    .grid-asymm { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-asymm { display: grid; grid-template-columns: 1.32fr 1fr; gap: 16px; align-items: stretch; min-height: 0; }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px 20px;
+      padding: 16px 18px;
+      min-width: 0;
     }
 
     .card-top-crimson { border-top: 3px solid var(--crimson); }
@@ -191,9 +194,9 @@
 
     .kpi-strip {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-top: 10px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 8px;
     }
 
     .kpi-box {
@@ -201,34 +204,37 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--crimson);
       border-radius: 10px;
-      padding: 16px 20px;
+      padding: 14px 16px;
     }
 
     .kpi-box.amber { border-left-color: var(--amber); }
     .kpi-box.emerald { border-left-color: var(--emerald); }
+    .kpi-box.info { border-left-color: var(--info); }
 
     .kpi-val {
       font-family: var(--font-mono);
-      font-size: 32px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1.1;
       margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
     }
 
     .kpi-lbl {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
       font-weight: 500;
+      line-height: 1.35;
     }
 
     ul.clean {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      font-size: 14px;
+      gap: 8px;
+      font-size: 13.5px;
       color: var(--muted);
-      line-height: 1.42;
+      line-height: 1.4;
     }
 
     ul.clean li strong { color: var(--text); }
@@ -243,29 +249,30 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--amber);
       border-radius: 10px;
-      padding: 14px 18px;
+      padding: 12px 16px;
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13.5px;
       color: #FDE68A;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
     table.deck-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
 
     table.deck-table th,
     table.deck-table td {
-      padding: 8px 10px;
+      padding: 6.5px 8px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
 
     table.deck-table th {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
@@ -280,28 +287,79 @@
 
     .mono { font-family: var(--font-mono); }
 
-    .placeholder-slot {
-      border: 1.5px dashed rgba(245, 158, 11, 0.55);
-      background: rgba(25, 33, 49, 0.55);
-      border-radius: 12px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-      min-height: 185px;
-      color: var(--muted);
-      font-size: 13px;
+    /* Verified Screenshot Frames (zero overflow in screen & print) */
+    .shot-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
     }
 
-    .placeholder-slot strong {
-      color: var(--amber);
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .shot-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: var(--elevated);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .shot-card-head span.tag {
       font-family: var(--font-mono);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+      font-size: 10px;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .shot-frame {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #060910;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shot-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .shot-frame.contain img {
+      object-fit: contain;
+      object-position: center;
+    }
+
+    .shot-caption {
+      padding: 5px 10px;
+      font-size: 10.5px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: rgba(18, 24, 36, 0.9);
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .node-strip {
@@ -330,11 +388,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--muted);
+      flex-shrink: 0;
     }
 
     .slide-foot strong { color: var(--text); }
@@ -353,14 +412,17 @@
         display: flex !important;
         width: 13.333in;
         height: 7.5in;
-        max-height: none;
+        max-height: 7.5in;
         border: none;
         border-radius: 0;
         page-break-after: always;
         break-after: page;
+        overflow: hidden;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+      .shot-grid-4 { height: 4.9in; }
+      .shot-frame img { max-height: 100%; }
     }
   </style>
 </head>
@@ -376,35 +438,40 @@
     <!-- ==================== SLIDE 1: TITLE ==================== -->
     <section class="slide active">
       <div class="slide-top">
-        <span class="kicker">VoyageHack 4.0 · Round 2 · Track: Multi Supplier Optimization</span>
-        <span class="bench-pill">Synthetic Prototype Benchmark (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
+        <span class="kicker">VoyageHack 4.0 · Round 2 · Track: Multi-Supplier Optimization</span>
+        <span class="bench-pill">SYNTHETIC PROTOTYPE BENCHMARK (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
       </div>
       <div class="body-area">
         <div>
-          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:var(--crimson-soft);border:1px solid var(--crimson);color:#FDA4AF;font-family:var(--font-mono);font-size:12px;font-weight:700;margin-bottom:14px;">TEAM: CATCH ME IF YOU CAN</span>
-          <h1>TBO <span class="accent-crimson">RouteIQ</span><br/>Multi-Supplier Hotel Orchestration Engine</h1>
+          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:var(--crimson-soft);border:1px solid var(--crimson);color:#FDA4AF;font-family:var(--font-mono);font-size:12px;font-weight:700;margin-bottom:12px;">TEAM: CATCH ME IF YOU CAN</span>
+          <h1>TBO <span class="accent-crimson">RouteIQ</span><br/>AI-Powered Multi-Supplier Optimization Platform</h1>
           <p class="subtitle">Ask only the suppliers worth asking, never merge incompatible rooms, and recover on failure.</p>
-          <p style="font-size:14px;color:var(--muted);margin-bottom:18px;">
+          <p style="font-size:14px;color:var(--muted);margin-bottom:14px;">
             <strong style="color:var(--text);">Presenters:</strong> P. Lakshmi Narasimha Reddy &amp; Chegireddy Pravallika Reddy
+            &nbsp;&middot;&nbsp; <span class="mono" style="color:var(--info);">40/40 Pytest &middot; 19/19 Playwright E2E &middot; 28 Tables &middot; 77 APIs &middot; 1,651 Hotels</span>
           </p>
         </div>
         <div class="kpi-strip">
           <div class="kpi-box">
-            <div class="kpi-val accent-crimson">68.8%</div>
-            <div class="kpi-lbl">Supplier Calls Saved (0 throttles vs. 23.5 on All-16)</div>
+            <div class="kpi-val accent-crimson">68.75%</div>
+            <div class="kpi-lbl">Supplier Calls Saved (0.0 RPM throttles vs. 23.5 on All-16)</div>
           </div>
           <div class="kpi-box amber">
-            <div class="kpi-val accent-amber">748 ms</div>
-            <div class="kpi-lbl">Search p95 Latency (-50.9% vs. 1,524 ms All-16)</div>
+            <div class="kpi-val accent-amber">748.1 ms</div>
+            <div class="kpi-lbl">Search p95 [710.0, 786.3] (-50.9% vs. 1,523.5 ms All-16)</div>
+          </div>
+          <div class="kpi-box info">
+            <div class="kpi-val accent-info">97.74%</div>
+            <div class="kpi-lbl">1-Hop Failover Recovery &middot; 17.41:1 Supplier L2B</div>
           </div>
           <div class="kpi-box emerald">
             <div class="kpi-val accent-emerald">0 / 638</div>
-            <div class="kpi-lbl">False Merges (0/580 Pairs + 0/58 Step 2 Holdout)</div>
+            <div class="kpi-lbl">False Room Merges (0/580 Pairs + 0/58 Step 2 Holdout)</div>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Synthetic Prototype Benchmark (not TBO production metrics)</span>
+        <span><strong>TBO RouteIQ</strong> &middot; SYNTHETIC PROTOTYPE BENCHMARK (not TBO production metrics)</span>
         <span>01 / 10</span>
       </div>
     </section>
@@ -412,7 +479,7 @@
     <!-- ==================== SLIDE 2: PROBLEM & OTA GAPS ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">02 · The Problem &amp; OTA Competitive Gaps</span>
+        <span class="kicker">02 &middot; The Problem &amp; OTA Competitive Gaps</span>
         <span class="bench-pill">Why Multi-Supplier Fan-Out Breaks at Scale</span>
       </div>
       <div class="body-area">
@@ -425,10 +492,10 @@
                 <tr><th>Failure Mode</th><th>Legacy OTA Pattern</th><th>TBO RouteIQ Fix</th></tr>
               </thead>
               <tbody>
-                <tr><td><strong>High L2B &amp; Slow Fan-Out</strong></td><td>Queries all 16+ suppliers every search</td><td>LightGBM + ε-greedy Top 4–5 + RPM buckets</td></tr>
-                <tr><td><strong>Unsafe Room Merges</strong></td><td>Fuzzy text merges Breakfast with Room-Only</td><td>14-field hard commercial gate + near-miss guard</td></tr>
-                <tr><td><strong>Hidden Fee / Price Jumps</strong></td><td>Ex-tax teaser fares &amp; silent repricing</td><td>Tax-inclusive totals + explicit <code>price_delta</code> consent</td></tr>
-                <tr><td><strong>Checkout Failures</strong></td><td>Hard drop-off forces restart</td><td>TTL backup + 1-hop live-revalidated failover</td></tr>
+                <tr><td><strong>High L2B &amp; Slow Fan-Out</strong></td><td>Queries all 16+ suppliers every search</td><td>LightGBM + decaying ε-greedy Top 4–5 + RPM buckets</td></tr>
+                <tr><td><strong>Unsafe Room Merges</strong></td><td>Fuzzy text merges Breakfast with Room-Only</td><td>15-field hard commercial gate + negation/view/unknown guard</td></tr>
+                <tr><td><strong>Hidden Fee / Price Jumps</strong></td><td>Ex-tax teaser fares &amp; silent repricing</td><td>Minor-unit occupancy pricing + explicit <code>price_delta</code> consent</td></tr>
+                <tr><td><strong>Checkout Failures</strong></td><td>Hard drop-off forces restart</td><td>TTL backup + strict 1-hop live-revalidated failover (97.74%)</td></tr>
                 <tr><td><strong>Double Charges</strong></td><td>Blind retries on ambiguous timeouts</td><td>Strict <code>idempotency_key</code> + <code>AMBIGUOUS_CHECK</code></td></tr>
               </tbody>
             </table>
@@ -436,16 +503,16 @@
           <div class="card card-top-amber">
             <h3>Cost of Status Quo (Synthetic All-16 Baseline)</h3>
             <ul class="clean" style="margin-top:10px;">
-              <li><strong>53.4 : 1 Supplier L2B:</strong> Massive outbound API pressure per confirmed booking.</li>
-              <li><strong>1,524 ms Search p95:</strong> Slowest supplier dominates end-to-end tail latency.</li>
-              <li><strong>API Throttling (23.5/seed):</strong> Burst traffic exhausts supplier RPM quotas &amp; keys.</li>
-              <li><strong>Price-Only Leakage:</strong> Lowest-price sorting picks fragile/thin-margin suppliers (losing <strong>-₹2,614/1k</strong> realised profit vs. RouteIQ).</li>
+              <li><strong>53.35 : 1 Supplier L2B:</strong> Massive outbound API pressure per confirmed booking (cut to <strong>17.41:1</strong>).</li>
+              <li><strong>1,523.5 ms Search p95:</strong> Slowest supplier dominates end-to-end tail latency (cut to <strong>748.1 ms</strong>).</li>
+              <li><strong>API Throttling (23.5/seed):</strong> Burst traffic exhausts supplier RPM quotas &amp; keys (cut to <strong>0.0</strong>).</li>
+              <li><strong>Price-Only Leakage:</strong> Lowest-price sorting picks fragile/thin-margin suppliers (losing <strong>-₹2,722.4/1k</strong> realised profit vs. <code>routeiq_decaying_eps</code>).</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Synthetic Prototype Benchmark (30 seeds, 95% Student-t CIs)</span>
+        <span><strong>TBO RouteIQ</strong> &middot; SYNTHETIC PROTOTYPE BENCHMARK (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
         <span>02 / 10</span>
       </div>
     </section>
@@ -453,43 +520,42 @@
     <!-- ==================== SLIDE 3: SOLUTION OVERVIEW ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">03 · Solution Overview (Hotels-First)</span>
-        <span class="bench-pill">Single FastAPI App · Three Scoped Roles</span>
+        <span class="kicker">03 &middot; Solution Overview (Hotels-First)</span>
+        <span class="bench-pill">5 Authenticated Roles &middot; 77 OpenAPI Paths &middot; 28 Tables &middot; 1,651 Hotels</span>
       </div>
       <div class="body-area">
-        <h2>One Unified Three-Role B2B/B2C Orchestration Platform</h2>
+        <h2>One Unified Five-Role Intelligent Travel &amp; Supplier Platform</h2>
         <div class="grid-3">
           <div class="card card-top-emerald">
-            <h3>1. Travel Agent Portal (<span class="mono">b2c</span>)</h3>
+            <h3>1. Guest &amp; Travel Agent Portals</h3>
             <ul class="clean">
-              <li><strong>70 Synthetic 1★–5★ Hotels</strong> across India States &amp; Mandals (AP: Anantapur/Tirupati, Telangana, Karnataka, Goa, Maharashtra + Dubai &amp; Singapore).</li>
-              <li><strong>Live 16 → Top-K Trace:</strong> Visual supplier selection + Skip Animation.</li>
-              <li><strong>OSM Map View:</strong> Leaflet + OpenStreetMap with offline coordinate fallback.</li>
-              <li><strong>Smart Checkout Drawer:</strong> 1-hop failover, <code>price_delta</code> consent &amp; Terms modal.</li>
+              <li><strong>1,651 Hotels (1★–5★):</strong> 70 synthetic seeded + <strong>1,581 curated Kaggle</strong> properties across India states/mandals &amp; global hubs.</li>
+              <li><strong>Dual-Month Calendar &amp; Occupancy:</strong> Unified <code>1–30A, 0–15C, 1–10R</code> selector + minor-unit child-age &amp; meal pricing.</li>
+              <li><strong>16 &rarr; 5 Routing &amp; Corridor Search:</strong> Live supplier trace + OSRM/Leaflet highway stopovers + optional Travel Assistant.</li>
+              <li><strong>Smart Checkout:</strong> 1-hop failover, <code>price_delta</code> consent &amp; Notification Centre.</li>
             </ul>
           </div>
           <div class="card card-top-amber">
-            <h3>2. Admin / Ops Console (<span class="mono">admin</span>)</h3>
+            <h3>2. Hotel Owner Portal (14 Modules)</h3>
             <ul class="clean">
-              <li><strong>16-Supplier Health &amp; RPM Matrix:</strong> Live quota, p50/p95, circuit state, contract floors, masked Primary/Secondary API key health.</li>
-              <li><strong>Engine Decision Inspectors:</strong> Routing reason codes, 14-field dedup checks, conditional EV breakdown.</li>
-              <li><strong>Controlled Fault Simulator</strong> + live <strong>Active Demo Telemetry</strong> &amp; <code>correlation_id</code> timeline.</li>
-              <li><strong>Live Config Editor:</strong> Strict Pydantic HTTP <code>422</code> validation.</li>
+              <li><strong>Strict Property Isolation:</strong> Scoped to approved <code>hotel_owners</code> assignments (HTTP 403 cross-owner block).</li>
+              <li><strong>Transactional Allocation:</strong> <code>BEGIN IMMEDIATE</code> overlap checks on <code>[check_in, check_out)</code> &amp; maintenance blocks.</li>
+              <li><strong>Operations Sync:</strong> Check-In &rarr; Check-Out auto-creates housekeeping tasks restoring <code>clean_ready</code>.</li>
+              <li><strong>Dining &amp; Occupancy Rules:</strong> RO/BB/HB/FB/AI tariffs, Veg/Non-Veg/Vegan/Jain options &amp; child-age pricing bands.</li>
             </ul>
           </div>
           <div class="card card-top-crimson">
-            <h3>3. Executive Hub (<span class="mono">executive</span>)</h3>
+            <h3>3. Admin &amp; Executive Hubs</h3>
             <ul class="clean">
-              <li><strong>Single Source of Truth:</strong> Powered strictly by <code>GET /api/metrics</code> (<code>metrics.json</code>, zero hardcoded KPIs).</li>
-              <li><strong>4-Pillar Telemetry:</strong> Performance, AI/ML, Engineering &amp; Business with 95% Student-t CIs.</li>
-              <li><strong>Interactive Charts:</strong> 5-strategy comparison, 4 ablations &amp; 16-supplier heatmap.</li>
-              <li><strong>OTA Gap Matrix &amp; 4-Phase Roadmap:</strong> Sanitized CSV/JSON export.</li>
+              <li><strong>Admin Governance:</strong> 16-supplier RPM/circuit/key-health matrix, fault simulator, <code>correlation_id</code> timeline, user/property approvals &amp; HTTP 422 config editor.</li>
+              <li><strong>Executive Hub:</strong> Powered live by <code>GET /api/metrics</code> (<code>data/outputs/metrics.json</code>, zero hardcoded KPIs).</li>
+              <li><strong>4-Pillar Analytics:</strong> 7-strategy comparison, 4 ablations, 16-supplier heatmap &amp; OTA Gap Matrix.</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Obsidian &amp; Crimson Enterprise Web Platform</span>
+        <span><strong>TBO RouteIQ</strong> &middot; Argon2id + HttpOnly Sessions + CSRF + WebAuthn Passkeys + 5-Role RBAC</span>
         <span>03 / 10</span>
       </div>
     </section>
@@ -497,13 +563,13 @@
     <!-- ==================== SLIDE 4: SYSTEM ARCHITECTURE ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">04 · System Architecture</span>
-        <span class="bench-pill">Modular Python 3.11+ · FastAPI · LightGBM · SQLite</span>
+        <span class="kicker">04 &middot; System Architecture</span>
+        <span class="bench-pill">FastAPI &middot; LightGBM &middot; 28 SQLite Tables &middot; 77 OpenAPI Paths</span>
       </div>
       <div class="body-area">
         <h2>End-to-End Request Pipeline &amp; Guardrail Architecture</h2>
-        <div class="card" style="padding:14px 16px;">
-          <svg viewBox="0 0 1120 250" width="100%" height="232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TBO RouteIQ System Architecture Pipeline Diagram">
+        <div class="card" style="padding:12px 14px;">
+          <svg viewBox="0 0 1120 245" width="100%" height="224" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TBO RouteIQ System Architecture Pipeline Diagram">
             <defs>
               <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8"/>
@@ -513,67 +579,67 @@
               </marker>
             </defs>
             <!-- Row 1: Main Request Pipeline -->
-            <rect x="8" y="24" width="142" height="84" rx="10" fill="#192131" stroke="#38BDF8" stroke-width="1.6"/>
-            <text x="79" y="50" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">3-ROLE WEB UI</text>
-            <text x="79" y="70" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Agent · Admin · Exec</text>
-            <text x="79" y="88" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">ES Modules · OSM · Chart.js</text>
+            <rect x="8" y="22" width="144" height="84" rx="10" fill="#192131" stroke="#38BDF8" stroke-width="1.6"/>
+            <text x="80" y="48" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">5-ROLE WEB UI</text>
+            <text x="80" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="10.5">Guest · Agent · Owner</text>
+            <text x="80" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Admin · Exec · OSM/Chart</text>
 
-            <line x1="150" y1="66" x2="176" y2="66" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="152" y1="64" x2="176" y2="64" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
 
-            <rect x="180" y="24" width="144" height="84" rx="10" fill="#192131" stroke="#E11D48" stroke-width="1.6"/>
-            <text x="252" y="50" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">FASTAPI GATEWAY</text>
-            <text x="252" y="70" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Scoped Role + HTTP 422</text>
-            <text x="252" y="88" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">70-Hotel India SQLite DB</text>
+            <rect x="180" y="22" width="146" height="84" rx="10" fill="#192131" stroke="#E11D48" stroke-width="1.6"/>
+            <text x="253" y="48" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">FASTAPI (77 APIs)</text>
+            <text x="253" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="10.5">Argon2 · CSRF · RBAC</text>
+            <text x="253" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">28 Tables · 1,651 Hotels</text>
 
-            <line x1="324" y1="66" x2="350" y2="66" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="326" y1="64" x2="350" y2="64" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
 
-            <rect x="354" y="24" width="166" height="84" rx="10" fill="#192131" stroke="#22C55E" stroke-width="1.6"/>
-            <text x="437" y="50" text-anchor="middle" fill="#22C55E" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">LGBM + ε-GREEDY</text>
-            <text x="437" y="70" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Top 4–5 of 16 Suppliers</text>
-            <text x="437" y="88" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Decaying ε · Warm-up Priors</text>
+            <rect x="354" y="22" width="166" height="84" rx="10" fill="#192131" stroke="#22C55E" stroke-width="1.6"/>
+            <text x="437" y="48" text-anchor="middle" fill="#22C55E" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">LGBM + ε-GREEDY</text>
+            <text x="437" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Top 4–5 of 16 Suppliers</text>
+            <text x="437" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Decaying ε · Warm-up Priors</text>
 
-            <line x1="520" y1="66" x2="546" y2="66" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="520" y1="64" x2="546" y2="64" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
 
-            <rect x="550" y="24" width="174" height="84" rx="10" fill="#192131" stroke="#F59E0B" stroke-width="1.6"/>
-            <text x="637" y="48" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">HARD SAFETY DEDUP</text>
-            <text x="637" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">14 Fields + payment_terms</text>
-            <text x="637" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Negation · View · Unknown Guard</text>
+            <rect x="550" y="22" width="174" height="84" rx="10" fill="#192131" stroke="#F59E0B" stroke-width="1.6"/>
+            <text x="637" y="46" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">HARD SAFETY DEDUP</text>
+            <text x="637" y="66" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">15 Commercial Fields</text>
+            <text x="637" y="84" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Negation · View · Unknown Guard</text>
 
-            <line x1="724" y1="66" x2="750" y2="66" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="724" y1="64" x2="750" y2="64" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
 
-            <rect x="754" y="24" width="164" height="84" rx="10" fill="#192131" stroke="#E11D48" stroke-width="1.6"/>
-            <text x="836" y="48" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">CONDITIONAL EV</text>
-            <text x="836" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Margin &amp; Price Guardrails</text>
-            <text x="836" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Penalty in rank_score only</text>
+            <rect x="754" y="22" width="164" height="84" rx="10" fill="#192131" stroke="#E11D48" stroke-width="1.6"/>
+            <text x="836" y="46" text-anchor="middle" fill="#FB7185" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">EV + PRICING</text>
+            <text x="836" y="66" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">Conditional EV &amp; Minor Units</text>
+            <text x="836" y="84" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">Margin &amp; Price-Cap Guardrails</text>
 
-            <line x1="918" y1="66" x2="944" y2="66" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="918" y1="64" x2="944" y2="64" stroke="#94A3B8" stroke-width="1.8" marker-end="url(#arr)"/>
 
-            <rect x="948" y="24" width="164" height="84" rx="10" fill="#192131" stroke="#22C55E" stroke-width="1.6"/>
-            <text x="1030" y="48" text-anchor="middle" fill="#22C55E" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">1-HOP FAILOVER</text>
-            <text x="1030" y="68" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">TTL Reval + price_delta</text>
-            <text x="1030" y="86" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">idempotency · AMBIGUOUS</text>
+            <rect x="948" y="22" width="164" height="84" rx="10" fill="#192131" stroke="#22C55E" stroke-width="1.6"/>
+            <text x="1030" y="46" text-anchor="middle" fill="#22C55E" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">1-HOP FAILOVER</text>
+            <text x="1030" y="66" text-anchor="middle" fill="#F8FAFC" font-family="Inter,sans-serif" font-size="11">TTL Reval + price_delta</text>
+            <text x="1030" y="84" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="9.5">idempotency · AMBIGUOUS</text>
 
             <!-- Row 2: Control Plane & Telemetry -->
-            <line x1="437" y1="108" x2="437" y2="146" stroke="#F59E0B" stroke-width="1.6" marker-end="url(#arrAmb)"/>
-            <rect x="260" y="150" width="354" height="72" rx="10" fill="#121824" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="5 3"/>
-            <text x="437" y="176" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">RESILIENCE &amp; QUOTA CONTROL PLANE</text>
-            <text x="437" y="198" text-anchor="middle" fill="#CBD5E1" font-family="Inter,sans-serif" font-size="11">Per-Supplier RPM Token Buckets · Circuit Breakers · Contract Floors · 401/429 Key Failover</text>
+            <line x1="437" y1="106" x2="437" y2="144" stroke="#F59E0B" stroke-width="1.6" marker-end="url(#arrAmb)"/>
+            <rect x="240" y="148" width="394" height="72" rx="10" fill="#121824" stroke="#F59E0B" stroke-width="1.3" stroke-dasharray="5 3"/>
+            <text x="437" y="174" text-anchor="middle" fill="#F59E0B" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">RESILIENCE &amp; QUOTA CONTROL PLANE</text>
+            <text x="437" y="196" text-anchor="middle" fill="#CBD5E1" font-family="Inter,sans-serif" font-size="11">Per-Supplier RPM Token Buckets · Circuit Breakers · Contract Floors · 401/429 Key Failover</text>
 
-            <line x1="1030" y1="108" x2="1030" y2="146" stroke="#38BDF8" stroke-width="1.6" marker-end="url(#arr)"/>
-            <rect x="676" y="150" width="436" height="72" rx="10" fill="#121824" stroke="#38BDF8" stroke-width="1.3" stroke-dasharray="5 3"/>
-            <text x="894" y="176" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">OBSERVABILITY &amp; SINGLE-SOURCE TELEMETRY</text>
-            <text x="894" y="198" text-anchor="middle" fill="#CBD5E1" font-family="Inter,sans-serif" font-size="11">Correlation-ID Event Log (Admin) · 30-Seed × 200 4-Pillar metrics.json &amp; summary.csv (Exec)</text>
+            <line x1="1030" y1="106" x2="1030" y2="144" stroke="#38BDF8" stroke-width="1.6" marker-end="url(#arr)"/>
+            <rect x="668" y="148" width="444" height="72" rx="10" fill="#121824" stroke="#38BDF8" stroke-width="1.3" stroke-dasharray="5 3"/>
+            <text x="890" y="174" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">OBSERVABILITY, PMS &amp; SINGLE-SOURCE TELEMETRY</text>
+            <text x="890" y="196" text-anchor="middle" fill="#CBD5E1" font-family="Inter,sans-serif" font-size="11">Correlation-ID Audit Log · BEGIN IMMEDIATE PMS · 30-Seed metrics.json &amp; 12 Animated Diagrams</text>
           </svg>
         </div>
         <div class="grid-4">
-          <div class="card" style="padding:12px 14px;"><strong>Zero Secrets in UI</strong><p class="kpi-lbl">Scoped headers only; masked key slots</p></div>
-          <div class="card" style="padding:12px 14px;"><strong>401/429 Key Failover</strong><p class="kpi-lbl">Auto Primary &rarr; Secondary supplier key</p></div>
-          <div class="card" style="padding:12px 14px;"><strong>Correlation-ID Tracing</strong><p class="kpi-lbl">Every checkout event traced in Ops</p></div>
-          <div class="card" style="padding:12px 14px;"><strong>Single-Source Metrics</strong><p class="kpi-lbl">30-seed JSON/CSV consumed by UI</p></div>
+          <div class="card" style="padding:11px 13px;"><strong>Zero Secrets in UI</strong><p class="kpi-lbl">HttpOnly sessions, CSRF &amp; masked keys</p></div>
+          <div class="card" style="padding:11px 13px;"><strong>401/429 Key Failover</strong><p class="kpi-lbl">Auto Primary &rarr; Secondary supplier key</p></div>
+          <div class="card" style="padding:11px 13px;"><strong>Correlation-ID Tracing</strong><p class="kpi-lbl">Every checkout event traced in Admin</p></div>
+          <div class="card" style="padding:11px 13px;"><strong>12 Animated Diagrams</strong><p class="kpi-lbl">Offline viewer at <code>docs/architecture/</code></p></div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Production-Ready Modular Architecture</span>
+        <span><strong>TBO RouteIQ</strong> &middot; Modular FastAPI + SQLite Architecture</span>
         <span>04 / 10</span>
       </div>
     </section>
@@ -581,17 +647,17 @@
     <!-- ==================== SLIDE 5: ROUTING & DEDUPLICATION ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">05 · Intelligent Routing &amp; Commercially Safe Deduplication</span>
-        <span class="bench-pill">Synthetic Prototype Benchmark (30 seeds, 95% Student-t CIs)</span>
+        <span class="kicker">05 &middot; Intelligent Routing &amp; Commercially Safe Deduplication</span>
+        <span class="bench-pill">SYNTHETIC PROTOTYPE BENCHMARK (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
       </div>
       <div class="body-area">
-        <h2>Ask 4–5 of 16 Suppliers · Never Merge Incompatible Rooms</h2>
+        <h2>Ask 4–5 of 16 Suppliers &middot; Never Merge Incompatible Rooms</h2>
         <div class="grid-2">
           <div class="card card-top-emerald">
             <h3>Set-Aware Routing (16 &rarr; Top 4–5)</h3>
             <ul class="clean">
-              <li><strong>LightGBM + Bounded ε-Greedy:</strong> Ranks eligible suppliers on reliability, profit, and tail latency; bounded <code>ε ∈ [0, 0.35]</code>.</li>
-              <li><strong>Operational Constraints First:</strong> Excludes RPM-exhausted (Amber) and circuit-open (Red) suppliers while honoring contractual floors.</li>
+              <li><strong>LightGBM + Decaying ε-Greedy:</strong> Ranks eligible suppliers on reliability, profit, and tail latency; decaying <code>ε: 0.20 &rarr; 0.03</code> cuts exploration waste.</li>
+              <li><strong>Operational Constraints First:</strong> Excludes RPM-exhausted (Amber) and circuit-open (Red) suppliers while honoring contractual floors (<code>SUP_06 &ge; 12%</code>, <code>SUP_11 &ge; 8%</code>).</li>
             </ul>
             <div class="node-strip" aria-label="16 Supplier Trace Illustration">
               <div class="node sel">SUP_01</div><div class="node cb">SUP_02</div><div class="node sel">SUP_03</div><div class="node sel">SUP_04</div>
@@ -614,7 +680,7 @@
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Verified in <code>tests/test_phase1_engine.py</code></span>
+        <span><strong>TBO RouteIQ</strong> &middot; Verified in <code>tests/test_compatibility.py</code> &amp; <code>tests/test_phase1_engine.py</code></span>
         <span>05 / 10</span>
       </div>
     </section>
@@ -622,7 +688,7 @@
     <!-- ==================== SLIDE 6: EV RANKING & 1-HOP FAILOVER ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">06 · Conditional EV Ranking &amp; 1-Hop Failover Reliability</span>
+        <span class="kicker">06 &middot; Conditional EV Ranking, Minor-Unit Pricing &amp; 1-Hop Failover</span>
         <span class="bench-pill">Zero Negative Penalty for Unbooked Searches</span>
       </div>
       <div class="body-area">
@@ -632,54 +698,82 @@
         </div>
         <div class="grid-2">
           <div class="card card-top-amber">
-            <h3>Conditional EV &amp; Commercial Guardrails</h3>
+            <h3>Conditional EV &amp; Dynamic Occupancy Pricing</h3>
             <ul class="clean">
-              <li><strong>Conditional Failure Cost:</strong> Multiplied by <code>P_book</code> so unbooked offers (<code>P_book = 0</code>) yield exactly <code>0.0</code> (never negative).</li>
-              <li><strong>Hard Guardrails:</strong> Configurable <code>min_margin_pct</code>, <code>min_margin_amount</code>, and <code>customer_price_cap</code> rank compliant offers first.</li>
-              <li><strong>+34.2% EV vs. Price-Only:</strong> Prevents selecting fragile, low-margin teaser fares.</li>
+              <li><strong>Conditional Failure Cost:</strong> Multiplied by <code>P_book</code> so unbooked offers (<code>P_book = 0</code>) yield exactly <code>0.0</code>; soft premium penalty lives in <code>rank_score</code> only.</li>
+              <li><strong>+30.5% Realised Profit (+₹2,722.4/1k):</strong> <code>₹11,655.4</code> vs. <code>₹8,933.0</code> for price-only ranking (and <strong>+41.6%</strong> base EV).</li>
+              <li><strong>Authoritative Minor-Unit Pricing:</strong> Server-side extra-adult, child-age band, meal-plan &amp; tax breakdown with anti-double-charge guards.</li>
             </ul>
           </div>
           <div class="card card-top-info">
             <h3>Checkout Safeguards (<code>cache_failover.py</code>)</h3>
             <ul class="clean">
               <li><strong>Never Auto-Confirm from Cache:</strong> TTL backup holds offer fingerprints &amp; policy snapshots; live revalidation is mandatory.</li>
-              <li><strong>1-Hop Revalidated Failover:</strong> Strict 1-hop limit; if backup fails &rarr; safe <code>FAILED</code> stop; if backup reprices &rarr; explicit <code>price_delta</code> consent.</li>
-              <li><strong>Idempotency &amp; Timeout Safety:</strong> Strict <code>idempotency_key</code> (<code>DUPLICATE_REPLAY</code>) and <code>AMBIGUOUS_CHECK</code> on primary AND backup timeouts (no silent re-booking).</li>
+              <li><strong>97.74% 1-Hop Recovery:</strong> Strict 1-hop limit; backup failure &rarr; safe <code>FAILED</code> stop; backup reprice &rarr; explicit <code>price_delta</code> consent.</li>
+              <li><strong>Idempotency &amp; Timeout Safety:</strong> Strict <code>idempotency_key</code> (<code>DUPLICATE_REPLAY</code>) and <code>AMBIGUOUS_CHECK</code> on primary &amp; backup timeouts.</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Verified in <code>tests/test_formulas.py</code> &amp; <code>tests/test_failover_idempotency.py</code></span>
+        <span><strong>TBO RouteIQ</strong> &middot; Verified in <code>tests/test_formulas.py</code>, <code>test_failover_idempotency.py</code> &amp; <code>test_phase3_5_advanced_search.py</code></span>
         <span>06 / 10</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 7: LIVE 3-ROLE SHOWCASE ==================== -->
+    <!-- ==================== SLIDE 7: LIVE PLATFORM SHOWCASE ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">07 · Live Three-Role Platform Showcase</span>
-        <span class="bench-pill">Running Locally at http://127.0.0.1:8000/</span>
+        <span class="kicker">07 &middot; Live Platform Showcase (Verified Phase 4 Screenshots)</span>
+        <span class="bench-pill">19/19 Playwright E2E Passed &middot; 0 Console / API Errors</span>
       </div>
-      <div class="body-area">
-        <h2>Interactive End-to-End Demo Across Agent, Checkout &amp; Ops</h2>
-        <div class="grid-3">
-          <div class="placeholder-slot" style="min-height:290px;">
-            <strong>[ Screenshot 1: Hotel Portal &amp; Transit Corridor ]</strong>
-            <span><strong>1,651-Hotel Catalog</strong> (70 seeded + <strong>1,581 curated real-world Kaggle hotels</strong> across 49 cities) + <strong>Transit Corridor Stopover Search</strong> (<code>POST /api/corridor-search</code>, OSRM highway + Leaflet OSM map) + 16&rarr;5 Trace</span>
+      <div class="body-area" style="gap:10px;justify-content:flex-start;">
+        <h2 style="margin-bottom:4px;">End-to-End Demo: Routing Trace, Failover, Corridor Map &amp; Admin Ops</h2>
+        <div class="shot-grid-4">
+          <div class="shot-card">
+            <div class="shot-card-head">
+              <span>1. Travel Agent Portal &amp; 16 &rarr; 5 Trace</span>
+              <span class="tag">07_supplier_routing.png</span>
+            </div>
+            <div class="shot-frame">
+              <img src="screenshots/07_supplier_routing.png" alt="Travel Agent Portal with 16 to 5 Supplier Routing Trace" />
+            </div>
+            <div class="shot-caption">Live 16&rarr;5 supplier selection, 0 incompatible merges &amp; tax-inclusive hotel cards</div>
           </div>
-          <div class="placeholder-slot" style="min-height:290px;">
-            <strong>[ Screenshot 2: Checkout &amp; Failover Drawer ]</strong>
-            <span>Live State Stepper &rarr; Primary Failure &rarr; 1-Hop Backup Revalidation &rarr; Explicit <code>price_delta</code> Consent + <code>idempotency_key</code> &amp; Printable Receipt</span>
+          <div class="shot-card">
+            <div class="shot-card-head">
+              <span>2. Smart Checkout &amp; 1-Hop Failover</span>
+              <span class="tag">10_failover_recovery.png</span>
+            </div>
+            <div class="shot-frame">
+              <img src="screenshots/10_failover_recovery.png" alt="Smart Checkout and 1-Hop Backup Failover Drawer" />
+            </div>
+            <div class="shot-caption">Primary fault &rarr; 1-hop backup revalidation &rarr; price_delta consent &amp; correlation_id</div>
           </div>
-          <div class="placeholder-slot" style="min-height:290px;">
-            <strong>[ Screenshot 3: Admin / Ops Console ]</strong>
-            <span>16-Supplier Health &amp; RPM Matrix + Active Demo Telemetry + Matching <code>correlation_id</code> Event Timeline + HTTP 422 Config Guardrails</span>
+          <div class="shot-card">
+            <div class="shot-card-head">
+              <span>3. Transit Corridor Route Planner (1,651 Hotels)</span>
+              <span class="tag">11_route_planner.png</span>
+            </div>
+            <div class="shot-frame">
+              <img src="screenshots/11_route_planner.png" alt="Transit Corridor Route Planner with Leaflet Dark Map" />
+            </div>
+            <div class="shot-caption">OSRM highway routing + Leaflet dark map + junction stopovers across 1,651 hotels</div>
+          </div>
+          <div class="shot-card">
+            <div class="shot-card-head">
+              <span>4. Admin / Operations Console</span>
+              <span class="tag">21_admin_console.png</span>
+            </div>
+            <div class="shot-frame">
+              <img src="screenshots/21_admin_console.png" alt="Admin Operations Console with Guardrails and Fault Simulator" />
+            </div>
+            <div class="shot-caption">16-supplier RPM/circuit/key-health matrix, fault simulator &amp; HTTP 422 routing settings</div>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Obsidian &amp; Crimson Responsive UI (1920&times;1080, 1366&times;768, Mobile)</span>
+        <span><strong>TBO RouteIQ</strong> &middot; Genuine Playwright Chromium Captures (Synthetic Data Only, Zero Raw Secrets)</span>
         <span>07 / 10</span>
       </div>
     </section>
@@ -687,38 +781,45 @@
     <!-- ==================== SLIDE 8: VERIFIED SYNTHETIC BENCHMARKS ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">08 · Verified Synthetic Benchmarks</span>
-        <span class="bench-pill">Synthetic Prototype Benchmark (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
+        <span class="kicker">08 &middot; Verified Synthetic Benchmarks</span>
+        <span class="bench-pill">SYNTHETIC PROTOTYPE BENCHMARK (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
       </div>
-      <div class="body-area">
-        <h2>7-Strategy Comparison &amp; 4-Component Ablation Study (Realised Profit)</h2>
-        <div class="grid-asymm">
-          <div class="card" style="padding:12px;">
-            <table class="deck-table" style="font-size:11.5px;">
+      <div class="body-area" style="gap:10px;">
+        <h2 style="margin-bottom:2px;">7-Strategy Comparison &amp; 4-Component Ablation Study (Realised Profit)</h2>
+        <div class="grid-asymm" style="flex:1;">
+          <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;justify-content:center;">
+            <table class="deck-table" style="font-size:11px;">
               <thead>
-                <tr><th>Strategy / Ablation</th><th>Saved</th><th>Thr</th><th>p95 ms</th><th>Realised/1k</th><th>Real Mgn</th><th>Note</th></tr>
+                <tr><th>Strategy / Ablation</th><th>Saved</th><th>Thr</th><th>p95 ms</th><th>Realised/1k</th><th>Mgn</th><th>L2B / FO / Note</th></tr>
               </thead>
               <tbody>
-                <tr><td><code>oracle_unthrottled_16</code></td><td>0.0%</td><td>0.0</td><td>1,539</td><td>₹12,288</td><td>28.5%</td><td>100% exact · 53.7:1</td></tr>
-                <tr><td><code>all_suppliers</code> (16)</td><td>0.0%</td><td>23.5</td><td>1,524</td><td>₹12,285</td><td>28.5%</td><td>53.4:1 L2B · thr</td></tr>
-                <tr><td><code>static_top_k</code> (warm-up)</td><td>68.8%</td><td>0.0</td><td>779</td><td>₹12,138</td><td>28.7%</td><td>85.2% exact</td></tr>
-                <tr><td><code>price_only_ranker</code></td><td>68.8%</td><td>0.0</td><td>779</td><td>₹8,933</td><td>25.6%</td><td>11.3% exact</td></tr>
-                <tr class="highlight"><td><code>routeiq_full</code> (ε=0.12)</td><td>68.8%</td><td>0.0</td><td>752</td><td>₹11,547</td><td>27.9%</td><td>17.5:1 · 93% FO</td></tr>
-                <tr class="highlight"><td><code>routeiq_decaying_eps</code></td><td>68.8%</td><td>0.0</td><td>748</td><td>₹11,655</td><td>28.0%</td><td>17.4:1 · 97.7% FO</td></tr>
-                <tr><td>Abl: <code>no_failover</code></td><td>68.8%</td><td>0.0</td><td>752</td><td>₹10,073</td><td>26.5%</td><td>-₹1,474/1k · 0% FO</td></tr>
-                <tr><td>Abl: <code>no_ev_ranker</code></td><td>68.8%</td><td>0.0</td><td>752</td><td>₹8,159</td><td>23.6%</td><td>-₹3,388/1k · 8.8%</td></tr>
-                <tr><td>Abl: <code>no_embeddings</code></td><td>68.8%</td><td>0.0</td><td>742</td><td>₹11,547</td><td>27.9%</td><td>51.9% dup recall</td></tr>
+                <tr><td><code>oracle_unthrottled_16</code></td><td>0.00%</td><td>0.0</td><td>1,538.9</td><td>₹12,288.0</td><td>28.53%</td><td>53.73:1 &middot; 100% exact</td></tr>
+                <tr><td><code>all_suppliers</code> (16)</td><td>0.00%</td><td>23.5</td><td>1,523.5</td><td>₹12,285.2</td><td>28.54%</td><td>53.35:1 &middot; throttled</td></tr>
+                <tr><td><code>static_top_k</code> (warm-up)</td><td>68.75%</td><td>0.0</td><td>778.9</td><td>₹12,137.7</td><td>28.66%</td><td>17.04:1 &middot; 85.2% exact</td></tr>
+                <tr><td><code>random_k</code> (5)</td><td>68.75%</td><td>0.0</td><td>1,027.3</td><td>₹10,472.6</td><td>25.96%</td><td>17.86:1 &middot; 31.9% exact</td></tr>
+                <tr><td><code>price_only_ranker</code></td><td>68.75%</td><td>0.0</td><td>778.9</td><td>₹8,933.0</td><td>25.58%</td><td>19.36:1 &middot; 11.3% exact</td></tr>
+                <tr class="highlight"><td><code>routeiq_full</code> (ε=0.12)</td><td>68.75%</td><td>0.0</td><td>751.7</td><td>₹11,546.5</td><td>27.89%</td><td>17.48:1 &middot; 93.05% FO</td></tr>
+                <tr class="highlight"><td><code>routeiq_decaying_eps</code></td><td>68.75%</td><td>0.0</td><td>748.1</td><td>₹11,655.4</td><td>28.00%</td><td>17.41:1 &middot; 97.74% FO</td></tr>
+                <tr><td>Abl: <code>no_failover</code></td><td>68.75%</td><td>0.0</td><td>751.7</td><td>₹10,073.0</td><td>26.45%</td><td>-₹1,582/1k &middot; 0.00% FO</td></tr>
+                <tr><td>Abl: <code>no_ev_ranker</code></td><td>68.75%</td><td>0.0</td><td>751.7</td><td>₹8,158.7</td><td>23.60%</td><td>-₹3,497/1k &middot; 8.82% ex</td></tr>
+                <tr><td>Abl: <code>no_embeddings</code></td><td>68.75%</td><td>0.0</td><td>741.7</td><td>₹11,546.5</td><td>27.89%</td><td>51.9% dup recall</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="placeholder-slot" style="min-height:270px;">
-            <strong>[ Screenshot: Executive Hub &amp; Corridor Evaluation ]</strong>
-            <span>7-Strategy Comparison &amp; 4-Component Ablation Chart from <code>GET /api/metrics</code> (<strong>100% from our 30&times;200 synthetic benchmark</strong>) + Live 16&rarr;5 routing across <strong>1,651 hotels</strong> (1,581 curated Kaggle + 70 seeded) &amp; <code>POST /api/corridor-search</code></span>
+          <div class="shot-card">
+            <div class="shot-card-head">
+              <span>Executive Business Analytics Hub</span>
+              <span class="tag">24_executive_dashboard.png</span>
+            </div>
+            <div class="shot-frame contain">
+              <img src="screenshots/24_executive_dashboard.png" alt="Executive Business Analytics Hub Chart.js and 16-Supplier Heatmap" />
+            </div>
+            <div class="shot-caption">Live GET /api/metrics: p95 748.1 ms [710.0, 786.3] &middot; Profit ₹11,655.4 [11,073.6, 12,237.2]</div>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Source: <code>data/outputs/metrics.json</code> (30 seeds, 95% Student-t CIs)</span>
+        <span><strong>TBO RouteIQ</strong> &middot; Source: <code>data/outputs/metrics.json</code> (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
         <span>08 / 10</span>
       </div>
     </section>
@@ -726,7 +827,7 @@
     <!-- ==================== SLIDE 9: TRANSPARENT TRADE-OFFS & BUSINESS IMPACT ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">09 · Transparent Trade-Offs &amp; Business Impact</span>
+        <span class="kicker">09 &middot; Transparent Trade-Offs &amp; Business Impact</span>
         <span class="bench-pill">Audited in docs/BENCHMARK_AUDIT.md</span>
       </div>
       <div class="body-area">
@@ -735,9 +836,9 @@
           <div class="card card-top-amber">
             <h3>Transparent Benchmark Audit (Zero Hidden Numbers)</h3>
             <ul class="clean">
-              <li><strong>Call Savings vs. Coverage:</strong> <strong>68.8%</strong> call reduction yields <strong>66.4%</strong> exact-oracle match &amp; <strong>33.3%</strong> cheapest-offer recall (motivating Phase 2 Adaptive Top-K).</li>
-              <li><strong>Supplier L2B vs. Customer L2B:</strong> Reported <strong>17.4 : 1</strong> is <em>outbound supplier calls per confirmed booking</em> (down 67% vs. 53.4:1); customer searches per booking is <strong>~3.4 : 1</strong> (~29.3% conversion).</li>
-              <li><strong>Decaying ε &amp; Drift:</strong> <code>routeiq_decaying_eps</code> adapts <strong>+2.94 pp</strong> better than <code>no_bandit</code> under drift (-19.0% vs -22.0%); warm-up <code>static_top_k</code> leads steady-state profit because RouteIQ honors contract floors.</li>
+              <li><strong>Call Savings vs. Coverage:</strong> <strong>68.75%</strong> call reduction yields <strong>66.42%</strong> exact-oracle match &amp; <strong>33.28%</strong> cheapest-offer recall (motivating Phase 2 Adaptive Top-K).</li>
+              <li><strong>Supplier L2B vs. Customer L2B:</strong> Reported <strong>17.41 : 1</strong> is <em>outbound supplier calls per confirmed booking</em> (down 67.4% vs. 53.35:1); customer searches per booking is <strong>~3.41 : 1</strong> (29.32% conversion).</li>
+              <li><strong>Decaying ε &amp; Drift:</strong> <code>routeiq_decaying_eps</code> adapts <strong>+2.94 pp</strong> better than <code>no_bandit</code> under drift (-19.02% vs. -21.96%); warm-up <code>static_top_k</code> leads steady-state profit because RouteIQ honors contractual exposure floors.</li>
             </ul>
           </div>
           <div class="card card-top-emerald">
@@ -748,14 +849,14 @@
               &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&minus; (Routing &amp; Inference Infra Cost)
             </div>
             <ul class="clean">
-              <li><strong>Direct Revenue Protection:</strong> 1-hop revalidated failover + EV ranking (+₹2,603 EV/1k searches vs. price-only in synthetic benchmark).</li>
-              <li><strong>API &amp; SLA Headroom:</strong> 68.8% fewer supplier calls cut 429 throttling and partner L2B penalties.</li>
+              <li><strong>Direct Revenue Protection:</strong> 97.74% 1-hop failover recovery + EV ranking (<strong>+₹2,722.4/1k</strong> realised profit &amp; <strong>+₹3,127.8/1k</strong> base EV vs. price-only in synthetic benchmark).</li>
+              <li><strong>API &amp; SLA Headroom:</strong> 68.75% fewer supplier calls eliminate 429 throttling (23.5 &rarr; 0.0) and cut partner L2B pressure.</li>
             </ul>
           </div>
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Synthetic Prototype Benchmark (30 seeds, 95% Student-t CIs)</span>
+        <span><strong>TBO RouteIQ</strong> &middot; SYNTHETIC PROTOTYPE BENCHMARK (30 seeds &times; 200 searches, 95% Student-t CIs)</span>
         <span>09 / 10</span>
       </div>
     </section>
@@ -763,26 +864,26 @@
     <!-- ==================== SLIDE 10: 4-PHASE ROLLOUT & SIGHTSEEING EXTENSION ==================== -->
     <section class="slide">
       <div class="slide-top">
-        <span class="kicker">10 · 4-Phase Enterprise Rollout &amp; Sightseeing Extension</span>
+        <span class="kicker">10 &middot; 4-Phase Enterprise Rollout &amp; Sightseeing Extension</span>
         <span class="bench-pill">Reversible, Gated Production Path</span>
       </div>
       <div class="body-area">
         <h2>From Verified Prototype to Global Multi-Product Orchestration</h2>
         <div class="grid-4">
           <div class="card card-top-emerald">
-            <span class="kicker" style="color:var(--emerald);">PHASE 1 · DONE</span>
-            <h3 style="margin-top:6px;">Synthetic Prototype</h3>
+            <span class="kicker" style="color:var(--emerald);">PHASE 1 &middot; DONE</span>
+            <h3 style="margin-top:6px;">Verified Prototype</h3>
             <ul class="clean">
-              <li><strong>30/30 pytest tests</strong> passing across Phases 0–3.2 &amp; Step 2 Safety.</li>
-              <li>0/580 + 0/58 holdout false merges, 30&times;200 benchmark &amp; 3-role web app.</li>
+              <li><strong>40/40 pytest</strong> + <strong>19/19 Playwright E2E</strong> passing (0 console/API errors).</li>
+              <li><strong>28 SQLite tables</strong>, <strong>77 OpenAPI APIs</strong>, <strong>1,651 hotels</strong>, 5 roles, 0/638 false merges, 12 GIFs &amp; 25 screenshots.</li>
             </ul>
           </div>
           <div class="card card-top-amber">
-            <span class="kicker" style="color:var(--amber);">PHASE 2 · NEXT</span>
+            <span class="kicker" style="color:var(--amber);">PHASE 2 &middot; NEXT</span>
             <h3 style="margin-top:6px;">Shadow Mode</h3>
             <ul class="clean">
-              <li>Live <strong>TBO / Hotelbeds</strong> connectors behind existing router/RPM/key interfaces.</li>
-              <li><strong>Sightseeing schema:</strong> attraction, time-slot, transfers + payment-term gate expansion.</li>
+              <li>Live <strong>TBO / Hotelbeds</strong> connectors + Doubly Robust OPE (Dud&iacute;k et al.) &amp; live Google OIDC / Twilio / SMTP.</li>
+              <li><strong>Sightseeing schema:</strong> attraction, time-slot, transfers + adaptive Top-K.</li>
             </ul>
           </div>
           <div class="card card-top-info">
@@ -807,7 +908,7 @@
             <strong>Repository &amp; Reproducible Demo:</strong>
             <a href="https://github.com/NANIPRABHAS1302/tbo-routeiq" target="_blank" rel="noopener" style="color:var(--info);font-family:var(--font-mono);margin-left:8px;">https://github.com/NANIPRABHAS1302/tbo-routeiq</a>
           </div>
-          <span class="mono" style="font-size:11.5px;color:var(--amber);">Team Catch Me If You Can · VoyageHack 4.0</span>
+          <span class="mono" style="font-size:11.5px;color:var(--amber);">Team Catch Me If You Can &middot; VoyageHack 4.0</span>
         </div>
         <div style="font-size:10.5px;line-height:1.4;color:var(--muted);padding:6px 10px;border-left:3px solid var(--border);background:rgba(18,24,36,0.7);border-radius:6px;">
           <strong style="color:var(--text);">Technical Grounding:</strong>
@@ -816,7 +917,7 @@
         </div>
       </div>
       <div class="slide-foot">
-        <span><strong>TBO RouteIQ</strong> · Thank You — Questions &amp; Live Demo</span>
+        <span><strong>TBO RouteIQ</strong> &middot; Thank You — Questions &amp; Live Demo</span>
         <span>10 / 10</span>
       </div>
     </section>
