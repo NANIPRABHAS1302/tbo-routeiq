@@ -35,7 +35,7 @@ flowchart LR
         EXC["Main / Executive Hub (executive)"]
     end
 
-    API["FastAPI Gateway (src/routeiq/api.py)\nScoped Role Checks · Pydantic HTTP 422 · 70-Hotel India SQLite Catalog (db.py)"]
+    API["FastAPI Gateway (src/routeiq/api.py)\nScoped Role Checks · Pydantic HTTP 422 · 1,651-Hotel SQLite Catalog (70 Seeded + 1,581 Curated Kaggle) · Corridor Search"]
 
     subgraph CORE["RouteIQ Optimization & Resilience Engine"]
         RTR["LightGBM + Bounded/Decaying ε-Greedy Router\n(router.py · Top 4–5 of 16 · Warm-up Learned Priors)"]
@@ -99,7 +99,7 @@ Where:
 
 Served directly from FastAPI at `http://127.0.0.1:8000/` (Obsidian & Crimson Enterprise Theme, ES modules under `static/`, zero raw secrets in frontend assets):
 
-1. **Travel Agent Portal (`b2c`):** 70 synthetic 1★–5★ hotels across India States & Mandals (Andhra Pradesh: Anantapur/Tirupati, Telangana: Hyderabad/Warangal, Karnataka: Bengaluru/Mysuru, Goa, Maharashtra + Dubai & Singapore), multi-facet filters, offline Representative Synthetic Imagery SVGs, Leaflet/OSM Map View (with offline coordinate fallback), live 16 → Top-K routing visualization, side-by-side comparison drawer, dynamic Terms modal, and Smart Checkout & 1-Hop Failover Drawer.
+1. **Travel Agent Portal (`b2c`) & Transit Corridor Stopover Search (`POST /api/corridor-search`):** **1,651-hotel** SQLite catalog combining **70 synthetic seeded 1★–5★ hotels** (with India States & Mandals) and **1,581 curated real-world Kaggle TBO hotels** across 49 major Indian metros, highway transit junctions, and global hubs (`data/kaggle_hotels_curated.json`, `0.94 MB`). Includes multi-facet filters, offline Representative Synthetic Imagery SVGs, Leaflet/OpenStreetMap **Route Planner** (`POST /api/corridor-search` with OSRM highway geometry, Haversine buffer `5–50 km`, ordered junction stops, and offline SVG fallback), live 16 → Top-K routing visualization, side-by-side comparison drawer, dynamic Terms modal, and Smart Checkout & 1-Hop Failover Drawer.
 2. **Admin / Operations Console (`admin`):** 16-supplier live RPM/circuit-breaker/key-health matrix (zero raw secrets), Routing/Dedup/EV Inspectors, Controlled Failure Simulator + live Active Demo Telemetry panel, `correlation_id` event timeline, and Pydantic HTTP `422` Guardrails Config Editor.
 3. **Main / Executive Hub (`executive`):** Powered strictly by `GET /api/metrics` (`data/outputs/metrics.json`), displaying Realised Profit/1k, Realised Kept Margin %, Exact-Oracle Match %, Cheapest-Offer Recall %, RPM Throttles (separate from calls saved), `routeiq_decaying_eps` vs. `routeiq_full`, 16-supplier heatmap, OTA Competitive Gap Analysis (MMT/Goibibo vs. RouteIQ), and 4-phase enterprise roadmap.
 
@@ -157,13 +157,26 @@ Served directly from FastAPI at `http://127.0.0.1:8000/` (Obsidian & Crimson Ent
 | Phase | Scope | Exit Gate |
 |---|---|---|
 | **Phase 1: Synthetic Prototype (Done)** | 30-seed × 200-search 4-pillar benchmark, hardened safety suite, Three-Role Web Platform | `30/30` tests pass · `0/580` + `0/58` holdout false merges |
-| **Phase 2: Shadow Mode** | Live TBO / Hotelbeds connectors, Sightseeing compatibility schema (attraction, time-slot, transfers), Adaptive Top-K | ≥95% best-offer recall vs. full fan-out · calibrated drift priors |
+| **Phase 2: Shadow Mode** | Live TBO / Hotelbeds connectors, Doubly Robust Off-Policy Evaluation (Dudík et al., ICML 2011), Sightseeing compatibility schema (attraction, time-slot, transfers), Adaptive Top-K | ≥95% best-offer recall vs. full fan-out · calibrated drift priors |
 | **Phase 3: Destination Canary** | Route 5–10% live traffic in Bengaluru, Goa, and Dubai with circuit fallback | ≥55% supplier call savings · verified L2B & margin stability |
 | **Phase 4: Global Ramp** | Adaptive LightGBM + decaying ε-greedy globally with contractual exposure floors | p95 < 900 ms SLA · zero double bookings |
 
 ---
 
-## 8. Quickstart & Reproducibility Commands (Windows PowerShell)
+## 8. Technical Grounding & References
+
+> **Attribution & Scope Note:** All reported call savings, p95 latency reductions, and realised profit numbers in this repository come **strictly from our own reproducible synthetic benchmark (`30 seeds × 200 searches`, `data/outputs/metrics.json`)**, not from the academic or industry publications below. These verified sources ground our architectural choices:
+
+- **Combinatorial & Contextual Subset Routing:** Chen, Wang, & Yuan (ICML 2013), *Combinatorial Multi-Armed Bandit: General Framework and Applications* (super-arm subset selection of top-$K$ suppliers); Li et al. (WWW 2010), *A Contextual-Bandit Approach to Personalized News Article Recommendation* (context-aware exploration/exploitation).
+- **Tail Latency & Fan-Out Amplification:** Dean & Barroso (CACM 2013), *The Tail at Scale* (justifies trimming unbounded 16-supplier fan-out to top 4–5 to cut p95/p99 latency).
+- **Gradient Boosting & Compact Embeddings:** Ke et al. (NeurIPS 2017), *LightGBM: A Highly Efficient Gradient Boosting Decision Tree*; Wang et al. (NeurIPS 2020), *MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers*.
+- **Entity Matching & Negation Guards:** Li et al. (PVLDB 2021), *Deep Entity Matching with Pre-Trained Language Models (Ditto)* & García-Ferrero et al. (EMNLP 2023) on negation limitations in pretrained LMs — directly justifying our mandatory 14-field + `payment_terms` hard gate, unknown-status rejection, and explicit negation/view-tier guards before similarity clustering.
+- **Phase 2 Off-Policy Evaluation Roadmap:** Dudík, Langford, & Li (ICML 2011), *Doubly Robust Policy Evaluation and Learning* (for unbiased Shadow Mode counterfactual evaluation).
+- **Industry Distributed-Systems Patterns:** Travelgate *Traffic Optimizer* (multi-supplier L2B/traffic shaping), AWS Builders' Library (*Timeouts, Retries, and Backoff with Jitter*), Microsoft Azure Architecture Center (*Circuit Breaker Pattern*), and Stripe Engineering (*Designing Robust and Predictable APIs with Idempotency*).
+
+---
+
+## 9. Quickstart & Reproducibility Commands (Windows PowerShell)
 
 Run from `C:\Projects\tbo-routeiq`:
 

@@ -665,8 +665,8 @@
         <h2>Interactive End-to-End Demo Across Agent, Checkout &amp; Ops</h2>
         <div class="grid-3">
           <div class="placeholder-slot" style="min-height:290px;">
-            <strong>[ Screenshot 1: Travel Agent Portal ]</strong>
-            <span>1★–5★ India Hotel Cards (Representative Synthetic Imagery) + 16&rarr;5 Supplier Routing Trace + State/Mandal Filters + Leaflet OSM Map View</span>
+            <strong>[ Screenshot 1: Hotel Portal &amp; Transit Corridor ]</strong>
+            <span><strong>1,651-Hotel Catalog</strong> (70 seeded + <strong>1,581 curated real-world Kaggle hotels</strong> across 49 cities) + <strong>Transit Corridor Stopover Search</strong> (<code>POST /api/corridor-search</code>, OSRM highway + Leaflet OSM map) + 16&rarr;5 Trace</span>
           </div>
           <div class="placeholder-slot" style="min-height:290px;">
             <strong>[ Screenshot 2: Checkout &amp; Failover Drawer ]</strong>
@@ -712,8 +712,8 @@
             </table>
           </div>
           <div class="placeholder-slot" style="min-height:270px;">
-            <strong>[ Screenshot: Executive Hub Charts ]</strong>
-            <span>7-Strategy Comparison (Calls Saved % vs. p95 Latency) &amp; 4-Component Ablation Chart (Realised Profit / 1k &amp; 95% CIs) from <code>GET /api/metrics</code></span>
+            <strong>[ Screenshot: Executive Hub &amp; Corridor Evaluation ]</strong>
+            <span>7-Strategy Comparison &amp; 4-Component Ablation Chart from <code>GET /api/metrics</code> (<strong>100% from our 30&times;200 synthetic benchmark</strong>) + Live 16&rarr;5 routing across <strong>1,651 hotels</strong> (1,581 curated Kaggle + 70 seeded) &amp; <code>POST /api/corridor-search</code></span>
           </div>
         </div>
       </div>
@@ -802,12 +802,17 @@
             </ul>
           </div>
         </div>
-        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 20px;">
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 16px;">
           <div>
             <strong>Repository &amp; Reproducible Demo:</strong>
             <a href="https://github.com/NANIPRABHAS1302/tbo-routeiq" target="_blank" rel="noopener" style="color:var(--info);font-family:var(--font-mono);margin-left:8px;">https://github.com/NANIPRABHAS1302/tbo-routeiq</a>
           </div>
-          <span class="mono" style="font-size:12px;color:var(--amber);">Team Catch Me If You Can · VoyageHack 4.0</span>
+          <span class="mono" style="font-size:11.5px;color:var(--amber);">Team Catch Me If You Can · VoyageHack 4.0</span>
+        </div>
+        <div style="font-size:10.5px;line-height:1.4;color:var(--muted);padding:6px 10px;border-left:3px solid var(--border);background:rgba(18,24,36,0.7);border-radius:6px;">
+          <strong style="color:var(--text);">Technical Grounding:</strong>
+          Chen, Wang &amp; Yuan (ICML 2013, CMAB); Li et al. (WWW 2010, Contextual Bandits); Dean &amp; Barroso (CACM 2013, Tail at Scale); Ke et al. (NeurIPS 2017, LightGBM); Wang et al. (NeurIPS 2020, MiniLM); Li et al. (PVLDB 2021, Ditto) &amp; Garc&iacute;a-Ferrero et al. (EMNLP 2023, negation limits); Dud&iacute;k, Langford &amp; Li (ICML 2011, Doubly Robust OPE, Phase 2); Travelgate Traffic Optimizer; AWS Builders' Library; Azure Circuit Breaker; Stripe Idempotency.
+          <em style="color:#FDE68A;">All reported savings, latency &amp; profit figures come strictly from our own 30&times;200 synthetic benchmark, not from these studies.</em>
         </div>
       </div>
       <div class="slide-foot">

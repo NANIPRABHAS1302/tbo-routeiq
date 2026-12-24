@@ -64,3 +64,16 @@ Independent **58-pair holdout** (separate from the original 580 pairs in `tests/
 - **10 unseen true duplicate paraphrases** → **10/10 merged (`TP = 10`, `FN = 0`)**.
 - **Result:** `Precision = 100.0%`, `Recall = 100.0%`, `False Merges = 0`.
 - **Backup Failover Hardening:** Verified strict 1-hop failure stop (`FAILED`, `failover_hops=1`, never silently tries backup #2), backup ambiguous timeout (`AMBIGUOUS_CHECK`, zero silent re-booking), and upward/downward backup reprice consent (`PRICE_CHANGED_CONFIRM_REQUIRED`).
+
+---
+
+## 5. Technical Grounding & References
+
+> **Strict Provenance Notice:** Every call-saving, p95 latency, coverage, and realised profit figure audited in this document is measured **exclusively from our own reproducible synthetic benchmark (`30 seeds × 200 searches`, `data/outputs/metrics.json`)** — never borrowed from external papers or vendor case studies.
+
+- **Subset Bandits & Contextual Routing:** Chen, Wang, & Yuan (ICML 2013) — Combinatorial Multi-Armed Bandits (super-arm subset selection); Li et al. (WWW 2010) — Contextual Bandits.
+- **Fan-Out Tail Latency:** Dean & Barroso (CACM 2013) — *The Tail at Scale*.
+- **Scoring & Embedding Models:** Ke et al. (NeurIPS 2017) — LightGBM; Wang et al. (NeurIPS 2020) — MiniLM.
+- **Entity Matching & Negation Limits:** Li et al. (PVLDB 2021, Ditto) & García-Ferrero et al. (EMNLP 2023) — grounding our hard 14-field + `payment_terms` + negation/unknown-status safety gate before semantic similarity.
+- **Shadow-Mode Off-Policy Evaluation (Phase 2):** Dudík, Langford, & Li (ICML 2011) — Doubly Robust Off-Policy Evaluation.
+- **Industry Reliability References:** Travelgate Traffic Optimizer, AWS Builders' Library (timeouts/retries), Azure Circuit Breaker pattern, and Stripe Idempotent Requests.
