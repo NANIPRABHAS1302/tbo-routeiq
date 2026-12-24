@@ -1,0 +1,313 @@
+{
+  "data_label": "SYNTHETIC_PHASE_3_6_EVALUATION",
+  "generated_at": "2026-12-24T11:02:06.984640+00:00",
+  "synthetic_disclaimer": "All Phase 3.6 evaluations use reproducible synthetic fixtures & independent relevance labels; not TBO production metrics.",
+  "property_matching": {
+    "sample_size": 13,
+    "tn": 5,
+    "review_cases_total": 2,
+    "review_cases_correctly_flagged": 1,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "overall_exact_accuracy": 0.9231,
+    "details": [
+      {
+        "pair": "B101 vs HB-8821",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 0.9814,
+        "distance_km": 0.04,
+        "correct": true,
+        "note": "Same property: Bangalore/Bengaluru + Rd/Road spelling + matching GIATA ID"
+      },
+      {
+        "pair": "HYD-55 vs TBO-H55",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 1.0,
+        "distance_km": 0.046,
+        "correct": true,
+        "note": "Same property: no external ID, corroborated by name + address + 45m proximity + postal"
+      },
+      {
+        "pair": "GOA-12 vs EX-G12",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 1.0,
+        "distance_km": 0.046,
+        "correct": true,
+        "note": "Same property: Resort/Resorts + Rd/Road + 46m proximity"
+      },
+      {
+        "pair": "DXB-401 vs AG-401",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 1.0,
+        "distance_km": 0.039,
+        "correct": true,
+        "note": "Same property: UAE/United Arab Emirates normalization + 39m proximity"
+      },
+      {
+        "pair": "SIN-09 vs BK-09",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 1.0,
+        "distance_km": 0.031,
+        "correct": true,
+        "note": "Same property: SG/Singapore + Hotel/Hotels + postal match"
+      },
+      {
+        "pair": "BLR-202 vs W-202",
+        "expected": "MATCHED",
+        "predicted": "MATCHED",
+        "confidence": 1.0,
+        "distance_km": 0.039,
+        "correct": true,
+        "note": "Same property: Whitefield branch preserved and corroborated"
+      },
+      {
+        "pair": "CH-01 vs CH-02",
+        "expected": "DISTINCT",
+        "predicted": "DISTINCT",
+        "confidence": 0.185,
+        "distance_km": 23.965,
+        "correct": true,
+        "note": "Same hotel chain, different branches (Airport vs Whitefield, 24 km apart)"
+      },
+      {
+        "pair": "CH-03 vs CH-04",
+        "expected": "DISTINCT",
+        "predicted": "DISTINCT",
+        "confidence": 0.1945,
+        "distance_km": 5.118,
+        "correct": true,
+        "note": "Same brand, distinct localities (Indiranagar vs Koramangala)"
+      },
+      {
+        "pair": "CC-01 vs CC-02",
+        "expected": "DISTINCT",
+        "predicted": "DISTINCT",
+        "confidence": 0.0,
+        "distance_km": 5852.884,
+        "correct": true,
+        "note": "Identical name but conflicting countries (UAE vs Singapore)"
+      },
+      {
+        "pair": "GEO-01 vs GEO-02",
+        "expected": "DISTINCT",
+        "predicted": "DISTINCT",
+        "confidence": 0.25,
+        "distance_km": 35.666,
+        "correct": true,
+        "note": "Same name in Goa but conflicting coordinates (35.6 km apart)"
+      },
+      {
+        "pair": "DIF-01 vs DIF-02",
+        "expected": "DISTINCT",
+        "predicted": "DISTINCT",
+        "confidence": 0.0853,
+        "distance_km": 10.999,
+        "correct": true,
+        "note": "Completely unrelated hotels in Hyderabad"
+      },
+      {
+        "pair": "REV-01 vs REV-02",
+        "expected": "REVIEW_REQUIRED",
+        "predicted": "REVIEW_REQUIRED",
+        "confidence": 0.62,
+        "distance_km": 0.03,
+        "correct": true,
+        "note": "Conflicting GIATA trusted IDs despite high similarity -> operator review required"
+      },
+      {
+        "pair": "REV-03 vs REV-04",
+        "expected": "REVIEW_REQUIRED",
+        "predicted": "DISTINCT",
+        "confidence": 0.4556,
+        "distance_km": null,
+        "correct": false,
+        "note": "Missing coordinates (not treated as 0 km) and weak address overlap -> review required"
+      }
+    ]
+  },
+  "room_matching": {
+    "phase1_pairs": 580,
+    "step2_holdout_pairs": 58,
+    "false_merges": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "sightseeing_matching": {
+    "sample_size": 13,
+    "tn": 9,
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "enrichment": {
+    "content_enrichment": {
+      "sample_properties": 2,
+      "avg_completeness_before": 0.7084,
+      "avg_completeness_after": 0.9584,
+      "avg_improvement_delta": 0.25
+    },
+    "image_enrichment": {
+      "sample_assets": 5,
+      "exact_duplicates_detected": 1,
+      "near_duplicates_detected": 1,
+      "low_quality_flagged": 1,
+      "checks": {
+        "exact_dup_detected": true,
+        "near_dup_detected_separately": true,
+        "low_quality_flagged": true,
+        "distinct_preserved": true
+      },
+      "detection_accuracy": 1.0
+    }
+  },
+  "listing_ranking": {
+    "queries_evaluated": 40,
+    "candidates_per_query": 15,
+    "ground_truth_note": "Independent latent traveler utility grades (0..3); NOT generated from listing_ranker.py formula.",
+    "listing_ranker": {
+      "ndcg_at_10": 0.9061,
+      "precision_at_5": 0.945
+    },
+    "price_only_baseline": {
+      "ndcg_at_10": 0.8245,
+      "precision_at_5": 0.905
+    },
+    "random_baseline": {
+      "ndcg_at_10": 0.6935,
+      "precision_at_5": 0.755
+    }
+  },
+  "price_competitiveness": {
+    "data_label": "SYNTHETIC_PHASE_3_6_EVALUATION",
+    "formula": "price_regret = (selected_equivalent_total_price - best_equivalent_total_price) / best_equivalent_total_price",
+    "recall_32_3_investigation": "In the frozen 30x200 benchmark, routeiq_full (K=5 of 16) achieved 32.33% cheapest-offer recall because (1) querying 5/16 suppliers has a 31.25% baseline probability of containing an arbitrary cheapest supplier when price shocks are idiosyncratic, (2) EV ranking intentionally prefers higher reliability & net contribution over fragile low-margin cheapest offers, and (3) contractual exposure floors reserve slots for SUP_06/SUP_11. Experimental adaptive Top-K (expanding K=5->8 on high-value/drift queries) improves cheapest-offer recall & lowers mean price regret at a transparent call/latency trade-off.",
+    "strategies": [
+      {
+        "strategy": "all_suppliers",
+        "experimental": false,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 150.0,
+        "calls_per_search": 16.0,
+        "calls_saved_pct": 0.0,
+        "p95_latency_ms": 1517.0,
+        "cheapest_equivalent_recall_pct": 100.0,
+        "mean_price_regret_pct": 0.0,
+        "p90_price_regret_pct": 0.0,
+        "ev_winner_cheapest_recall_pct": 4.2,
+        "ev_winner_price_regret_pct": 9.416,
+        "best_offer_coverage_pct": 100.0,
+        "expected_contribution_per_1k": 11252.7,
+        "synthetic_booking_rate_pct": 29.6,
+        "inventory_coverage_pct": 100.0
+      },
+      {
+        "strategy": "static_top_k",
+        "experimental": false,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 149.9,
+        "calls_per_search": 5.0,
+        "calls_saved_pct": 68.75,
+        "p95_latency_ms": 701.2,
+        "cheapest_equivalent_recall_pct": 33.09,
+        "mean_price_regret_pct": 3.121,
+        "p90_price_regret_pct": 8.238,
+        "ev_winner_cheapest_recall_pct": 5.53,
+        "ev_winner_price_regret_pct": 8.895,
+        "best_offer_coverage_pct": 58.07,
+        "expected_contribution_per_1k": 9977.8,
+        "synthetic_booking_rate_pct": 28.6,
+        "inventory_coverage_pct": 99.93
+      },
+      {
+        "strategy": "random_k",
+        "experimental": false,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 150.0,
+        "calls_per_search": 5.0,
+        "calls_saved_pct": 68.75,
+        "p95_latency_ms": 1045.0,
+        "cheapest_equivalent_recall_pct": 31.6,
+        "mean_price_regret_pct": 3.206,
+        "p90_price_regret_pct": 8.447,
+        "ev_winner_cheapest_recall_pct": 6.33,
+        "ev_winner_price_regret_pct": 8.379,
+        "best_offer_coverage_pct": 41.07,
+        "expected_contribution_per_1k": 9013.4,
+        "synthetic_booking_rate_pct": 27.2,
+        "inventory_coverage_pct": 100.0
+      },
+      {
+        "strategy": "routeiq_full",
+        "experimental": false,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 150.0,
+        "calls_per_search": 5.0,
+        "calls_saved_pct": 68.75,
+        "p95_latency_ms": 747.2,
+        "cheapest_equivalent_recall_pct": 31.73,
+        "mean_price_regret_pct": 3.284,
+        "p90_price_regret_pct": 8.584,
+        "ev_winner_cheapest_recall_pct": 5.6,
+        "ev_winner_price_regret_pct": 8.979,
+        "best_offer_coverage_pct": 71.4,
+        "expected_contribution_per_1k": 10415.2,
+        "synthetic_booking_rate_pct": 28.53,
+        "inventory_coverage_pct": 100.0
+      },
+      {
+        "strategy": "routeiq_decaying_eps",
+        "experimental": false,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 150.0,
+        "calls_per_search": 5.0,
+        "calls_saved_pct": 68.75,
+        "p95_latency_ms": 765.0,
+        "cheapest_equivalent_recall_pct": 30.33,
+        "mean_price_regret_pct": 3.347,
+        "p90_price_regret_pct": 8.276,
+        "ev_winner_cheapest_recall_pct": 5.8,
+        "ev_winner_price_regret_pct": 9.034,
+        "best_offer_coverage_pct": 74.67,
+        "expected_contribution_per_1k": 10540.6,
+        "synthetic_booking_rate_pct": 28.53,
+        "inventory_coverage_pct": 100.0
+      },
+      {
+        "strategy": "experimental_adaptive_top_k",
+        "experimental": true,
+        "seeds": 10,
+        "searches_per_seed": 150,
+        "mean_comparable_searches": 150.0,
+        "calls_per_search": 7.18,
+        "calls_saved_pct": 55.14,
+        "p95_latency_ms": 882.1,
+        "cheapest_equivalent_recall_pct": 44.67,
+        "mean_price_regret_pct": 2.324,
+        "p90_price_regret_pct": 6.889,
+        "ev_winner_cheapest_recall_pct": 5.33,
+        "ev_winner_price_regret_pct": 9.146,
+        "best_offer_coverage_pct": 85.2,
+        "expected_contribution_per_1k": 10861.4,
+        "synthetic_booking_rate_pct": 29.13,
+        "inventory_coverage_pct": 100.0
+      }
+    ]
+  }
+}

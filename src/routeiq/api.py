@@ -37,6 +37,7 @@ from routeiq.metrics import SYNTHETIC_LABEL, load_metrics
 from routeiq.models import BookingRequest, BookingResponse, Offer, RankedOffer, SearchRequest
 from routeiq.notifications_routes import router as notifications_router
 from routeiq.owner_routes import router as owner_router
+from routeiq.phase3_6_routes import router as phase3_6_router
 from routeiq.pricing import validate_stay_dates
 from routeiq.travel_assistant_routes import router as travel_assistant_router
 from routeiq.ranker import rank_offers
@@ -68,6 +69,7 @@ app.include_router(guest_router)
 app.include_router(admin_gov_router)
 app.include_router(notifications_router)
 app.include_router(travel_assistant_router)
+app.include_router(phase3_6_router)
 
 _profiles = build_supplier_profiles(num_suppliers=16, seed=42)
 _supplier_ids = [p.supplier_id for p in _profiles]

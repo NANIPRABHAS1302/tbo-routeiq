@@ -10,21 +10,25 @@ import { createCorridorController } from "./js/corridor.js";
 import { createCheckoutController } from "./js/checkout.js";
 import { createAdminController } from "./js/admin.js";
 import { createAdminGovController } from "./js/admin-gov.js";
+import { createAdminPhase36Controller } from "./js/admin-phase36.js";
 import { createExecutiveController } from "./js/executive.js";
 import { createOwnerController } from "./js/owner.js";
 import { createGuestController } from "./js/guest.js";
 import { createNotificationController } from "./js/notifications.js";
 import { createTravelAssistantController } from "./js/travel-assistant.js";
+import { createSightseeingController } from "./js/sightseeing.js";
 import { createAuthController, ROLE_NAV_MENUS } from "./js/auth-ui.js";
 
 const VIEW_LABELS = {
-  b2c: "Explore Hotels",
+  b2c: "Hotels",
+  sightseeing: "Sightseeing & Experiences",
+  compare: "Compare Offers",
   corridor: "Route Planner",
   "travel-assistant": "Travel Assistant",
   admin: "Administration",
-  executive: "Business Analytics",
+  executive: "Executive Analytics",
   owner: "Hotel Owner Portal",
-  guest: "Guest Workspace",
+  guest: "Account Workspace",
 };
 
 function showToast(message, variant = "ok") {
@@ -43,6 +47,7 @@ function showToast(message, variant = "ok") {
 document.addEventListener("DOMContentLoaded", async () => {
   const adminCtrl = createAdminController({ onToast: showToast });
   const adminGovCtrl = createAdminGovController({ onToast: showToast });
+  const adminP36Ctrl = createAdminPhase36Controller({ onToast: showToast });
   const execCtrl = createExecutiveController({ onToast: showToast });
   const ownerCtrl = createOwnerController({ onToast: showToast });
   const notifCtrl = createNotificationController({ onToast: showToast });
@@ -54,6 +59,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let corridorCtrl = null;
   let guestCtrl = null;
   let authCtrl = null;
+  let sightseeingCtrl = null;
 
   function navigate(view, section = null, correlationId = null) {
     setClientRole(view === "admin" || view === "executive" ? view : "b2c");
@@ -73,8 +79,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (view === "admin") {
       adminCtrl.refresh(correlationId);
       adminGovCtrl.refresh();
+      const p36Tabs = new Set([
+        "property-matching",
+        "room-matching",
+        "sightseeing-matching",
+        "content-enrichment",
+        "image-enrichment",
+        "ranking-inspector",
+      ]);
+      if (section && p36Tabs.has(section)) {
+        adminP36Ctrl.loadTab(section);
+        document.getElementById("admin-p36-inspectors")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        adminP36Ctrl.loadTab("property-matching");
+      }
+      if (section === "supplier-health" || section === "supplier-management") {
+        document.getElementById("admin-supplier-health-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     } else if (view === "executive") {
       execCtrl.refresh();
+      if (section && ["inventory-quality", "product-matching", "price-competitiveness", "ranking-performance"].includes(section)) {
+        document.getElementById("exec-phase36-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } else if (view === "sightseeing" && sightseeingCtrl) {
+      sightseeingCtrl.onShowSightseeing();
+    } else if (view === "compare" && sightseeingCtrl) {
+      sightseeingCtrl.loadSameProductComparison();
     } else if (view === "corridor" && corridorCtrl) {
       corridorCtrl.onShow();
     } else if (view === "owner") {
@@ -170,15 +200,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     onToast: showToast,
   });
 
+  sightseeingCtrl = createSightseeingController({
+    onToast: showToast,
+    onRequireAuth: () => authCtrl.openModal("login"),
+    onNavigate: (view, sec = null) => navigate(view, sec),
+  });
+
   authCtrl = createAuthController({
     onAuthChanged: (user) => {
       if (!user) travelCtrl.stopMonitoring("");
       ownerCtrl.setUser(user);
       guestCtrl.setUser(user);
       notifCtrl.setUser(user);
+      sightseeingCtrl.setUser(user);
       renderSidebarForUser(user);
     },
     onToast: showToast,
+  });
+
+  // Three primary homepage search tabs (Hotels | Sightseeing & Experiences | Route Planner)
+  document.querySelectorAll(".hero-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => navigate(btn.dataset.homeTab));
   });
 
   // Collapsible sidebar
@@ -209,11 +251,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   checkoutCtrl.init();
   adminCtrl.init();
   adminGovCtrl.init();
+  adminP36Ctrl.init();
   execCtrl.init();
   ownerCtrl.init();
   guestCtrl.init();
   notifCtrl.init();
   travelCtrl.init();
+  sightseeingCtrl.init();
   corridorCtrl.init();
   authCtrl.init();
 

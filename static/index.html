@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TBO RouteIQ — AI-Powered Multi-Supplier Optimization &amp; Intelligent Travel Booking Platform</title>
+  <title>TBO RouteIQ — AI-Powered Multi-Supplier Inventory Consolidation, Product Matching &amp; Intelligent Ranking</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -27,7 +27,7 @@
         </div>
         <div class="sidebar-brand-text">
           <strong>TBO RouteIQ</strong>
-          <span>AI-Powered Multi-Supplier Optimization</span>
+          <span>Multi-Supplier Consolidation &amp; Ranking</span>
         </div>
       </div>
 
@@ -86,10 +86,18 @@
         <!-- ============================================================ -->
         <!-- EXPLORE HOTELS (b2c)                                         -->
         <!-- ============================================================ -->
-        <section id="view-b2c" class="role-view active" aria-label="Explore Hotels">
+        <section id="view-b2c" class="role-view active" aria-label="Hotels">
           <div class="hero-search-banner">
-            <h1>Find Your Perfect Stay</h1>
-            <p class="muted">Discover competitive hotel offers through intelligent multi-supplier optimization.</p>
+            <div class="hero-tagline-row">
+              <span class="badge badge-crimson">ONE INVENTORY · SMARTER MATCHING · BETTER BOOKING DECISIONS</span>
+            </div>
+            <h1>Discover Hotels &amp; Experiences</h1>
+            <p class="muted">Compare offers from multiple suppliers and discover competitive travel options tailored to your journey.</p>
+            <div class="hero-search-tabs" role="tablist" aria-label="Primary Search Mode">
+              <button type="button" class="hero-tab-btn active" data-home-tab="b2c" role="tab" aria-selected="true">Hotels</button>
+              <button type="button" class="hero-tab-btn" data-home-tab="sightseeing" role="tab" aria-selected="false">Sightseeing &amp; Experiences</button>
+              <button type="button" class="hero-tab-btn" data-home-tab="corridor" role="tab" aria-selected="false">Route Planner</button>
+            </div>
           </div>
           <!-- Sticky Search Bar with Dual-Month Calendar & Unified Occupancy Selector -->
           <form id="agent-search-form" class="card sticky-search" novalidate>
@@ -260,6 +268,180 @@
 
           <!-- Hotel List / Loading Skeletons -->
           <div id="agent-hotel-list" class="hotel-list"></div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- SIGHTSEEING & EXPERIENCES (sightseeing) — Phase 3.6C         -->
+        <!-- ============================================================ -->
+        <section id="view-sightseeing" class="role-view" aria-label="Sightseeing and Experiences">
+          <div class="hero-search-banner">
+            <div class="hero-tagline-row">
+              <span class="badge badge-warning">SYNTHETIC SUPPLIER OFFERS · TWO-STAGE SIGHTSEEING MATCHING</span>
+            </div>
+            <h1>Discover Hotels &amp; Experiences</h1>
+            <p class="muted">Compare multi-supplier tours, attraction tickets, transfers, meals, and cancellation terms side by side.</p>
+            <div class="hero-search-tabs" role="tablist" aria-label="Primary Search Mode">
+              <button type="button" class="hero-tab-btn" data-home-tab="b2c" role="tab" aria-selected="false">Hotels</button>
+              <button type="button" class="hero-tab-btn active" data-home-tab="sightseeing" role="tab" aria-selected="true">Sightseeing &amp; Experiences</button>
+              <button type="button" class="hero-tab-btn" data-home-tab="corridor" role="tab" aria-selected="false">Route Planner</button>
+            </div>
+          </div>
+
+          <form id="ss-search-form" class="card sticky-search" novalidate>
+            <div class="search-grid search-grid-v2">
+              <label class="field">
+                <span>Destination</span>
+                <select id="ss-dest">
+                  <option value="all" selected>All 5 Destinations</option>
+                  <option value="Bengaluru">Bengaluru</option>
+                  <option value="Hyderabad">Hyderabad</option>
+                  <option value="Goa">Goa</option>
+                  <option value="Dubai">Dubai</option>
+                  <option value="Singapore">Singapore</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Activity Date</span>
+                <input type="date" id="ss-date" value="2027-02-15" />
+              </label>
+              <div class="corridor-row-2">
+                <label class="field">
+                  <span>Adults</span>
+                  <input type="number" id="ss-adults" min="1" max="20" value="2" />
+                </label>
+                <label class="field">
+                  <span>Children</span>
+                  <input type="number" id="ss-children" min="0" max="10" value="0" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Sort By</span>
+                <select id="ss-sort">
+                  <option value="recommended" selected>Recommended</option>
+                  <option value="price_asc">Price Low to High</option>
+                  <option value="price_desc">Price High to Low</option>
+                  <option value="rating">Guest Rating</option>
+                  <option value="cancellation_flexibility">Cancellation Flexibility</option>
+                </select>
+              </label>
+              <div class="field field-cta">
+                <button type="submit" id="btn-ss-search" class="btn btn-primary">Search Experiences</button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <label class="filter-chip">
+                <span>Category</span>
+                <select id="ss-category">
+                  <option value="all">All 9 Categories</option>
+                  <option value="historical_monument">Historical Monuments</option>
+                  <option value="museum">Museums</option>
+                  <option value="theme_park">Theme Parks</option>
+                  <option value="adventure">Adventure</option>
+                  <option value="wildlife">Wildlife</option>
+                  <option value="guided_city_tour">Guided City Tours</option>
+                  <option value="water_activity">Water Activities</option>
+                  <option value="cultural">Cultural Experiences</option>
+                  <option value="observation_deck">Observation Decks</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Duration</span>
+                <select id="ss-duration">
+                  <option value="all">Any Duration</option>
+                  <option value="short">Up to 3 hrs</option>
+                  <option value="half_day">Half Day (3–6 hrs)</option>
+                  <option value="full_day">Full Day (6+ hrs)</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Transfer</span>
+                <select id="ss-transfer">
+                  <option value="all">Any Transfer</option>
+                  <option value="yes">Transfer Included</option>
+                  <option value="no">No Transfer</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Meals</span>
+                <select id="ss-meals">
+                  <option value="all">Any Meals</option>
+                  <option value="yes">Meals Included</option>
+                  <option value="no">No Meals</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Guide Language</span>
+                <select id="ss-lang">
+                  <option value="all">Any Language</option>
+                  <option value="english">English</option>
+                  <option value="none">Self-Guided</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Access</span>
+                <select id="ss-access">
+                  <option value="all">All Access Types</option>
+                  <option value="standard">Standard Entry</option>
+                  <option value="skip_the_line">Skip-the-Line</option>
+                  <option value="premium">Premium / VIP</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Cancellation</span>
+                <select id="ss-refundable">
+                  <option value="all">All Policies</option>
+                  <option value="yes">Refundable Only</option>
+                  <option value="no">Non-Refundable</option>
+                </select>
+              </label>
+              <label class="filter-chip">
+                <span>Min ₹</span>
+                <input type="number" id="ss-min-budget" placeholder="0" style="width:72px;" />
+              </label>
+              <label class="filter-chip">
+                <span>Max ₹</span>
+                <input type="number" id="ss-max-budget" placeholder="Any" style="width:76px;" />
+              </label>
+              <button type="button" id="btn-ss-clear" class="btn btn-ghost btn-sm">Clear Filters</button>
+            </div>
+          </form>
+
+          <div class="results-toolbar">
+            <h3 id="ss-results-heading">Loading Consolidated Experiences...</h3>
+            <span class="badge badge-info">Stage 2 Customer Listing Ranker Active</span>
+          </div>
+          <div id="ss-results-list" class="hotel-list"></div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- SAME-PRODUCT SUPPLIER COMPARISON (compare) — Phase 3.6D      -->
+        <!-- ============================================================ -->
+        <section id="view-compare" class="role-view" aria-label="Same-Product Supplier Comparison">
+          <div class="card panel">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-crimson">SAME-PRODUCT SUPPLIER COMPARISON</span>
+                <h2 style="margin-top:0.35rem;">Compare Multiple Supplier Offers for One Product</h2>
+                <p class="muted">Inspect equivalent offers alongside commercially separated variants with verified badges (Lowest Equivalent Price, Flexible Cancellation, Transfer/Breakfast Included, Pay at Property).</p>
+              </div>
+            </div>
+            <div class="search-grid" style="grid-template-columns:200px 1fr auto;gap:0.75rem;align-items:end;">
+              <label class="field">
+                <span>Product Type</span>
+                <select id="cmp-product-type">
+                  <option value="hotel" selected>Hotel Property</option>
+                  <option value="sightseeing">Sightseeing Experience</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Select Product</span>
+                <select id="cmp-product-select"></select>
+              </label>
+              <button type="button" id="btn-cmp-refresh" class="btn btn-primary btn-sm" style="height:40px;">Compare Offers</button>
+            </div>
+          </div>
+          <div id="cmp-results-host"></div>
         </section>
 
         <!-- ============================================================ -->
@@ -531,8 +713,28 @@
             </div>
           </div>
 
+          <!-- Phase 3.6 Multi-Supplier Inventory Consolidation Inspectors -->
+          <div class="card panel" id="admin-p36-inspectors">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-crimson">MULTI-SUPPLIER CONSOLIDATION &amp; QUALITY</span>
+                <h2 style="margin-top:0.3rem;">Entity Resolution, Enrichment &amp; Listing Ranking Inspectors</h2>
+                <p class="muted">Inspect canonical hotel identity matching, commercial room &amp; sightseeing guards, provenance-tracked content/image enrichment, and two-stage listing ranking.</p>
+              </div>
+              <div class="inspector-tabs" role="tablist">
+                <button type="button" class="tab-btn p36-admin-tab active" data-p36-tab="property-matching">Property Matching</button>
+                <button type="button" class="tab-btn p36-admin-tab" data-p36-tab="room-matching">Room Matching</button>
+                <button type="button" class="tab-btn p36-admin-tab" data-p36-tab="sightseeing-matching">Sightseeing Matching</button>
+                <button type="button" class="tab-btn p36-admin-tab" data-p36-tab="content-enrichment">Content Enrichment</button>
+                <button type="button" class="tab-btn p36-admin-tab" data-p36-tab="image-enrichment">Image Enrichment</button>
+                <button type="button" class="tab-btn p36-admin-tab" data-p36-tab="ranking-inspector">Ranking Inspector</button>
+              </div>
+            </div>
+            <div id="admin-phase36-host" class="inspector-body"></div>
+          </div>
+
           <!-- 16-Supplier Health & RPM Matrix -->
-          <div class="card panel">
+          <div class="card panel" id="admin-supplier-health-panel">
             <div class="panel-header">
               <div>
                 <h2>16-Supplier Health, RPM &amp; Key Slot Matrix</h2>
@@ -725,6 +927,31 @@
 
           <!-- 4-Pillar KPI Grid -->
           <div id="exec-pillar-grid" class="pillar-grid"></div>
+
+          <!-- Phase 3.6 8-Domain Executive Multi-Supplier Analytics Hub -->
+          <div class="card panel" id="exec-phase36-panel">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-crimson">PHASE 3.6 INDEPENDENT EVALUATION · SYNTHETIC</span>
+                <h3 style="margin-top:0.35rem;">Inventory Quality, Matching Precision, Price Regret &amp; Listing Ranking</h3>
+                <p id="exec-p36-meta" class="muted">Loading independent evaluation from <code>GET /api/metrics/phase3_6</code>...</p>
+              </div>
+            </div>
+            <div id="exec-p36-kpis" class="pillar-grid" style="margin-bottom:0.9rem;"></div>
+            <div class="charts-two-col">
+              <div class="elevated-box">
+                <h4>Price Competitiveness: Calls Saved vs. Cheapest Recall &amp; Regret</h4>
+                <p class="muted" style="font-size:0.74rem;margin:0 0 0.5rem;">Identical seeded searches across 6 strategies (including experimental Adaptive Top-K).</p>
+                <div class="chart-wrap" style="height:240px;"><canvas id="chart-p36-price"></canvas></div>
+              </div>
+              <div class="elevated-box">
+                <h4>Independent Listing Ranking Quality (NDCG@10 &amp; Precision@5)</h4>
+                <p class="muted" style="font-size:0.74rem;margin:0 0 0.5rem;">Evaluated against independent latent traveler utility labels (40 queries × 15 items).</p>
+                <div class="chart-wrap" style="height:240px;"><canvas id="chart-p36-ranking"></canvas></div>
+              </div>
+            </div>
+            <div id="exec-p36-regret-note" class="elevated-box" style="margin-top:0.8rem;font-size:0.8rem;"></div>
+          </div>
 
           <!-- Interactive Charts -->
           <div class="charts-two-col">
@@ -1048,7 +1275,7 @@
         <button type="button" id="btn-close-about" class="icon-btn" aria-label="Close about modal">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="margin-top:0;"><strong>TBO RouteIQ</strong> — Multi-Supplier Hotel Orchestration &amp; Property Management Platform.</p>
+        <p style="margin-top:0;"><strong>TBO RouteIQ</strong> — AI-Powered Multi-Supplier Inventory Consolidation, Product Matching &amp; Intelligent Ranking across Hotels and Sightseeing.</p>
         <ul class="terms-list">
           <li><strong>Submission Context:</strong> VoyageHack 4.0 · Round 2 · Track: Multi Supplier Optimization.</li>
           <li><strong>Team:</strong> Catch Me If You Can (P. Lakshmi Narasimha Reddy &amp; Chegireddy Pravallika Reddy).</li>

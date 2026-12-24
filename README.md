@@ -1,19 +1,23 @@
-# TBO RouteIQ — AI-Powered Multi-Supplier Optimization & Intelligent Travel Booking Platform
+# TBO RouteIQ — AI-Powered Multi-Supplier Inventory Consolidation, Product Matching & Intelligent Ranking
 
-> **VoyageHack 4.0 · Round 2 Submission · Track: Multi-Supplier Optimization**  
+> **Tagline:** *One Inventory. Smarter Matching. Better Booking Decisions.*  
+> **VoyageHack 4.0 · Round 2 Submission · Track: Multi-Supplier Optimization (Hotels & Sightseeing)**  
 > **Team:** Catch Me If You Can — **P. Lakshmi Narasimha Reddy** & **Chegireddy Pravallika Reddy**  
-> **Important Disclosure:** All routing, latency, profit, margin, and failover figures reported below come strictly from our reproducible **SYNTHETIC_PROTOTYPE_BENCHMARK** (`30 seeds × 200 searches`, `25 warm-up searches/seed`, two-sided Student-$t$ 95% confidence intervals). They are **not** TBO.com production metrics.
+> **Important Disclosure:** All routing, latency, profit, matching, enrichment, ranking, and sightseeing figures come strictly from our reproducible **SYNTHETIC_PROTOTYPE_BENCHMARK** (`30 seeds × 200 searches`) and **SYNTHETIC_PHASE_3_6_EVALUATION** datasets. They are **not** TBO.com production metrics or live supplier contracts.
 
 ---
 
 ## 1. Introduction
 
-**TBO RouteIQ** is an AI-powered **Multi-Supplier Optimization & Intelligent Travel Booking Platform** built for B2B travel wholesalers and hospitality marketplaces. Instead of broadcasting every hotel search to all upstream suppliers, merging incompatible room policies, or failing at checkout when a primary supplier times out, RouteIQ orchestrates the entire search-to-stay lifecycle through four tightly integrated layers:
+**TBO RouteIQ** is an AI-powered **Multi-Supplier Inventory Consolidation, Product Matching & Intelligent Ranking** platform engineered for B2B travel wholesalers and hospitality marketplaces integrating inventory across **Hotels** and **Sightseeing**. Rather than broadcasting every search to all upstream suppliers, listing duplicate properties/attractions, merging incompatible commercial policies, or dropping checkouts on supplier failures, RouteIQ delivers:
 
-1. **Selective Multi-Supplier Routing (`16 → 4–5`):** LightGBM + bounded/decaying $\varepsilon$-greedy contextual selection with per-supplier RPM token buckets, circuit breakers, and contractual exposure floors.
-2. **Commercially Safe Room Matching:** A 15-field hard commercial compatibility gate (`14` core fields + `payment_terms`) plus negation, view-tier, and unknown-status guards enforced strictly *before* semantic similarity clustering (**0 false merges** across both `580` Phase 1 pairs and `58` independent Step 2 holdout pairs).
-3. **Conditional Expected Net Contribution Ranking & Minor-Unit Occupancy Pricing:** Ranks offers on conditional net contribution (applying `failure_cost` only when a booking is attempted) and computes authoritative server-side occupancy, child-age, meal, and tax breakdowns in integer minor units.
-4. **Revalidated 1-Hop Failover & Five-Role Operations Platform:** TTL backup cache with live revalidation, explicit `price_delta` consent, strict `idempotency_key` deduplication, `AMBIGUOUS_CHECK` reconciliation, and a synchronized 5-role web application (Guest, Travel Agent, Hotel Owner, Administrator, Executive) backed by 28 SQLite application tables and 1,651 hotel records.
+1. **Canonical Entity Resolution & Content/Image Enrichment:** Dedicated hotel identity matching (`property_matcher.py` → `MATCHED` / `REVIEW_REQUIRED` / `DISTINCT`, P=1.00 / R=1.00 / F1=1.00), provenance-tracked property content consolidation (`content_enrichment.py`, `+25.0 pp` completeness from `70.8% → 95.8%`), and Pillow exact SHA-256 + perceptual dHash image deduplication (`image_enrichment.py`).
+2. **Commercially Safe Product Matching (Hotels + Sightseeing):** 14-core + 6-extended field commercial room gate (`dedup.py`, **0/638 false merges**) and a dedicated two-stage Sightseeing matcher (`sightseeing_matcher.py`, P=1.00 / R=1.00 / F1=1.00 across `30` synthetic attractions / `150` supplier offers spanning `5` destinations and all `9` categories).
+3. **Two-Stage Intelligent Ranking & Multi-Supplier Routing (`16 → 4–5`):** Preserves Stage 1 supplier-level LightGBM + bounded/decaying $\varepsilon$-greedy routing and Conditional Expected Net Contribution ranking (`ranker.py`), paired with Stage 2 transparent Customer-Facing Listing Ranking (`listing_ranker.py`, independent **NDCG@10 = `0.9061`**, **Precision@5 = `0.9450`**) and Same-Product Supplier Comparison.
+4. **Revalidated 1-Hop Failover & Supporting Operations Capabilities:** TTL backup cache with live revalidation, explicit `price_delta` consent, strict `idempotency_key`, `AMBIGUOUS_CHECK`, plus supporting hotel-owner inventory management (`14` modules), dynamic minor-unit occupancy pricing, transit corridor stopover search, and optional travel assistance backed by **38 SQLite application tables** and **`1,651` hotels** + **`30` attractions**.
+
+> **Official Requirement Mapping & Phase 3.6 Technical Docs:**  
+> [Official Requirement Mapping](docs/OFFICIAL_REQUIREMENT_MAPPING.md) · [Hotel Entity Resolution](docs/HOTEL_ENTITY_RESOLUTION.md) · [Sightseeing Optimization](docs/SIGHTSEEING_OPTIMIZATION.md) · [Content & Image Enrichment](docs/CONTENT_ENRICHMENT.md) · [Two-Stage Listing Ranking](docs/LISTING_RANKING.md) · [Price Competitiveness & Regret](docs/PRICE_COMPETITIVENESS.md) · [Phase 3.6 Verification](docs/PHASE_3_6_VERIFICATION.md)
 
 ---
 
@@ -306,8 +310,8 @@ Full metric formulas and trade-off discussion: [docs/BENCHMARK_AUDIT.md](docs/BE
 
 All automated tests run against isolated databases with zero mutation of production or benchmark artifacts:
 
-- **Pytest Unit & Integration Suite:** **`40/40 passed`** (`.\.venv\Scripts\python.exe -m pytest -q`) covering formulas, 580 + 58 room compatibility/holdout pairs, failover/idempotency/backup faults, Phase 0 infra, Phase 1 engine, Phase 2 metrics/API, Phase 3 web UI, Phase 3.3 auth/PMS/RBAC, and Phase 3.5 calendar/occupancy/pricing/notifications/travel assistant/advanced auth.
-- **Consolidated Playwright Chromium E2E Suite:** **`19/19 passed`** across all 5 user roles, 4 transit corridors, 14 hotel-owner modules, guest-to-owner booking synchronization, failover `correlation_id` timeline matching, GPS permission denial + simulated travel journey, and Executive Hub Chart.js rendering with **`0` page errors**, **`0` failed API requests**, and **`25/25`** screenshots verified.
+- **Pytest Unit & Integration Suite:** **`48/48 passed`** (`.\.venv\Scripts\python.exe -m pytest -q`) preserving all 40 prior tests plus 8 new Phase 3.6 tests (`tests/test_phase3_6_alignment.py`) covering hotel entity resolution, extended room compatibility, sightseeing two-stage matching & idempotency, content/image enrichment, two-stage listing ranking, price regret, and RBAC privacy.
+- **Playwright Chromium E2E Verification:** **`19/19 passed`** (Phase 4 consolidated suite, `25/25` screenshots) + **`16/16 passed`** (Phase 3.6 multi-supplier alignment suite, `13/13` screenshots under `docs/screenshots/phase_3_6/`, **`0` page errors**, **`0` failed API requests**, **`0` overflows** across `1920x1080`, `1366x768`, `768x1024`, and `390x844`).
 
 Full test report: [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
 
