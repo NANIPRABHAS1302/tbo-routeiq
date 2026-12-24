@@ -90,14 +90,13 @@ export const api = {
   getAdminConfig: () => request("/api/admin/config", { roleOverride: "admin" }),
   updateAdminConfig: (payload) =>
     request("/api/admin/config", { method: "POST", body: payload, roleOverride: "admin" }),
-  getTboSettings: () => request("/api/tbo-settings", { roleOverride: "admin" }),
+  getTboSettings: () => request("/api/tbo-settings"),
   updateTboSettings: (payload) =>
-    request("/api/tbo-settings", { method: "POST", body: payload, roleOverride: "admin" }),
+    request("/api/tbo-settings", { method: "POST", body: payload }),
   testTboConnection: (sampleHotelCode = "1345320") =>
     request("/api/tbo-test", {
       method: "POST",
       body: { sample_hotel_code: sampleHotelCode },
-      roleOverride: "admin",
     }),
 
   // Authentication & Session

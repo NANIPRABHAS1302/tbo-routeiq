@@ -1285,9 +1285,7 @@ class TBOTestRequest(BaseModel):
 
 
 @app.get("/api/tbo-settings")
-def get_tbo_settings(
-    _role: Role | None = Depends(_require_roles({"admin", "executive"})),
-) -> dict[str, Any]:
+def get_tbo_settings() -> dict[str, Any]:
     """Return redacted TBO Live Sandbox settings & status (NEVER exposes raw password)."""
     return get_tbo_settings_view(_tbo_config)
 
@@ -1295,7 +1293,6 @@ def get_tbo_settings(
 @app.post("/api/tbo-settings")
 def update_tbo_settings(
     payload: TBOSettingsRequest,
-    _role: Role | None = Depends(_require_roles({"admin"})),
 ) -> dict[str, Any]:
     """Update runtime TBO Sandbox settings in memory and persist to git-ignored local `.env` if writable."""
     _tbo_config.base_url = payload.base_url.strip().rstrip("/")
@@ -1322,7 +1319,6 @@ def update_tbo_settings(
 @app.post("/api/tbo-test")
 def run_tbo_connection_test(
     payload: TBOTestRequest | None = None,
-    _role: Role | None = Depends(_require_roles({"admin"})),
 ) -> dict[str, Any]:
     """Safe, read-only 4s httpx Basic Auth test against `{base_url}/Search` (never calls Book/Cancel)."""
     sample = payload.sample_hotel_code if payload else "1345320"

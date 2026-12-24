@@ -60,15 +60,8 @@ export function createAdminController({ onToast }) {
   }
 
   function renderTboStatusBadges(data) {
-    const badge = document.getElementById("tbo-status-badge");
-    const lat = document.getElementById("tbo-latency-badge");
-    const lbl = document.getElementById("tbo-enabled-label");
-    const hint = document.getElementById("tbo-user-masked-hint");
-    if (!badge) return;
-
     const st = data.status_badge || (data.configured ? (data.enabled ? "LIVE_SANDBOX_CONNECTED" : "SYNTHETIC_FALLBACK") : "NOT_CONFIGURED");
-    badge.textContent = st;
-    badge.className = `badge ${
+    const badgeCls = `badge ${
       st === "LIVE_SANDBOX_CONNECTED"
         ? "badge-success"
         : st === "DEGRADED"
@@ -77,44 +70,71 @@ export function createAdminController({ onToast }) {
         ? "badge-warning"
         : "badge-neutral"
     }`;
-    if (lat) {
-      lat.textContent =
-        data.last_latency_ms !== null && data.last_latency_ms !== undefined
-          ? `Latency: ${data.last_latency_ms} ms`
-          : "Latency: —";
+    const latTxt =
+      data.last_latency_ms !== null && data.last_latency_ms !== undefined
+        ? `Latency: ${data.last_latency_ms} ms`
+        : "Latency: —";
+    const enTxt = data.enabled ? "Live Sandbox Enabled" : "Synthetic Fallback";
+    const hintTxt = data.username_masked ? `(Stored: ${data.username_masked})` : "";
+
+    // Sync top-right header status dot
+    const headerDot = document.getElementById("tbo-header-dot");
+    if (headerDot) {
+      headerDot.className = `tbo-header-dot ${
+        st === "LIVE_SANDBOX_CONNECTED"
+          ? "dot-green"
+          : st === "DEGRADED"
+          ? "dot-crimson"
+          : "dot-amber"
+      }`;
     }
-    if (lbl) {
-      lbl.textContent = data.enabled ? "Live Sandbox Enabled" : "Synthetic Fallback";
-    }
-    if (hint) {
-      hint.textContent = data.username_masked ? `(Stored: ${data.username_masked})` : "";
-    }
+
+    // Sync BOTH Admin Console card AND Front-Page Modal
+    const targets = [
+      { badge: "tbo-status-badge", lat: "tbo-latency-badge", lbl: "tbo-enabled-label", hint: "tbo-user-masked-hint", url: "tbo-base-url", en: "tbo-enabled" },
+      { badge: "tbo-modal-status-badge", lat: "tbo-modal-latency-badge", lbl: "tbo-modal-enabled-label", hint: "tbo-modal-user-hint", url: "tbo-modal-base-url", en: "tbo-modal-enabled" },
+    ];
+    targets.forEach((t) => {
+      const bEl = document.getElementById(t.badge);
+      if (bEl) {
+        bEl.textContent = st;
+        bEl.className = badgeCls;
+      }
+      const lEl = document.getElementById(t.lat);
+      if (lEl) lEl.textContent = latTxt;
+      const eLbl = document.getElementById(t.lbl);
+      if (eLbl) eLbl.textContent = enTxt;
+      const hEl = document.getElementById(t.hint);
+      if (hEl && data.username_masked !== undefined) hEl.textContent = hintTxt;
+      const uEl = document.getElementById(t.url);
+      if (uEl && data.base_url !== undefined) uEl.value = data.base_url || "";
+      const cEl = document.getElementById(t.en);
+      if (cEl && data.enabled !== undefined) cEl.checked = Boolean(data.enabled);
+    });
   }
 
   async function loadTboSettings() {
     const res = await api.getTboSettings();
     if (!res.ok) return;
-    const d = res.data || {};
-    const urlEl = document.getElementById("tbo-base-url");
-    const enEl = document.getElementById("tbo-enabled");
-    if (urlEl && !urlEl.value) urlEl.value = d.base_url || "";
-    if (enEl) enEl.checked = Boolean(d.enabled);
-    renderTboStatusBadges(d);
+    renderTboStatusBadges(res.data || {});
   }
 
-  async function saveTboSettings() {
-    const fb = document.getElementById("tbo-settings-feedback");
+  async function saveTboSettings(source = "admin") {
+    const isModal = source === "modal";
+    const fb = document.getElementById(isModal ? "tbo-modal-feedback" : "tbo-settings-feedback");
     const payload = {
-      base_url: (document.getElementById("tbo-base-url")?.value || "").trim(),
-      username: (document.getElementById("tbo-username")?.value || "").trim(),
-      password: document.getElementById("tbo-password")?.value || "",
-      enabled: Boolean(document.getElementById("tbo-enabled")?.checked),
+      base_url: (document.getElementById(isModal ? "tbo-modal-base-url" : "tbo-base-url")?.value || "").trim(),
+      username: (document.getElementById(isModal ? "tbo-modal-username" : "tbo-username")?.value || "").trim(),
+      password: document.getElementById(isModal ? "tbo-modal-password" : "tbo-password")?.value || "",
+      enabled: Boolean(document.getElementById(isModal ? "tbo-modal-enabled" : "tbo-enabled")?.checked),
     };
     const res = await api.updateTboSettings(payload);
     if (fb) fb.hidden = false;
     if (res.ok) {
-      const pwEl = document.getElementById("tbo-password");
-      if (pwEl) pwEl.value = "";
+      ["tbo-password", "tbo-modal-password"].forEach((id) => {
+        const pwEl = document.getElementById(id);
+        if (pwEl) pwEl.value = "";
+      });
       renderTboStatusBadges(res.data);
       if (fb) {
         fb.className = "feedback-banner ok";
@@ -127,9 +147,11 @@ export function createAdminController({ onToast }) {
     }
   }
 
-  async function runTboTest() {
-    const fb = document.getElementById("tbo-settings-feedback");
-    const btn = document.getElementById("btn-tbo-test");
+  async function runTboTest(source = "admin") {
+    const isModal = source === "modal";
+    const fb = document.getElementById(isModal ? "tbo-modal-feedback" : "tbo-settings-feedback");
+    const btn = document.getElementById(isModal ? "btn-tbo-modal-test" : "btn-tbo-test");
+    const enChecked = Boolean(document.getElementById(isModal ? "tbo-modal-enabled" : "tbo-enabled")?.checked);
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Testing (4s)...";
@@ -139,8 +161,8 @@ export function createAdminController({ onToast }) {
       if (fb) fb.hidden = false;
       if (res.ok && res.data?.ok) {
         renderTboStatusBadges({
-          ...res.data,
-          enabled: Boolean(document.getElementById("tbo-enabled")?.checked),
+          status_badge: res.data.status_badge,
+          enabled: enChecked,
           last_latency_ms: res.data.latency_ms,
         });
         if (fb) {
@@ -152,7 +174,7 @@ export function createAdminController({ onToast }) {
         const d = res.data || {};
         renderTboStatusBadges({
           status_badge: d.status_badge || "DEGRADED",
-          enabled: Boolean(document.getElementById("tbo-enabled")?.checked),
+          enabled: enChecked,
           last_latency_ms: d.latency_ms,
         });
         if (fb) {
@@ -392,9 +414,9 @@ export function createAdminController({ onToast }) {
     });
     document.getElementById("tbo-settings-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
-      saveTboSettings();
+      saveTboSettings("admin");
     });
-    document.getElementById("btn-tbo-test")?.addEventListener("click", () => runTboTest());
+    document.getElementById("btn-tbo-test")?.addEventListener("click", () => runTboTest("admin"));
     document.getElementById("btn-tbo-toggle-pw")?.addEventListener("click", () => {
       const pw = document.getElementById("tbo-password");
       if (!pw) return;
@@ -404,6 +426,37 @@ export function createAdminController({ onToast }) {
       const lbl = document.getElementById("tbo-enabled-label");
       if (lbl) lbl.textContent = e.target.checked ? "Live Sandbox Enabled" : "Synthetic Fallback";
     });
+
+    // Front-page Header API Settings Button & Modal
+    const tboModal = document.getElementById("tbo-settings-modal");
+    document.getElementById("btn-open-tbo-modal")?.addEventListener("click", () => {
+      if (!tboModal) return;
+      const mfb = document.getElementById("tbo-modal-feedback");
+      if (mfb) mfb.hidden = true;
+      loadTboSettings();
+      tboModal.hidden = false;
+    });
+    document.getElementById("btn-close-tbo-modal")?.addEventListener("click", () => {
+      if (tboModal) tboModal.hidden = true;
+    });
+    tboModal?.addEventListener("click", (e) => {
+      if (e.target === tboModal) tboModal.hidden = true;
+    });
+    document.getElementById("tbo-modal-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveTboSettings("modal");
+    });
+    document.getElementById("btn-tbo-modal-test")?.addEventListener("click", () => runTboTest("modal"));
+    document.getElementById("btn-tbo-modal-toggle-pw")?.addEventListener("click", () => {
+      const pw = document.getElementById("tbo-modal-password");
+      if (!pw) return;
+      pw.type = pw.type === "password" ? "text" : "password";
+    });
+    document.getElementById("tbo-modal-enabled")?.addEventListener("change", (e) => {
+      const lbl = document.getElementById("tbo-modal-enabled-label");
+      if (lbl) lbl.textContent = e.target.checked ? "Live Sandbox Enabled" : "Synthetic Fallback";
+    });
+    loadTboSettings();
     document
       .getElementById("btn-test-config-422")
       .addEventListener("click", () => saveConfig({ top_k: 99, epsilon: 0.99 }));

@@ -75,6 +75,10 @@
             &#128276;<span id="notif-unread-badge" class="notif-badge" hidden>0</span>
           </button>
           <span id="topbar-session-badge" class="badge badge-neutral">Guest Browser</span>
+          <button type="button" id="btn-open-tbo-modal" class="btn btn-ghost btn-sm tbo-header-btn" aria-label="Open TBO Live API Settings" title="Configure TBO Sandbox API Settings">
+            <span id="tbo-header-dot" class="tbo-header-dot dot-amber" aria-hidden="true"></span>
+            <span>&#9881; API Settings</span>
+          </button>
           <button type="button" id="btn-auth-trigger" class="btn btn-primary btn-sm">Sign In / Register</button>
           <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Toggle dark or light theme" title="Switch Dark / Light Theme">
             &#9788;
@@ -1103,6 +1107,58 @@
           <li><strong>Synthetic Benchmark Disclosure:</strong> All supplier latency, RPM, conversion, margin, and booking telemetry shown in this prototype are generated from seeded synthetic simulations — not TBO production metrics.</li>
           <li><strong>Real-World Catalog Disclosure:</strong> Curated property metadata is sourced from the public Kaggle TBO Hotels dataset for geographic &amp; corridor search demonstrations; synthetic hotel owner accounts do not claim real-world property ownership.</li>
         </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- TBO Live API Settings Modal (Accessible before or after Sign In) -->
+  <div id="tbo-settings-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="tbo-modal-title">
+    <div class="modal-card tbo-modal-card card">
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-crimson">TBO SANDBOX HOTEL API v2.1 · READ-ONLY</span>
+          <h3 id="tbo-modal-title" style="margin-top:0.25rem;">TBO Live API Settings</h3>
+        </div>
+        <button type="button" id="btn-close-tbo-modal" class="icon-btn" aria-label="Close TBO API Settings">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tbo-status-badges" style="margin-bottom:0.85rem;">
+          <span id="tbo-modal-status-badge" class="badge badge-neutral">NOT_CONFIGURED</span>
+          <span id="tbo-modal-latency-badge" class="badge badge-info">Latency: —</span>
+        </div>
+        <form id="tbo-modal-form" novalidate>
+          <div class="tbo-modal-stack">
+            <label class="field">
+              <span>API Base URL</span>
+              <input type="url" id="tbo-modal-base-url" placeholder="https://api.tbotechnology.in/TBOHolidays_HotelAPI" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Username <small id="tbo-modal-user-hint" class="muted"></small></span>
+              <input type="text" id="tbo-modal-username" placeholder="Sandbox API username" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <div class="tbo-pw-wrap">
+                <input type="password" id="tbo-modal-password" placeholder="Leave blank to keep stored password" autocomplete="new-password" />
+                <button type="button" id="btn-tbo-modal-toggle-pw" class="icon-btn tbo-eye-btn" aria-label="Show or hide password" title="Show / Hide password">&#128065;</button>
+              </div>
+            </label>
+            <div class="field">
+              <span>Enable Live TBO Sandbox</span>
+              <label class="tbo-switch" for="tbo-modal-enabled">
+                <input type="checkbox" id="tbo-modal-enabled" />
+                <span class="tbo-slider" aria-hidden="true"></span>
+                <span id="tbo-modal-enabled-label" class="tbo-switch-text">Synthetic Fallback</span>
+              </label>
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:0.9rem;">
+            <button type="submit" id="btn-tbo-modal-save" class="btn btn-primary btn-sm">Save Settings</button>
+            <button type="button" id="btn-tbo-modal-test" class="btn btn-ghost btn-sm">Test Connection</button>
+          </div>
+          <p class="muted" style="font-size:0.73rem;margin:0.65rem 0 0;">Read-only <code>/Search</code> check (4s timeout). Auto-falls back to the 1,651-hotel synthetic layer on error. Saved only to local git-ignored <code>.env</code>.</p>
+          <div id="tbo-modal-feedback" class="feedback-banner" hidden role="alert"></div>
+        </form>
       </div>
     </div>
   </div>
