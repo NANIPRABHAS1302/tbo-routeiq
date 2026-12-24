@@ -4,12 +4,14 @@
 
 import { setClientRole } from "./js/api-client.js";
 import { createAgentController } from "./js/agent.js";
+import { createCorridorController } from "./js/corridor.js";
 import { createCheckoutController } from "./js/checkout.js";
 import { createAdminController } from "./js/admin.js";
 import { createExecutiveController } from "./js/executive.js";
 
 const ROLE_LABELS = {
   b2c: "Travel Agent Portal (b2c)",
+  corridor: "Transit Route Search (Corridor Stopovers)",
   admin: "Admin / Operations Console (admin)",
   executive: "Executive Hub (executive)",
 };
@@ -27,9 +29,10 @@ function showToast(message, variant = "ok") {
 document.addEventListener("DOMContentLoaded", async () => {
   const adminCtrl = createAdminController({ onToast: showToast });
   const execCtrl = createExecutiveController({ onToast: showToast });
+  let corridorCtrl = null;
 
   function switchRole(role, correlationId = null) {
-    setClientRole(role);
+    setClientRole(role === "corridor" ? "b2c" : role);
     document.getElementById("active-role-crumb").textContent = ROLE_LABELS[role] || role;
 
     document.querySelectorAll(".role-pill, .nav-item[data-role]").forEach((el) => {
@@ -48,6 +51,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       adminCtrl.refresh(correlationId);
     } else if (role === "executive") {
       execCtrl.refresh();
+    } else if (role === "corridor" && corridorCtrl) {
+      corridorCtrl.onShow();
     }
   }
 
@@ -61,6 +66,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     onToast: showToast,
   });
 
+  corridorCtrl = createCorridorController({
+    onSelectCheckout: (hotel) => checkoutCtrl.open(hotel),
+    onToast: showToast,
+  });
+
   // Bind role switchers (top nav pills + sidebar items)
   document.querySelectorAll(".role-pill, .nav-item[data-role]").forEach((el) => {
     el.addEventListener("click", () => switchRole(el.dataset.role));
@@ -69,6 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Collapsible sidebar
   document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
     document.getElementById("app-shell").classList.toggle("sidebar-collapsed");
+    if (corridorCtrl) corridorCtrl.resizeMap();
   });
 
   // Dark / Light theme toggle
@@ -76,10 +87,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const html = document.documentElement;
     html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
     execCtrl.rerenderCharts();
+    if (corridorCtrl) corridorCtrl.refreshTileTheme();
   });
 
   checkoutCtrl.init();
   adminCtrl.init();
   execCtrl.init();
+  corridorCtrl.init();
   await agentCtrl.init();
 });

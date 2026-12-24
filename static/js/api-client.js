@@ -44,6 +44,9 @@ export const api = {
   searchHotels: (payload) =>
     request("/api/search", { method: "POST", body: payload }),
 
+  corridorSearch: (payload) =>
+    request("/api/corridor-search", { method: "POST", body: payload, roleOverride: "b2c" }),
+
   bookOffer: (payload) =>
     request("/api/book", { method: "POST", body: payload }),
 

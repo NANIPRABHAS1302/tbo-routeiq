@@ -20,6 +20,11 @@ from pydantic import BaseModel, Field
 from routeiq import BENCHMARK_LABEL, __version__
 from routeiq.auth import ResilientSupplierKeyManager, Role, verify_role_key
 from routeiq.cache_failover import FailoverCacheStore
+from routeiq.corridor import (
+    fetch_corridor_route,
+    filter_hotels_along_corridor,
+    resolve_endpoint,
+)
 from routeiq.db import init_db, list_hotels
 from routeiq.dedup import COMPATIBILITY_FIELDS, deduplicate_offers
 from routeiq.metrics import SYNTHETIC_LABEL, load_metrics
@@ -160,6 +165,21 @@ class SearchApiRequest(BaseModel):
     strategy: str | None = None
     sort_by: str = Field(default="ev", pattern=r"^(ev|price|stars)$")
     anchor_price: float | None = Field(default=150.0, gt=0.0)
+    seed: int = 42
+
+
+class CorridorSearchRequest(BaseModel):
+    origin: str = Field(default="Bengaluru", min_length=1)
+    destination: str = Field(default="Hyderabad", min_length=1)
+    buffer_km: float = Field(default=15.0, ge=5.0, le=50.0)
+    min_stars: int = Field(default=1, ge=1, le=5)
+    max_stars: int = Field(default=5, ge=1, le=5)
+    guests: int = Field(default=2, ge=1, le=10)
+    rooms: int = Field(default=1, ge=1, le=6)
+    checkin: str = "2027-02-15"
+    checkout: str = "2027-02-17"
+    currency: str = "INR"
+    strategy: str | None = None
     seed: int = 42
 
 
@@ -606,6 +626,239 @@ def api_search(
         "formula": "Score = P_book * ((1 - p_fail) * (sell_price - net_cost - fees - cancel_loss) - p_fail * failure_cost)",
     }
     return response_payload
+
+
+@app.post("/api/corridor-search")
+def api_corridor_search(
+    req: CorridorSearchRequest,
+    _role: Role | None = Depends(_require_roles({"b2c", "admin", "executive"})),
+) -> dict[str, Any]:
+    """Transit Corridor Stopover Search with OSRM highway routing (+ offline fallback) and RouteIQ 16->K evaluation."""
+    global _last_search_trace
+    if req.min_stars > req.max_stars:
+        raise HTTPException(
+            status_code=422,
+            detail="min_stars must be less than or equal to max_stars.",
+        )
+
+    db_path = _get_db_path()
+    use_kaggle = _use_kaggle_curated()
+    init_db(db_path, include_india_extended=True, include_kaggle_curated=use_kaggle)
+    all_hotels = list_hotels(
+        db_path,
+        include_india_extended=True,
+        include_kaggle_curated=use_kaggle,
+    )
+
+    try:
+        origin_pt = resolve_endpoint(req.origin, all_hotels)
+        dest_pt = resolve_endpoint(req.destination, all_hotels)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    route_info = fetch_corridor_route(origin_pt, dest_pt, osrm_timeout_s=2.5)
+    matched_hotels, junctions = filter_hotels_along_corridor(
+        all_hotels,
+        route_info["polyline"],
+        buffer_km=req.buffer_km,
+        min_stars=req.min_stars,
+        max_stars=req.max_stars,
+    )
+
+    req_id = f"corr-{uuid.uuid4().hex[:10]}"
+    strategy = req.strategy or _admin_config.default_strategy
+    nights = _compute_nights(req.checkin, req.checkout)
+
+    search_req = SearchRequest(
+        request_id=req_id,
+        hotel_id=matched_hotels[0]["hotel_code"] if matched_hotels else "HTL_BLR_001",
+        check_in=req.checkin,
+        check_out=req.checkout,
+        adults=req.guests,
+        children_ages=[],
+        currency=req.currency,
+        scenario="normal_replay",
+        anchor_price=150.0,
+    )
+    decision = _router.select_suppliers(
+        search_req,
+        strategy=strategy,
+        top_k=_admin_config.top_k,
+        consume_rpm=True,
+    )
+    rng = np.random.default_rng(req.seed)
+
+    # Cap total evaluated stopover cards cleanly while preserving every junction
+    max_cards = 120
+    if len(matched_hotels) > max_cards and junctions:
+        per_junc_cap = max(4, max_cards // len(junctions))
+        j_seen: dict[str, int] = {}
+        capped: list[dict[str, Any]] = []
+        overflow: list[dict[str, Any]] = []
+        for h in matched_hotels:
+            jname = h["junction"]
+            if j_seen.get(jname, 0) < per_junc_cap:
+                j_seen[jname] = j_seen.get(jname, 0) + 1
+                capped.append(h)
+            else:
+                overflow.append(h)
+        if len(capped) < max_cards:
+            capped.extend(overflow[: max_cards - len(capped)])
+        eval_hotels = capped
+    else:
+        eval_hotels = matched_hotels
+
+    stopover_cards: list[dict[str, Any]] = []
+    total_incompatible_merges = 0
+    total_true_dups = 0
+
+    for h_idx, h in enumerate(eval_hotels):
+        star = int(h["star_rating"])
+        base_night_inr = (1100.0 + star * 1650.0 + (h_idx % 7) * 290.0) * req.rooms
+        meal_plan = _MEAL_PLANS[(h_idx + star) % len(_MEAL_PLANS)]
+        refundable = (h_idx % 4) != 3
+        cancel_hrs = 24 if refundable and star <= 4 else (48 if refundable else 0)
+        room_base = _ROOM_TITLES[h_idx % len(_ROOM_TITLES)]
+
+        h_offers: list[Offer] = []
+        for s_idx, sid in enumerate(decision.selected_suppliers):
+            prof = next(p for p in _profiles if p.supplier_id == sid)
+            spread = float(rng.uniform(-0.07, 0.11))
+            per_night = round(base_night_inr * (1.0 + spread), 2)
+            total_sell = round(per_night * nights, 2)
+            net_cost = round(total_sell * float(rng.uniform(0.76, 0.87)), 2)
+            fees = round(total_sell * 0.025, 2)
+            cancel_loss = round(total_sell * (0.015 if refundable else 0.004), 2)
+            r_name = room_base if s_idx % 2 == 0 else room_base.replace("Room", "Rm")
+            off = Offer(
+                offer_id=f"{req_id}_{h['hotel_code']}_{sid}",
+                supplier_id=sid,
+                hotel_id=h["hotel_code"],
+                check_in=req.checkin,
+                check_out=req.checkout,
+                adults=req.guests,
+                children_ages=[],
+                room_name=r_name,
+                canonical_room_group=f"{h['hotel_code']}_{meal_plan}_{refundable}",
+                meal_plan=meal_plan,
+                refundable=refundable,
+                cancel_deadline_hrs=cancel_hrs,
+                bed_type="king" if h_idx % 2 == 0 else "queen",
+                view="city",
+                smoking=False,
+                accessible=(h_idx % 3 == 0),
+                currency=req.currency,
+                tax_inclusive=True,
+                sell_price=total_sell,
+                net_cost=net_cost,
+                fees=fees,
+                cancel_loss=cancel_loss,
+                failure_cost=round(total_sell * 0.06, 2),
+                p_book=float(
+                    np.clip(0.22 + (star - 3) * 0.05 + rng.uniform(-0.03, 0.04), 0.1, 0.6)
+                ),
+                p_fail=round(1.0 - prof.base_reliability, 4),
+                anchor_price=round(base_night_inr * nights, 2),
+                latency_ms=round(prof.base_latency_ms * float(rng.uniform(0.85, 1.35)), 1),
+            )
+            h_offers.append(off)
+            _store.put_offer(off)
+
+        h_dedup = deduplicate_offers(
+            h_offers,
+            similarity_threshold=_admin_config.similarity_threshold,
+            enforce_hard_compatibility=True,
+        )
+        total_incompatible_merges += h_dedup.incompatible_merge_count
+        total_true_dups += h_dedup.true_duplicate_count
+
+        h_ranked = rank_offers(
+            h_offers,
+            anchor_price=round(base_night_inr * nights, 2),
+            max_premium_ratio=_admin_config.max_premium_ratio,
+            min_margin_pct=_admin_config.min_margin_pct,
+            customer_price_cap=_admin_config.customer_price_cap,
+        )
+        offer_by_id = {o.offer_id: o for o in h_offers}
+        top_ranked = h_ranked[0]
+        best_offer = offer_by_id[top_ranked.offer_id]
+        backup_offers = [offer_by_id[r.offer_id] for r in h_ranked[1:3]]
+
+        stopover_cards.append(
+            {
+                "hotel_code": h["hotel_code"],
+                "hotel_name": h["hotel_name"],
+                "city_name": h["city_name"],
+                "state": h.get("state", ""),
+                "mandal_locality": h.get("mandal_locality", ""),
+                "country_name": h.get("country_name", ""),
+                "data_source": h.get("data_source", "SYNTHETIC"),
+                "star_rating": star,
+                "address": h["address"],
+                "lat": h["lat"],
+                "lon": h["lon"],
+                "facilities": h["facilities"],
+                "junction": h["junction"],
+                "corridor_km": h["corridor_km"],
+                "detour_km": h["detour_km"],
+                "nights": nights,
+                "rooms": req.rooms,
+                "compared_suppliers_count": len(decision.selected_suppliers),
+                "total_suppliers": len(_supplier_ids),
+                "room_name": best_offer.room_name,
+                "meal_plan": best_offer.meal_plan,
+                "refundable": best_offer.refundable,
+                "cancel_deadline_hrs": best_offer.cancel_deadline_hrs,
+                "currency": best_offer.currency,
+                "tax_inclusive": best_offer.tax_inclusive,
+                "total_price": best_offer.sell_price,
+                "per_night_price": round(best_offer.sell_price / nights, 2),
+                "ev_score": top_ranked.score,
+                "reliability_pct": round((1.0 - best_offer.p_fail) * 100.0, 1),
+                "p_fail": best_offer.p_fail,
+                "winning_supplier": best_offer.supplier_id,
+                "best_offer": best_offer.model_dump(),
+                "backup_offers": [b.model_dump() for b in backup_offers],
+            }
+        )
+
+    # Recompute junction hotel_counts to match returned cards
+    card_junc_counts: dict[str, int] = {}
+    for c in stopover_cards:
+        card_junc_counts[c["junction"]] = card_junc_counts.get(c["junction"], 0) + 1
+    for j in junctions:
+        j["shown_count"] = card_junc_counts.get(j["junction"], 0)
+
+    _last_search_trace = {
+        "request_id": req_id,
+        "city": f"{route_info['origin']['name']} -> {route_info['destination']['name']}",
+        "routing": decision.model_dump(),
+        "dedup": {
+            "true_duplicate_count": total_true_dups,
+            "incompatible_merge_count": total_incompatible_merges,
+            "hard_compatibility_fields": list(COMPATIBILITY_FIELDS),
+        },
+        "ev_ranking": [],
+        "formula": "Score = P_book * ((1 - p_fail) * (sell_price - net_cost - fees - cancel_loss) - p_fail * failure_cost)",
+    }
+
+    return {
+        "data_label": SYNTHETIC_LABEL,
+        "synthetic_pricing": True,
+        "request_id": req_id,
+        "nights": nights,
+        "buffer_km": req.buffer_km,
+        "route": route_info,
+        "routing": decision.model_dump(),
+        "dedup": {
+            "true_duplicate_count": total_true_dups,
+            "incompatible_merge_count": total_incompatible_merges,
+        },
+        "total_matched": len(matched_hotels),
+        "returned_count": len(stopover_cards),
+        "junctions": junctions,
+        "hotels": stopover_cards,
+    }
 
 
 @app.get("/api/ops/suppliers")

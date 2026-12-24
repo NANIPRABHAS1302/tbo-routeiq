@@ -37,6 +37,10 @@
           <span class="nav-dot dot-success"></span>
           <span class="nav-label">Travel Agent Portal</span>
         </button>
+        <button class="nav-item" data-role="corridor" type="button">
+          <span class="nav-dot dot-crimson"></span>
+          <span class="nav-label">Transit Route Search</span>
+        </button>
         <button class="nav-item" data-role="admin" type="button">
           <span class="nav-dot dot-warning"></span>
           <span class="nav-label">Admin / Ops Console</span>
@@ -78,6 +82,7 @@
         <div class="topbar-right">
           <div class="role-switcher" role="tablist" aria-label="Role Switcher">
             <button type="button" class="role-pill active" data-role="b2c" role="tab" aria-selected="true">b2c · Agent</button>
+            <button type="button" class="role-pill" data-role="corridor" role="tab" aria-selected="false">corridor · Transit</button>
             <button type="button" class="role-pill" data-role="admin" role="tab" aria-selected="false">admin · Ops</button>
             <button type="button" class="role-pill" data-role="executive" role="tab" aria-selected="false">executive · Hub</button>
           </div>
@@ -241,6 +246,174 @@
 
           <!-- Hotel List / Loading Skeletons -->
           <div id="agent-hotel-list" class="hotel-list"></div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- TRANSIT CORRIDOR STOPOVER SEARCH (corridor)                  -->
+        <!-- ============================================================ -->
+        <section id="view-corridor" class="role-view" aria-label="Transit Corridor Stopover Search">
+          <div class="corridor-workspace">
+            <!-- Left Corridor Controls Sidebar -->
+            <aside class="card corridor-controls" aria-label="Corridor Route Filters">
+              <div class="corridor-head">
+                <span class="badge badge-crimson">TRANSIT CORRIDOR ENGINE</span>
+                <h2>Route Stopover Search</h2>
+                <p class="muted">Find highway stopovers with live RouteIQ 16 &rarr; K supplier pricing &amp; 1-hop failover.</p>
+              </div>
+
+              <!-- Quick Route Presets -->
+              <div class="corridor-presets">
+                <span class="corridor-mini-label">Quick Route Presets</span>
+                <div class="preset-chips">
+                  <button type="button" class="preset-chip active" data-origin="Bengaluru" data-dest="Hyderabad" data-buffer="25">Bengaluru &rarr; Hyderabad (NH 44)</button>
+                  <button type="button" class="preset-chip" data-origin="Bengaluru" data-dest="Goa" data-buffer="25">Bengaluru &rarr; Goa</button>
+                  <button type="button" class="preset-chip" data-origin="Mumbai" data-dest="Pune" data-buffer="20">Mumbai &rarr; Pune</button>
+                  <button type="button" class="preset-chip" data-origin="Chennai" data-dest="Bengaluru" data-buffer="25">Chennai &rarr; Bengaluru</button>
+                </div>
+              </div>
+
+              <form id="corridor-search-form" class="corridor-form" novalidate>
+                <div class="corridor-endpoints">
+                  <label class="field">
+                    <span>Origin (City or lat,lng)</span>
+                    <input type="text" id="corridor-origin" list="corridor-city-list" value="Bengaluru" placeholder="e.g., Bengaluru" required />
+                  </label>
+                  <button type="button" id="btn-corridor-swap" class="icon-btn corridor-swap-btn" title="Swap origin and destination" aria-label="Swap origin and destination">&#8645;</button>
+                  <label class="field">
+                    <span>Destination (City or lat,lng)</span>
+                    <input type="text" id="corridor-destination" list="corridor-city-list" value="Hyderabad" placeholder="e.g., Hyderabad" required />
+                  </label>
+                </div>
+                <datalist id="corridor-city-list"></datalist>
+
+                <div class="corridor-slider-field">
+                  <div class="slider-head">
+                    <span>Stopover Buffer Radius</span>
+                    <strong id="corridor-buffer-val" class="mono-num">25 km</strong>
+                  </div>
+                  <input type="range" id="corridor-buffer" min="5" max="50" step="1" value="25" />
+                  <div class="slider-ticks"><span>5 km</span><span>15 km</span><span>30 km</span><span>50 km</span></div>
+                </div>
+
+                <div class="corridor-row-2">
+                  <label class="field">
+                    <span>Check-in</span>
+                    <input type="date" id="corridor-checkin" value="2027-02-15" required />
+                  </label>
+                  <label class="field">
+                    <span>Check-out</span>
+                    <input type="date" id="corridor-checkout" value="2027-02-17" required />
+                  </label>
+                </div>
+
+                <div class="corridor-row-3">
+                  <label class="field">
+                    <span>Guests</span>
+                    <select id="corridor-guests">
+                      <option value="1">1</option>
+                      <option value="2" selected>2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Min ★</span>
+                    <select id="corridor-min-stars">
+                      <option value="1" selected>1★</option>
+                      <option value="2">2★</option>
+                      <option value="3">3★</option>
+                      <option value="4">4★</option>
+                      <option value="5">5★</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Max ★</span>
+                    <select id="corridor-max-stars">
+                      <option value="1">1★</option>
+                      <option value="2">2★</option>
+                      <option value="3">3★</option>
+                      <option value="4">4★</option>
+                      <option value="5" selected>5★</option>
+                    </select>
+                  </label>
+                </div>
+
+                <button type="submit" id="btn-corridor-search" class="btn btn-primary corridor-submit-btn">
+                  Search Corridor Hotels
+                </button>
+              </form>
+
+              <!-- Live RouteIQ 16 -> K Summary Badge -->
+              <div id="corridor-routing-badge" class="corridor-routing-badge" aria-live="polite">
+                <div class="crb-top">
+                  <span class="badge badge-success" id="corridor-sup-pill">16 &rarr; 5 Suppliers</span>
+                  <span class="badge badge-info" id="corridor-source-pill">OSRM Highway</span>
+                </div>
+                <p id="corridor-routing-meta" class="muted">Ready to evaluate corridor stopovers via RouteIQ Adaptive Router.</p>
+              </div>
+
+              <!-- Interactive Junction Stops -->
+              <div class="corridor-junctions-box">
+                <div class="junction-box-head">
+                  <span class="corridor-mini-label">Interactive Junction Stops</span>
+                  <div class="junc-quick-btns">
+                    <button type="button" id="btn-junc-all" class="btn-link">All</button>
+                    <button type="button" id="btn-junc-mid" class="btn-link">Mid-Stops</button>
+                  </div>
+                </div>
+                <div id="corridor-junction-list" class="junction-list">
+                  <p class="muted">Run a corridor search to discover ordered highway stops.</p>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Main Interactive Dark Map Panel -->
+            <div class="card corridor-map-panel">
+              <div class="panel-header corridor-map-head">
+                <div>
+                  <h3 id="corridor-map-title">Transit Corridor Map</h3>
+                  <p id="corridor-map-subtitle" class="muted">Highway polyline, toggleable buffer zone, junction markers &amp; clickable 1★–5★ pins.</p>
+                </div>
+                <div class="corridor-map-actions">
+                  <label class="filter-toggle">
+                    <input type="checkbox" id="corridor-toggle-buffer" checked />
+                    <span>Buffer Overlay</span>
+                  </label>
+                  <button type="button" id="btn-corridor-fit" class="btn btn-ghost btn-sm">Fit Route</button>
+                </div>
+              </div>
+              <div class="corridor-map-legend">
+                <span class="legend-item"><i class="corridor-line-swatch"></i>Highway Corridor</span>
+                <span class="legend-item"><i class="dot dot-info"></i>Junction Stop</span>
+                <span class="legend-item"><i class="dot dot-warning"></i>4★–5★ Stay</span>
+                <span class="legend-item"><i class="dot dot-success"></i>1★–3★ Stay</span>
+              </div>
+              <div id="corridor-map-canvas" class="corridor-map-canvas"></div>
+              <div id="corridor-map-fallback" class="map-fallback-grid" hidden></div>
+            </div>
+          </div>
+
+          <!-- Bottom Stopover Results Grid -->
+          <div class="corridor-results-section">
+            <div class="results-toolbar">
+              <div>
+                <h3 id="corridor-results-heading">Corridor Stopover Hotels</h3>
+                <span id="corridor-results-sub" class="muted">Select junctions in the sidebar or click any map pin to inspect stays.</span>
+              </div>
+              <div class="toolbar-actions">
+                <label class="filter-chip">
+                  <span>Sort Stopovers</span>
+                  <select id="corridor-sort">
+                    <option value="km" selected>Along Route (KM Order)</option>
+                    <option value="price">Lowest Total Price</option>
+                    <option value="ev">RouteIQ Recommended EV</option>
+                    <option value="stars">Highest Star Rating</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div id="corridor-hotel-grid" class="corridor-card-grid"></div>
+          </div>
         </section>
 
         <!-- ============================================================ -->
