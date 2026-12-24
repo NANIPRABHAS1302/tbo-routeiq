@@ -531,6 +531,54 @@
             </div>
           </div>
 
+          <!-- TBO Live API Settings (Read-Only Sandbox Hotel API v2.1) -->
+          <div class="card panel tbo-settings-card" id="admin-tbo-settings-panel">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-crimson">TBO SANDBOX HOTEL API v2.1 · READ-ONLY SEARCH</span>
+                <h2 style="margin-top:0.35rem;">TBO Live API Settings</h2>
+                <p class="muted">Configure optional TBO Sandbox Basic Auth credentials (4s timeout, read-only Search/Test; auto-falls back to 1,651-hotel synthetic layer on any error).</p>
+              </div>
+              <div class="tbo-status-badges">
+                <span id="tbo-status-badge" class="badge badge-neutral">NOT_CONFIGURED</span>
+                <span id="tbo-latency-badge" class="badge badge-info">Latency: —</span>
+              </div>
+            </div>
+            <form id="tbo-settings-form" novalidate>
+              <div class="tbo-form-grid">
+                <label class="field">
+                  <span>API Base URL</span>
+                  <input type="url" id="tbo-base-url" placeholder="https://api.tbotechnology.in/TBOHolidays_HotelAPI" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>Username <small id="tbo-user-masked-hint" class="muted"></small></span>
+                  <input type="text" id="tbo-username" placeholder="Sandbox API username" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>Password</span>
+                  <div class="tbo-pw-wrap">
+                    <input type="password" id="tbo-password" placeholder="Leave blank to keep stored password" autocomplete="new-password" />
+                    <button type="button" id="btn-tbo-toggle-pw" class="icon-btn tbo-eye-btn" aria-label="Show or hide password" title="Show / Hide password">&#128065;</button>
+                  </div>
+                </label>
+                <div class="field tbo-toggle-field">
+                  <span>Enable Live TBO Sandbox</span>
+                  <label class="tbo-switch" for="tbo-enabled">
+                    <input type="checkbox" id="tbo-enabled" />
+                    <span class="tbo-slider" aria-hidden="true"></span>
+                    <span id="tbo-enabled-label" class="tbo-switch-text">Synthetic Fallback</span>
+                  </label>
+                </div>
+              </div>
+              <div class="row-actions" style="margin-top:0.75rem;">
+                <button type="submit" id="btn-tbo-save" class="btn btn-primary btn-sm">Save Settings</button>
+                <button type="button" id="btn-tbo-test" class="btn btn-ghost btn-sm">Test Connection</button>
+                <span class="muted" style="font-size:0.74rem;">Credentials persist only to local git-ignored <code>.env</code>; never exposed in GET responses.</span>
+              </div>
+              <div id="tbo-settings-feedback" class="feedback-banner" hidden role="alert"></div>
+            </form>
+          </div>
+
           <!-- 16-Supplier Health & RPM Matrix -->
           <div class="card panel">
             <div class="panel-header">

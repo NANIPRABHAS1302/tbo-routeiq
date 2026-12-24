@@ -2475,3 +2475,118 @@ summary:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==================== TBO LIVE API SETTINGS PANEL ==================== */
+.tbo-settings-card {
+  border-top: 2px solid #E11D48;
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.05) 0%, #121824 28%);
+}
+
+.tbo-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.tbo-form-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  gap: 0.85rem;
+  align-items: end;
+}
+
+.tbo-pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tbo-pw-wrap input {
+  width: 100%;
+  padding-right: 2.4rem;
+}
+
+.tbo-eye-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tbo-toggle-field {
+  min-width: 190px;
+}
+
+.tbo-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  min-height: 38px;
+  user-select: none;
+}
+
+.tbo-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.tbo-slider {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  background: #263143;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+  flex-shrink: 0;
+}
+
+.tbo-slider::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #F8FAFC;
+  transition: transform 180ms ease;
+}
+
+.tbo-switch input:checked + .tbo-slider {
+  background: #E11D48;
+  border-color: #FB436B;
+}
+
+.tbo-switch input:checked + .tbo-slider::after {
+  transform: translateX(20px);
+}
+
+.tbo-switch-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #F8FAFC;
+}
+
+@media (max-width: 1024px) {
+  .tbo-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tbo-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

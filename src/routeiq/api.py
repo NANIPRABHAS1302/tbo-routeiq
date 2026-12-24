@@ -47,6 +47,14 @@ from routeiq.simulator import (
     build_supplier_profiles,
     run_simulation,
 )
+from routeiq.tbo_client import (
+    TBOConfig,
+    get_tbo_settings_view,
+    load_tbo_config,
+    persist_tbo_config_to_dotenv,
+    search_tbo_hotels,
+    test_tbo_connection,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_DIR = REPO_ROOT / "static"
@@ -93,6 +101,7 @@ def _make_runtime_state():
 
 
 _rate_limiter, _key_manager, _router, _store = _make_runtime_state()
+_tbo_config: TBOConfig = load_tbo_config()
 _last_search_trace: dict[str, Any] = {}
 
 
@@ -703,11 +712,24 @@ def api_search(
         "verified_suite_claim": "0 false merges across 580 synthetic pairs (pytest Phase 1)",
     }
 
+    live_tbo_offers, tbo_meta = search_tbo_hotels(
+        _tbo_config,
+        check_in=req.check_in,
+        check_out=req.check_out,
+        adults=req.adults,
+        children_ages=req.children_ages,
+        currency=req.currency,
+    )
+
     response_payload = {
         "data_label": SYNTHETIC_LABEL,
         "synthetic": True,
         "request_id": req_id,
         "nights": nights,
+        "tbo_sandbox": {
+            **tbo_meta,
+            "offers": [o.model_dump() for o in live_tbo_offers],
+        },
         "routing": decision.model_dump(),
         "dedup": dedup_summary,
         "ranked_offers": [r.model_dump() for r in ranked],
@@ -1248,4 +1270,64 @@ def update_admin_config(
         "status": "updated",
         "data_label": SYNTHETIC_LABEL,
         "config": _admin_config.model_dump(),
+    }
+
+
+class TBOSettingsRequest(BaseModel):
+    base_url: str = Field(default="", max_length=300)
+    username: str = Field(default="", max_length=160)
+    password: str = Field(default="", max_length=256)
+    enabled: bool = False
+
+
+class TBOTestRequest(BaseModel):
+    sample_hotel_code: str = Field(default="1345320", max_length=40)
+
+
+@app.get("/api/tbo-settings")
+def get_tbo_settings(
+    _role: Role | None = Depends(_require_roles({"admin", "executive"})),
+) -> dict[str, Any]:
+    """Return redacted TBO Live Sandbox settings & status (NEVER exposes raw password)."""
+    return get_tbo_settings_view(_tbo_config)
+
+
+@app.post("/api/tbo-settings")
+def update_tbo_settings(
+    payload: TBOSettingsRequest,
+    _role: Role | None = Depends(_require_roles({"admin"})),
+) -> dict[str, Any]:
+    """Update runtime TBO Sandbox settings in memory and persist to git-ignored local `.env` if writable."""
+    _tbo_config.base_url = payload.base_url.strip().rstrip("/")
+    if payload.username.strip():
+        _tbo_config.username = payload.username.strip()
+    elif not payload.base_url.strip():
+        _tbo_config.username = ""
+    if payload.password.strip():
+        _tbo_config.password = payload.password.strip()
+    elif not payload.base_url.strip():
+        _tbo_config.password = ""
+    _tbo_config.enabled = bool(payload.enabled)
+    _tbo_config.last_check_ok = None
+    _tbo_config.last_check_status = "updated_not_tested"
+
+    persisted = persist_tbo_config_to_dotenv(_tbo_config)
+    return {
+        "status": "updated",
+        "persisted_to_local_env": persisted,
+        **get_tbo_settings_view(_tbo_config),
+    }
+
+
+@app.post("/api/tbo-test")
+def run_tbo_connection_test(
+    payload: TBOTestRequest | None = None,
+    _role: Role | None = Depends(_require_roles({"admin"})),
+) -> dict[str, Any]:
+    """Safe, read-only 4s httpx Basic Auth test against `{base_url}/Search` (never calls Book/Cancel)."""
+    sample = payload.sample_hotel_code if payload else "1345320"
+    res = test_tbo_connection(_tbo_config, sample_hotel_code=sample)
+    return {
+        **res,
+        "mode": _tbo_config.mode,
     }
