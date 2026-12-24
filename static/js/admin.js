@@ -159,11 +159,11 @@ export function createAdminController({ onToast }) {
         .join("");
       container.innerHTML = `
         <div class="row-actions" style="margin-bottom:0.65rem;">
-          <span class="badge badge-success">0 false merges across 580 synthetic pairs</span>
+          <span class="badge badge-success">0/580 pairs + 0/58 Step 2 holdout (100% P / 100% R)</span>
           <span class="badge badge-info">Backend: ${esc(d.backend || "tfidf_fallback")}</span>
           <span class="badge badge-warning">Incompatible Attempts Blocked: ${d.incompatible_merge_attempts ?? 0}</span>
         </div>
-        <p style="margin:0 0 0.5rem;"><strong>14 Mandatory Hard Commercial Fields:</strong> ${fields}</p>
+        <p style="margin:0 0 0.5rem;"><strong>14 Mandatory Hard Fields + <code>payment_terms</code> + Negation / View-Tier / Unknown-Status Guards:</strong> ${fields}</p>
         <p style="margin:0 0 0.35rem;"><strong>Near-Miss Gate Verification:</strong></p>
         <ul class="terms-list">${traps || "<li>Hard attribute gate verified active on all room clusters.</li>"}</ul>
       `;

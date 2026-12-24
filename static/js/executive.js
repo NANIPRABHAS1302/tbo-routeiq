@@ -1,7 +1,7 @@
 /**
  * Main / Executive Hub (executive) module.
  * Powered exclusively by GET /api/metrics (data/outputs/metrics.json).
- * Never fabricates unavailable metrics.
+ * Displays Step 1 upgraded measurement metrics & Step 2 safety holdout badges.
  */
 
 import { api } from "./api-client.js";
@@ -27,47 +27,128 @@ function downloadFile(filename, content, mime) {
 export function createExecutiveController({ onToast }) {
   let cachedMetrics = null;
 
-  function renderPillarCards(pillars) {
+  function renderPillarCards(data) {
     const grid = document.getElementById("exec-pillar-grid");
+    const pillars = data.pillars;
+    const ext = data.extended || {};
+    const baselines = data.baselines || {};
+    const abl = data.ablation_details || {};
+
+    const decayExt = baselines.routeiq_decaying_eps?.extended;
+    const noFoExt = abl.no_failover?.extended;
+    const noEvExt = abl.no_ev_ranker?.extended;
+    const allSupThr = baselines.all_suppliers?.pillars?.performance?.rpm_throttle_count?.mean;
+
+    const realised1k = ext.realised_profit_per_1k_searches?.mean;
+    const exactOracle = ext.exact_oracle_match_pct?.mean;
+    const cheapestRecall = ext.cheapest_offer_recall_pct?.mean;
+    const grossMgn = ext.gross_confirmed_margin_pct?.mean;
+    const decayReal1k = decayExt?.realised_profit_per_1k_searches?.mean;
+    const noFoReal1k = noFoExt?.realised_profit_per_1k_searches?.mean;
+    const noEvReal1k = noEvExt?.realised_profit_per_1k_searches?.mean;
+
+    const realisedTip =
+      realised1k !== undefined
+        ? `Realised booking profit subtracting failure_cost per 1k searches. routeiq_decaying_eps: ₹${(
+            decayReal1k ?? 0
+          ).toFixed(0)} | no_failover: ₹${(noFoReal1k ?? 0).toFixed(0)} | no_ev_ranker: ₹${(
+            noEvReal1k ?? 0
+          ).toFixed(0)}`
+        : "Realised booking profit subtracting failure_cost per 1k searches";
+
     const cards = [
       {
         title: "Performance Pillar",
         rows: [
-          ["Search p50 Latency", `${pillars.performance.search_p50_latency_ms.mean.toFixed(0)} ms`],
-          ["Search p95 Latency", `${pillars.performance.search_p95_latency_ms.mean.toFixed(0)} ms`],
-          ["Search p99 Latency", `${pillars.performance.search_p99_latency_ms.mean.toFixed(0)} ms`],
-          ["RPM Utilization", `${pillars.performance.supplier_rpm_utilization_pct.mean.toFixed(1)}%`],
-          ["RPM Throttles", `${pillars.performance.rpm_throttle_count.mean.toFixed(1)}`],
+          ["Search p50 Latency", `${pillars.performance.search_p50_latency_ms.mean.toFixed(0)} ms`, "Median end-to-end search latency"],
+          ["Search p95 Latency", `${pillars.performance.search_p95_latency_ms.mean.toFixed(0)} ms`, "95th percentile end-to-end latency"],
+          ["Search p99 Latency", `${pillars.performance.search_p99_latency_ms.mean.toFixed(0)} ms`, "99th percentile tail latency"],
+          ["RPM Utilization", `${pillars.performance.supplier_rpm_utilization_pct.mean.toFixed(1)}%`, "Mean supplier token-bucket RPM utilization"],
+          [
+            "RPM Throttles (Sep.)",
+            `${pillars.performance.rpm_throttle_count.mean.toFixed(1)}`,
+            `Counted separately, NEVER as calls saved. Throttled all_suppliers broadcast: ${(
+              allSupThr ?? 0
+            ).toFixed(1)} throttles/seed`,
+          ],
         ],
       },
       {
         title: "AI / ML Pillar",
         rows: [
-          ["Dup Precision", `${(pillars.ai_ml.duplicate_precision.mean * 100).toFixed(1)}%`, "TP / (TP + FP) on labelled offer pairs"],
-          ["Dup Recall", `${(pillars.ai_ml.duplicate_recall.mean * 100).toFixed(1)}%`, "TP / (TP + FN) on labelled offer pairs"],
-          ["False Merge Count", `${pillars.ai_ml.false_merge_count.mean.toFixed(0)}`, "0 false merges across 30-seed benchmark & 580-pair stress test"],
-          ["Best-Offer Coverage", `${(pillars.ai_ml.best_offer_coverage_recall.mean * 100).toFixed(1)}%`, "Fraction of searches where selected top-5 covers >=92% of 16-supplier oracle EV"],
-          ["Bandit Drift Delta", `${pillars.ai_ml.bandit_adaptation_score.mean.toFixed(1)}%`, "Post-drift vs pre-drift EV % change on supplier_drift steps (negative reflects exogenous -0.25 tier-0 reliability shock; see docs/BENCHMARK_AUDIT.md)"],
+          [
+            "Dedup (580 + 58 Holdout)",
+            "0 False Merges",
+            "0/580 Phase 1 pairs + 0/58 independent Step 2 holdout (100% precision, 100% recall; negation, view-tier, unknown-status & payment_terms guards)",
+          ],
+          [
+            "Exact-Oracle Match",
+            exactOracle !== undefined ? `${exactOracle.toFixed(1)}%` : "N/A",
+            "Matches unthrottled 16-supplier oracle winner exactly",
+          ],
+          [
+            "Cheapest-Offer Recall",
+            cheapestRecall !== undefined ? `${cheapestRecall.toFixed(1)}%` : "N/A",
+            "Same commercial room & terms across all 16 unthrottled suppliers",
+          ],
+          [
+            "Coverage (≥92% EV)",
+            `${(pillars.ai_ml.best_offer_coverage_recall.mean * 100).toFixed(1)}%`,
+            "Searches reaching >=92% of unthrottled 16-supplier oracle base EV",
+          ],
+          [
+            "Decaying ε vs Fixed",
+            decayReal1k !== undefined ? `₹${decayReal1k.toFixed(0)} / 1k` : "N/A",
+            `routeiq_decaying_eps (0.20->0.03 floor) Realised Profit/1k vs routeiq_full (fixed 0.12): ₹${(
+              realised1k ?? 0
+            ).toFixed(0)}`,
+          ],
         ],
       },
       {
         title: "Engineering Pillar",
         rows: [
-          ["Timeout Rate", `${pillars.engineering.timeout_rate_pct.mean.toFixed(2)}%`, "Supplier calls hitting >=1800 ms timeout / total supplier calls"],
-          ["Circuit Trips", `${pillars.engineering.circuit_breaker_trips.mean.toFixed(1)}`, "Mean circuit-breaker openings per 30-search seed"],
-          ["1-Hop Failover Rec.", `${pillars.engineering.failover_recovery_rate_pct.mean.toFixed(1)}%`, "Confirmed 1-hop failover bookings / primary checkout failures"],
-          ["API Key Failovers", `${pillars.engineering.api_key_failover_count.mean.toFixed(1)}`, "Automatic primary->secondary key switches on simulated HTTP 401/429"],
-          ["Cache Hit Rate", `${pillars.engineering.cache_hit_rate_pct.mean.toFixed(1)}%`, "Compatible non-expired cache lookups found / total cache lookups"],
+          ["Timeout Rate", `${pillars.engineering.timeout_rate_pct.mean.toFixed(2)}%`, "Supplier calls hitting >=1800 ms timeout / dispatched calls"],
+          ["Circuit Trips", `${pillars.engineering.circuit_breaker_trips.mean.toFixed(1)}`, "Mean circuit-breaker openings per seed"],
+          [
+            "1-Hop Failover Rec.",
+            `${pillars.engineering.failover_recovery_rate_pct.mean.toFixed(1)}%`,
+            "Strict 1-hop backup revalidation; hardened against backup failure, backup ambiguous timeout & reprice consent",
+          ],
+          ["API Key Failovers", `${pillars.engineering.api_key_failover_count.mean.toFixed(1)}`, "Automatic primary->secondary key switches on HTTP 401/429"],
+          ["Cache Hit Rate", `${pillars.engineering.cache_hit_rate_pct.mean.toFixed(1)}%`, "Compatible non-expired cache lookups found / total lookups"],
         ],
       },
       {
         title: "Business Pillar",
         rows: [
-          ["Supplier Calls Saved", `${pillars.business.supplier_calls_saved_pct.mean.toFixed(1)}%`, "(1 - avg_supplier_calls / 16) * 100"],
-          ["Supplier L2B (Calls/Book)", `${pillars.business.look_to_book_ratio.mean.toFixed(1)} : 1`, "Total supplier API search calls / confirmed bookings (NOT customer searches per booking; customer searches/booking is ~3.35:1)"],
-          ["Conversion Rate", `${pillars.business.conversion_rate_pct.mean.toFixed(1)}%`, "Confirmed bookings / total searches * 100"],
-          ["EV / 1k Searches", `₹${pillars.business.expected_net_contribution_per_1k_searches.mean.toFixed(0)}`, "Mean top-ranked conditional Expected Net Contribution * 1,000 searches"],
-          ["Kept Margin %", `${pillars.business.kept_margin_pct.mean.toFixed(1)}%`, "Sum(sell - net_cost - fees - cancel_loss) / Sum(sell_price) on confirmed bookings"],
+          [
+            "Supplier Calls Saved",
+            `${pillars.business.supplier_calls_saved_pct.mean.toFixed(1)}%`,
+            "Intentionally avoided calls only: (1 - attempted_calls / 16) * 100 (RPM throttles excluded)",
+          ],
+          [
+            "Supplier L2B (Calls/Book)",
+            `${pillars.business.look_to_book_ratio.mean.toFixed(1)} : 1`,
+            "Dispatched supplier API calls / confirmed bookings (NOT customer searches/booking ~3.35:1)",
+          ],
+          [
+            "Realised Profit / 1k",
+            realised1k !== undefined ? `₹${realised1k.toFixed(0)}` : "N/A",
+            realisedTip,
+          ],
+          [
+            "Realised Kept Margin",
+            `${pillars.business.kept_margin_pct.mean.toFixed(2)}%`,
+            `Net profit after subtracting failure_cost / realised sell price (Gross confirmed margin before failure_cost: ${(
+              grossMgn ?? pillars.business.kept_margin_pct.mean
+            ).toFixed(2)}%)`,
+          ],
+          [
+            "Base EV / 1k Searches",
+            `₹${pillars.business.expected_net_contribution_per_1k_searches.mean.toFixed(0)}`,
+            "Pure conditional EV (base_score); soft premium_penalty is kept in rank_score only",
+          ],
         ],
       },
     ];
@@ -120,40 +201,51 @@ export function createExecutiveController({ onToast }) {
     if (!tbody || !note) return;
 
     const p = metricsData?.pillars;
+    const abl = metricsData?.ablation_details || {};
+    const baselines = metricsData?.baselines || {};
     const callsSaved = p ? `${p.business.supplier_calls_saved_pct.mean.toFixed(1)}%` : "68.8%";
-    const p95 = p ? `${p.performance.search_p95_latency_ms.mean.toFixed(0)} ms` : "834 ms";
+    const p95 = p ? `${p.performance.search_p95_latency_ms.mean.toFixed(0)} ms` : "740 ms";
+    const allP95 = baselines.all_suppliers
+      ? `${baselines.all_suppliers.pillars.performance.search_p95_latency_ms.mean.toFixed(0)} ms`
+      : "1,405 ms";
     const foRec = p ? `${p.engineering.failover_recovery_rate_pct.mean.toFixed(0)}%` : "100%";
+    const realFull = metricsData?.extended?.realised_profit_per_1k_searches?.mean;
+    const realNoFo = abl.no_failover?.extended?.realised_profit_per_1k_searches?.mean;
+    const foDiff =
+      realFull !== undefined && realNoFo !== undefined
+        ? ` (+₹${(realFull - realNoFo).toFixed(0)}/1k vs no_failover)`
+        : "";
 
     const rows = [
       [
         "Double Charges on Timeout",
-        "Blind client/gateway retries during ambiguous supplier timeouts",
-        "Deterministic idempotency_key deduplication + AMBIGUOUS_CHECK status pause",
+        "Blind client/gateway retries during ambiguous primary or backup timeouts",
+        "Deterministic idempotency_key deduplication + AMBIGUOUS_CHECK on primary AND backup timeouts",
         "0 double bookings · DUPLICATE_REPLAY verified",
       ],
       [
         "Hidden Taxes & Checkout Price Jumps",
-        "Ex-tax teaser fares or silent checkout repricing",
-        "Tax-inclusive total display + live revalidation surfacing explicit price_delta consent",
+        "Ex-tax teaser fares or silent checkout/failover repricing",
+        "Tax-inclusive totals + live revalidation surfacing upward & downward price_delta consent",
         "PRICE_CHANGED_CONFIRM_REQUIRED gate active",
       ],
       [
         "Overbooking / Primary Failure Drop-Off",
         "Hard checkout error forcing user back to search",
-        "TTL backup cache fingerprint + 1-hop live-revalidated supplier failover",
-        `${foRec} 1-hop failover recovery (synthetic)`,
+        "TTL backup cache fingerprint + strict 1-hop live-revalidated failover (safe stop if backup fails)",
+        `${foRec} 1-hop recovery${foDiff}`,
       ],
       [
         "Mismatched Duplicate Room Merges",
-        "Fuzzy title matching merges Non-Ref RO with Refundable BB",
-        "14-field hard commercial compatibility gate + adversarial near-miss guard",
-        "0 false merges across 580 synthetic room pairs",
+        "Fuzzy title matching merges Non-Ref RO / No-Balcony / Unknown status with Refundable BB",
+        "14-field hard gate + payment_terms + negation/view-tier/unknown-status guards",
+        "0/580 pairs + 0/58 Step 2 holdout (100% P / 100% R)",
       ],
       [
         "Slow Fan-Out & API Quota Exhaustion",
         "Unbounded all-supplier fan-out causing high L2B & 429 throttles",
-        "LightGBM + bounded ε-greedy Top-5 routing + RPM token buckets + 401/429 key failover",
-        `${callsSaved} calls saved · p95 ${p95} (vs 1,405 ms fan-out)`,
+        "LightGBM + decaying ε-greedy Top-5 routing + RPM token buckets + 401/429 key failover",
+        `${callsSaved} calls saved · p95 ${p95} (vs ${allP95} fan-out)`,
       ],
     ];
 
@@ -194,10 +286,10 @@ export function createExecutiveController({ onToast }) {
     }
 
     cachedMetrics = data;
-    document.getElementById("exec-ci-badge").textContent = `${data.num_seeds} seeds | Student-t 95% CIs`;
-    metaEl.textContent = `${data.data_label} · ${data.num_suppliers} Suppliers · ${data.requests_per_seed} Searches/Seed · Single Source of Truth (data/outputs/metrics.json)`;
+    document.getElementById("exec-ci-badge").textContent = `${data.num_seeds} seeds × ${data.requests_per_seed} searches | Student-t 95% CIs`;
+    metaEl.textContent = `${data.data_label} · ${data.num_suppliers} Suppliers · Warm-up Learned Priors · Single Source of Truth (data/outputs/metrics.json)`;
 
-    renderPillarCards(data.pillars);
+    renderPillarCards(data);
     renderExecutiveCharts(data);
     renderHeatmap(data.supplier_matrix);
     renderOtaGapMatrix(data);

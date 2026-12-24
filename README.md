@@ -7,8 +7,8 @@
 | **Hackathon** | VoyageHack 4.0 · TBO.com (Round 2) |
 | **Track** | Multi Supplier Optimization |
 | **Team** | **Catch Me If You Can** — P. Lakshmi Narasimha Reddy & Chegireddy Pravallika Reddy |
-| **Stack** | Python 3.11+, FastAPI, LightGBM, NumPy, Pandas, Pydantic v2, SQLite, HTML5/CSS3/Vanilla ES Modules, Chart.js, pytest |
-| **Verification** | `25 passed` (`pytest -q`, Phases 0–3) · `0 false merges` across 580 synthetic room pairs |
+| **Stack** | Python 3.11+, FastAPI, LightGBM, NumPy, Pandas, Pydantic v2, SQLite, HTML5/CSS3/Vanilla ES Modules, Chart.js, Leaflet/OSM, pytest |
+| **Verification** | `30 passed` (`pytest -q`, Phases 0–3.2 + Step 2 Safety) · `0/580` original + `0/58` independent holdout false room merges (`100%` P / `100%` R) |
 
 ---
 
@@ -16,12 +16,12 @@
 
 In large-scale B2B/B2C hotel distribution, fanning out every search to all **16+ connected suppliers** causes four compounding failures:
 
-1. **API & Look-to-Book (L2B) Bloat:** Unbounded fan-out burns supplier RPM quotas, inflates L2B ratios, and triggers HTTP `429` throttling.
-2. **Tail Latency Amplification:** End-to-end search latency is bounded by the slowest supplier in the fan-out set (`max` of log-normal latency tails).
-3. **Commercial Room-Mapping Errors:** Naive text similarity merges commercially incompatible offers (e.g., *Breakfast Included + Free Cancellation* merged with *Room Only + Non-Refundable*), creating disputes and financial leakage.
-4. **Fragile Checkout & Margin Erosion:** Lowest-price ranking favors unreliable or thin-margin suppliers, while blind retries during ambiguous timeouts cause double bookings.
+1. **API & Look-to-Book (L2B) Bloat:** Unbounded fan-out burns supplier RPM quotas (`23.5` throttles/seed at 200 searches; `597.9` throttles/seed at 1,000 searches) and inflates Supplier L2B (`53.4 : 1`).
+2. **Tail Latency Amplification:** End-to-end search latency is bounded by the slowest supplier in the fan-out set (`1,523.5 ms` p95 for all-16 broadcast).
+3. **Commercial Room-Mapping Errors:** Naive text similarity merges commercially incompatible offers (e.g., *Breakfast Included + Free Cancellation* vs. *Room Only + Non-Refundable*, *With Balcony* vs. *No Balcony*, *Full* vs. *Partial Ocean View*, or *Unknown* smoking/refund status).
+4. **Fragile Checkout & Margin Erosion:** Lowest-price ranking favors unreliable or thin-margin suppliers (`-29%` to `-41%` lower realised profit), while blind retries during ambiguous primary or backup timeouts cause double bookings.
 
-**TBO RouteIQ** solves all four problems in a single cohesive, guardrailed orchestration engine with a **Three-Role B2B Web Platform** served directly from FastAPI.
+**TBO RouteIQ** solves all four problems in a single guardrailed orchestration engine with a **Three-Role B2B Web Platform** served directly from FastAPI.
 
 ---
 
@@ -30,19 +30,19 @@ In large-scale B2B/B2C hotel distribution, fanning out every search to all **16+
 ```mermaid
 flowchart LR
     subgraph UI["Three-Role B2B Web Platform (FastAPI Static ES Modules)"]
-        B2C["Normal / Travel Agent Portal (b2c)"]
+        B2C["Travel Agent Portal (b2c)"]
         ADM["Admin / Ops Console (admin)"]
         EXC["Main / Executive Hub (executive)"]
     end
 
-    API["FastAPI Gateway (src/routeiq/api.py)\nScoped Role Checks · Pydantic HTTP 422 · SQLite Catalog (db.py)"]
+    API["FastAPI Gateway (src/routeiq/api.py)\nScoped Role Checks · Pydantic HTTP 422 · 70-Hotel India SQLite Catalog (db.py)"]
 
     subgraph CORE["RouteIQ Optimization & Resilience Engine"]
-        RTR["LightGBM + Bounded ε-Greedy Router\n(router.py · Top 4–5 of 16)"]
+        RTR["LightGBM + Bounded/Decaying ε-Greedy Router\n(router.py · Top 4–5 of 16 · Warm-up Learned Priors)"]
         RL["Per-Supplier RPM Token Buckets (rate_limiter.py)\nCircuit Breakers · Contract Floors · 401/429 Key Failover (auth.py)"]
-        DEDUP["14-Field Hard Compatibility Gate\n+ Near-Miss Guard + TF-IDF/ONNX Similarity (dedup.py)"]
-        RANK["Conditional EV Ranker (ranker.py)\nMargin Floor & Customer Price-Cap Guardrails"]
-        CACHE["TTL Backup Cache + 1-Hop Revalidated Failover\nprice_delta Consent · idempotency_key · AMBIGUOUS_CHECK\n(cache_failover.py)"]
+        DEDUP["14-Field Hard Gate + payment_terms + Unknown-Status Reject\n+ Negation Polarity + View-Tier Guard + Similarity Dedup (dedup.py)"]
+        RANK["Conditional EV Ranker (ranker.py)\nMargin Floor & Price-Cap Guardrails · Penalty in rank_score Only"]
+        CACHE["TTL Backup Cache + Strict 1-Hop Revalidated Failover\nBackup Fail/Timeout Safe Stop · price_delta Consent · idempotency_key (cache_failover.py)"]
     end
 
     OBS["Correlation-ID Audit Log & 30-Seed 4-Pillar Telemetry\n(metrics.py -> data/outputs/metrics.json & summary.csv)"]
@@ -66,100 +66,89 @@ flowchart LR
 
 ### 3.1 Conditional Expected Net Contribution (`src/routeiq/ranker.py`)
 
-Failure costs are strictly **conditional on a booking attempt** (`P_book`), so unbooked offers (`P_book = 0`) never receive an artificial negative penalty:
+Failure costs are strictly **conditional on a booking attempt** (`P_book`), so unbooked offers (`P_book = 0`) yield exactly `0.0` (never a negative penalty):
 
 $$
-\text{BaseScore} = P_{\text{book}} \cdot \Bigl((1 - p_{\text{fail}}) \cdot (\text{sell\_price} - \text{net\_cost} - \text{fees} - \text{cancel\_loss}) - p_{\text{fail}} \cdot \text{failure\_cost}\Bigr)
+\text{BaseEV} = P_{\text{book}} \cdot \Bigl((1 - p_{\text{fail}}) \cdot (\text{sell\_price} - \text{net\_cost} - \text{fees} - \text{cancel\_loss}) - p_{\text{fail}} \cdot \text{failure\_cost}\Bigr)
 $$
 
-When `P_book > 0` and an anchor price exists with `sell_price > anchor_price * max_premium_ratio`, an optional soft customer price-premium penalty is subtracted:
+When `P_book > 0` and `sell_price > anchor_price * max_premium_ratio`, an optional soft customer price-premium penalty adjusts **`rank_score` only** (it is **never** subtracted from reported `BaseEV` or realised profit):
 
 $$
-\text{Penalty} = \frac{\text{sell\_price} - \text{anchor\_price} \cdot r_{\max}}{\text{anchor\_price}} \cdot \lambda_{\text{prem}}, \qquad \text{Score} = \text{BaseScore} - \text{Penalty}
+\text{Penalty} = \frac{\text{sell\_price} - \text{anchor\_price} \cdot r_{\max}}{\text{anchor\_price}} \cdot \lambda_{\text{prem}}, \qquad \text{rank\_score} = \text{BaseEV} - \text{Penalty}
 $$
 
-Hard configurable guardrails (`min_margin_amount`, `min_margin_pct`, `customer_price_cap`, `max_price_cap_ratio`) flag or filter non-compliant offers and prioritize guardrail-passing offers ahead of violators.
+Hard configurable guardrails (`min_margin_amount`, `min_margin_pct`, `customer_price_cap`, `max_price_cap_ratio`) flag or filter non-compliant offers and prioritize compliant offers first.
 
-### 3.2 Hard-Gated Room Deduplication Decision Rule (`src/routeiq/dedup.py`)
+### 3.2 Safety-Hardened Room Deduplication Decision Rule (`src/routeiq/dedup.py`)
 
-Two supplier offers $a$ and $b$ are merged into the same room cluster if and only if:
+**"When in doubt, don't merge."** Two supplier offers $a$ and $b$ merge if and only if:
 
 $$
 D(a, b) = 1 \iff H(a, b) = 1 \;\land\; N(a, b) = 0 \;\land\; \operatorname{sim}(a, b) \ge \tau
 $$
 
 Where:
-- $H(a, b) \in \{0, 1\}$ is the **14-field hard commercial compatibility gate**, requiring exact normalized equality across:
-  `hotel_id`, `check_in`, `check_out`, `adults`, `children_ages`, `meal_plan`, `refundable`, `cancel_deadline_hrs`, `bed_type`, `view`, `smoking`, `accessible`, `currency`, `tax_inclusive`.
-- $N(a, b) \in \{0, 1\}$ is the **adversarial near-miss conflict indicator** ($N(a,b)=1$ if room tier/class tokens such as *Deluxe vs. Executive*, *Suite vs. Studio*, or material modifiers such as *Balcony vs. Non-Balcony* disagree).
-- $\operatorname{sim}(a, b)$ is the semantic similarity score (ONNX INT8 MiniLM when cached locally, with deterministic synonym-normalized TF-IDF cosine fallback), thresholded at $\tau = 0.62$.
+- $H(a, b) = 1$: Exact normalized equality across all **14 hard commercial attributes** (`hotel_id`, `check_in`, `check_out`, `adults`, `children_ages`, `meal_plan`, `refundable`, `cancel_deadline_hrs`, `bed_type`, `view`, `smoking`, `accessible`, `currency`, `tax_inclusive`) **plus `payment_terms`** when specified. **Any unknown/missing status (`None`, `""`, `"unknown"`, `"unspecified"`, `"n/a"`, `"tbd"`) forces $H(a,b) = 0$** — unknown values never merge with known or unknown values.
+- $N(a, b) = 0$: No room-tier conflict (*Deluxe vs. Executive*, *Suite vs. Studio*), no view-quality conflict (*Full vs. Partial Ocean View*, *Panoramic vs. Obstructed*), and no negation-polarity conflict (*With Balcony vs. No/Without Balcony*, *Smoking vs. Non-Smoking/Smoke-Free*, *Refundable vs. Non-Refundable/NonRef*, *Breakfast vs. No/Excluded Breakfast*, *Window vs. Windowless*, *AC vs. Non-AC*).
+- $\operatorname{sim}(a, b) \ge \tau$ ($\tau = 0.62$): ONNX INT8 MiniLM when cached locally, with deterministic synonym-normalized TF-IDF cosine fallback.
 
 ---
 
 ## 4. Three-Role Platform Overview
 
-Served directly from FastAPI at `http://127.0.0.1:8000/` with an **Obsidian & Crimson Enterprise Theme** (dark/light toggle, collapsible sidebar, ES modules under `static/`, zero raw secrets in frontend assets):
+Served directly from FastAPI at `http://127.0.0.1:8000/` (Obsidian & Crimson Enterprise Theme, ES modules under `static/`, zero raw secrets in frontend assets):
 
-1. **Normal / Travel Agent Portal (`b2c`):**
-   - Dynamic SQLite destinations (`Bengaluru`, `Hyderabad`, `Goa`, `Dubai`, `Singapore` — 50 seeded synthetic hotels), dates, occupancy, sorting, and multi-facet filters (budget, star rating, meal plan/breakfast, spa, pool, refundability).
-   - Interactive **16 → Top-K Supplier Routing Visualization** driven by live backend traces (Green: Selected, Amber: RPM Limited, Red: Circuit Open, Grey: Skipped) with a **Skip Animation** control.
-   - 3-column metasearch hotel cards with side-by-side comparison drawer (up to 3 hotels, zero internal margins exposed), **"Why this offer?"** panel, dynamic **Terms & Conditions modal**, and **Smart Checkout & 1-Hop Failover Drawer** (live state stepper, `price_delta` consent, stable `idempotency_key`, printable synthetic receipt with `correlation_id`).
-2. **Admin / Operations Console (`admin`):**
-   - **16-Supplier Health & RPM Matrix** (live RPM capacity, remaining quota, throttles, p50/p95 latency, failure rate, circuit state, contract floor status, and masked primary/secondary API key slot).
-   - **Engine Decision Inspectors:** Routing Inspector (reason codes), Deduplication Inspector (14 hard fields + near-miss rejections), and EV Ranking Inspector (conditional formula + guardrails).
-   - **Transaction Event Timeline** filterable by `correlation_id` to trace any Agent Checkout end-to-end.
-   - **Controlled Failure Simulator** (normal, primary fail → backup OK, backup price jump, backup unavailable, `AMBIGUOUS_CHECK`, duplicate retry, RPM exhaustion, circuit open, 429 key failover, plus Reset Demo) and **Live Config Editor** (`GET`/`POST /api/admin/config` with inline HTTP `422` validation).
-3. **Main / Executive Hub (`executive`):**
-   - Driven exclusively by `GET /api/metrics` (`data/outputs/metrics.json`), prominently labeled `SYNTHETIC PROTOTYPE BENCHMARK`.
-   - 4-Pillar KPI cards (`Performance`, `AI/ML`, `Engineering`, `Business`), interactive Chart.js 5-strategy & 4-ablation charts (with 95% CIs and graceful offline fallback), 16-supplier performance heatmap, 4-phase enterprise roadmap, and sanitized JSON/CSV export.
-
-*(Note: No static screenshot images are committed under `docs/screenshots/` yet; run the local server to explore all three live roles interactively.)*
+1. **Travel Agent Portal (`b2c`):** 70 synthetic 1★–5★ hotels across India States & Mandals (Andhra Pradesh: Anantapur/Tirupati, Telangana: Hyderabad/Warangal, Karnataka: Bengaluru/Mysuru, Goa, Maharashtra + Dubai & Singapore), multi-facet filters, offline Representative Synthetic Imagery SVGs, Leaflet/OSM Map View (with offline coordinate fallback), live 16 → Top-K routing visualization, side-by-side comparison drawer, dynamic Terms modal, and Smart Checkout & 1-Hop Failover Drawer.
+2. **Admin / Operations Console (`admin`):** 16-supplier live RPM/circuit-breaker/key-health matrix (zero raw secrets), Routing/Dedup/EV Inspectors, Controlled Failure Simulator + live Active Demo Telemetry panel, `correlation_id` event timeline, and Pydantic HTTP `422` Guardrails Config Editor.
+3. **Main / Executive Hub (`executive`):** Powered strictly by `GET /api/metrics` (`data/outputs/metrics.json`), displaying Realised Profit/1k, Realised Kept Margin %, Exact-Oracle Match %, Cheapest-Offer Recall %, RPM Throttles (separate from calls saved), `routeiq_decaying_eps` vs. `routeiq_full`, 16-supplier heatmap, OTA Competitive Gap Analysis (MMT/Goibibo vs. RouteIQ), and 4-phase enterprise roadmap.
 
 ---
 
-## 5. Verified Synthetic Benchmark Results
+## 5. Verified Synthetic Benchmark Results (`30 × 200`, Warm-Up Learned Priors)
 
-> **Label:** `SYNTHETIC_PROTOTYPE_BENCHMARK` · **30 random seeds** (`seeds 42–71`) · **30 mixed-scenario searches/seed** · **Two-sided Student-t 95% Confidence Intervals** (`df = 29, t = 2.0452`) · Source: [metrics.json](file:///C:/Projects/tbo-routeiq/data/outputs/metrics.json) & [summary.csv](file:///C:/Projects/tbo-routeiq/data/outputs/summary.csv).
+> **Label:** `SYNTHETIC_PROTOTYPE_BENCHMARK` · **30 random seeds** (`42–71`) · **200 mixed-scenario searches/seed** (`6,000` searches per strategy) + **25 warm-up searches/seed** to learn empirical priors (no hidden `base_reliability` leak) · **Two-sided Student-t 95% CIs** (`df = 29, t = 2.0452`) · Source: [metrics.json](file:///C:/Projects/tbo-routeiq/data/outputs/metrics.json) & [summary.csv](file:///C:/Projects/tbo-routeiq/data/outputs/summary.csv) (pre-Step-1 archive preserved in `data/outputs/archive_before_step1/`).
 
-### 5.1 5-Strategy Comparison (`routeiq_full` vs. 4 Baselines)
+### 5.1 Strategy Comparison (`routeiq_full` & `routeiq_decaying_eps` vs. Baselines & Unthrottled Oracle)
 
-| Strategy | Calls Saved % | Search p50 ms [95% CI] | Search p95 ms [95% CI] | EV / 1k Searches [95% CI] | Kept Margin % | L2B Ratio | 1-Hop Failover Recovery |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `all_suppliers` (16) | 0.00% | 586.5 [570.0, 603.0] | 1,405.1 [1,317.0, 1,493.3] | ₹11,203.8 [10,962.0, 11,445.6] | 28.43% | 55.1 : 1 | 100.0% |
-| `random_k` (5) | 68.75% | 438.5 [424.7, 452.4] | 994.3 [894.9, 1,093.7] | ₹9,179.4 [8,980.1, 9,378.6] | 25.83% | 18.8 : 1 | 98.9% |
-| `static_top_k` (5) | 68.75% | 237.2 [230.3, 244.0] | 632.1 [575.4, 688.7] | ₹11,054.8 [10,791.1, 11,318.5] | 28.73% | 17.5 : 1 | 100.0% |
-| `price_only_ranker` (5) | 68.75% | 237.2 [230.3, 244.0] | 632.1 [575.4, 688.7] | ₹7,621.9 [7,407.1, 7,836.7] | 25.09% | 20.6 : 1 | 96.7% |
-| **`routeiq_full` (5)** | **68.75%** | **355.7 [339.2, 372.3]** | **833.6 [757.4, 909.8]** | **₹10,225.3 [9,946.9, 10,503.7]** | **27.23%** | **18.6 : 1** | **100.0%** |
+| Strategy | Calls Saved % | RPM Thr | Search p95 ms [95% CI] | Exact Oracle % | Cheapest Recall % | Realised Profit / 1k [95% CI] | Realised Margin % | Supplier L2B | 1-Hop FO Rec |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `oracle_unthrottled_16` (no RPM) | 0.00% | 0.0 | 1,538.9 [1,479.8, 1,598.0] | 100.0% | 100.0% | ₹12,288.0 [11,723.4, 12,852.6] | 28.53% | 53.7 : 1 | 94.3% |
+| `all_suppliers` (throttled 16) | 0.00% | **23.5** | 1,523.5 [1,462.2, 1,584.8] | 100.0% | 99.4% | ₹12,285.2 [11,722.3, 12,848.1] | 28.54% | 53.4 : 1 | 94.3% |
+| `static_top_k` (warm-up priors) | 68.75% | 0.0 | 778.9 [716.1, 841.6] | 85.2% | 31.7% | ₹12,137.7 [11,573.2, 12,702.2] | 28.66% | 17.0 : 1 | 95.1% |
+| `random_k` (5) | 68.75% | 0.0 | 1,027.3 [982.7, 1,072.0] | 31.9% | 32.3% | ₹10,472.6 [9,995.7, 10,949.4] | 25.96% | 17.9 : 1 | 96.0% |
+| `price_only_ranker` (5) | 68.75% | 0.0 | 778.9 [716.1, 841.6] | 11.3% | 35.2% | ₹8,933.0 [8,498.9, 9,367.1] | 25.58% | 19.4 : 1 | 97.8% |
+| **`routeiq_full` (fixed ε=0.12)** | **68.75%** | **0.0** | **751.7 [712.8, 790.6]** | **65.8%** | **32.3%** | **₹11,546.5 [10,983.0, 12,110.0]** | **27.89%** | **17.5 : 1** | **93.0%** |
+| **`routeiq_decaying_eps` (0.20→0.03)** | **68.75%** | **0.0** | **748.1 [710.0, 786.3]** | **66.4%** | **33.3%** | **₹11,655.4 [11,073.6, 12,237.2]** | **28.00%** | **17.4 : 1** | **97.7%** |
 
-**Key Takeaways (Synthetic Prototype):**
-- Versus 16-supplier fan-out (`all_suppliers`), `routeiq_full` cuts supplier calls by **68.75%**, reduces L2B from **55.1:1 → 18.6:1**, lowers search p95 latency by **40.7%** (`1,405.1 ms → 833.6 ms`), and retains **91.3%** of full-fanout EV.
-- Versus `price_only_ranker`, conditional EV ranking delivers **+34.2% higher EV / 1k searches** (`₹10,225.3` vs. `₹7,621.9`) and **+2.14 pp higher kept margin**.
-- `routeiq_full` trades a modest exploration/compliance cost versus `static_top_k` on short 30-request windows because it actively enforces **contractual minimum exposure floors** (`SUP_06` 12%, `SUP_11` 8%) and **bounded ε-greedy exploration** (`ε = 0.12`).
+### 5.2 4-Component Ablation Study (`30 × 200`, Realised Profit Subtracting `failure_cost`)
 
-### 5.2 4-Component Ablation Study (30 Seeds, 95% CI)
+| Variant | Realised Profit / 1k [95% CI] | Base EV / 1k | Realised Margin % | Dup Recall % | 1-Hop FO Rec | Pre-Drift Real/1k | Post-Drift Real/1k | Drift Delta |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`routeiq_decaying_eps`** | **₹11,655.4 [11,073.6, 12,237.2]** | **₹10,650.6** | **28.00%** | **100.0%** | **97.7%** | ₹12,301.1 | ₹9,962.7 | **-19.02%** |
+| **`routeiq_full`** | **₹11,546.5 [10,983.0, 12,110.0]** | **₹10,602.7** | **27.89%** | **100.0%** | **93.0%** | ₹11,970.4 | ₹10,039.3 | **-19.60%** |
+| `no_failover` | **₹10,073.0** `[9,504.1, 10,641.9]` | ₹10,602.7 | **26.45%** | 100.0% | **0.0%** | ₹10,428.5 | ₹8,666.2 | -19.60% |
+| `no_ev_ranker` | **₹8,158.7** `[7,721.1, 8,596.2]` | ₹6,690.4 | **23.60%** | 100.0% | 96.6% | ₹8,146.8 | ₹7,614.4 | -23.48% |
+| `no_embeddings` | ₹11,546.5 `[10,983.0, 12,110.0]` | ₹10,602.7 | 27.89% | **51.9%** | 93.0% | ₹11,970.4 | ₹10,039.3 | -19.60% |
+| `no_bandit` | ₹12,137.7 `[11,573.2, 12,702.2]` | ₹11,083.5 | 28.66% | 100.0% | 95.1% | ₹12,712.8 | ₹10,606.2 | -21.96% |
 
-| Variant | EV / 1k Searches [95% CI] | Dup Recall [95% CI] | Failover Recovery | Best-Offer Coverage | Kept Margin % | Impact When Removed |
-|---|---:|---:|---:|---:|---:|---|
-| **`routeiq_full`** | **₹10,225.3 [9,946.9, 10,503.7]** | **100.0% [100.0, 100.0]** | **100.0%** | **65.9%** | **27.23%** | Full guardrailed system |
-| `no_ev_ranker` | ₹6,342.6 [6,047.5, 6,637.7] | 100.0% [100.0, 100.0] | 100.0% | 12.0% | 22.53% | **-38.0% EV**, coverage collapses to 12.0% |
-| `no_failover` | ₹10,225.3 [9,946.9, 10,503.7] | 100.0% [100.0, 100.0] | **0.0%** | 65.9% | 27.32% | **-100% checkout recovery** on primary errors |
-| `no_embeddings` | ₹10,225.3 [9,946.9, 10,503.7] | **53.1% [50.4, 55.9]** | 100.0% | 65.9% | 27.23% | **-46.9 pp duplicate recall** (missed synonyms) |
-| `no_bandit` | ₹11,054.8 [10,791.1, 11,318.5] | 100.0% [100.0, 100.0] | 100.0% | 93.4% | 28.73% | Static order; loses drift adaptation & contract floors |
-
-### 5.3 Deduplication & Test Suite Integrity
-- **Room Deduplication Stress Test (`tests/test_phase1_engine.py`):** Evaluated **580 synthetic room pairs** (200 synonym duplicates, 200 same-attribute adversarial near-misses, 180 hard-attribute traps) with **200/200 true duplicates merged**, **0 false merges**, and **0 incompatible merges** (180/180 incompatible attempts blocked).
-- **Automated Test Suite (`pytest -q`):** **25 passed** across Phases 0, 1, 2, and 3.
+### 5.3 Honest Audit Takeaways & Safety Verification
+- **Latency & API Savings:** Versus 16-supplier throttled broadcast (`all_suppliers`), `routeiq_decaying_eps` cuts supplier calls by **68.75%**, eliminates RPM throttles (`23.5 → 0.0`), cuts Supplier L2B from **53.4:1 → 17.4:1**, and halves search p95 latency (`1,523.5 ms → 748.1 ms`, **-50.9%**).
+- **Realised Profit & Failover Impact:** Subtracting `failure_cost` exposes the true value of 1-hop failover (**+₹1,473.5 / 1k** over `no_failover`) and conditional EV ranking (**+₹3,387.8 / 1k** over `no_ev_ranker`).
+- **Honest Trade-Offs:** Querying 5 of 16 suppliers yields **32.3–33.3% cheapest-offer recall** (same terms) and **65.8–66.4% exact-oracle match**, while warm-up `static_top_k` still leads in overall realised profit (`₹12,137.7` vs `₹11,655.4`) though `routeiq_decaying_eps` adapts **+2.94 pp** better under `supplier_drift` (`-19.02%` vs `-21.96%`) and honors contractual exposure floors. Full audit in [docs/BENCHMARK_AUDIT.md](file:///C:/Projects/tbo-routeiq/docs/BENCHMARK_AUDIT.md).
+- **Safety Verification (`30 passed` in `pytest -q`):**
+  - Original Phase 1 stress test: **0/580 false merges**, **0/580 incompatible merges**.
+  - Independent Step 2 holdout (`tests/test_step2_safety.py`): **0/58 false merges** (**100% precision**, **100% recall** across negation traps, view/tier conflicts, unknown-status fields, `payment_terms` edge cases, and unseen paraphrases).
+  - Hardened 1-hop failover tests: backup failure (strict 1-hop stop), backup ambiguous timeout (`AMBIGUOUS_CHECK`, zero silent re-booking), and upward/downward backup reprice consent verified.
 
 ---
 
 ## 6. Commercial Guardrails & B2B Terms Summary
 
-- **Margin Floor & Customer Price-Cap Guardrails:** Configurable `min_margin_amount`, `min_margin_pct`, `customer_price_cap`, and `max_premium_ratio` validated via Pydantic (`HTTP 422` on out-of-range admin updates).
-- **14-Field Refundability & Commercial Lock:** Hard attribute verification runs strictly before semantic clustering so meal plans, cancellation deadlines, and refundability never cross-contaminate.
-- **No Auto-Confirmation from Cache:** TTL-bounded backup cache stores offer fingerprints and policy snapshots only; live revalidation is mandatory before confirmation.
-- **Explicit `price_delta` Consent:** Any live price drift during primary checkout or 1-hop backup failover returns `PRICE_CHANGED_CONFIRM_REQUIRED` until explicit agent/customer consent.
-- **Idempotency & Ambiguous Timeout Safety:** Every checkout carries a deterministic `idempotency_key` (duplicate retries return `DUPLICATE_REPLAY` without double charges) and `correlation_id` (logged end-to-end for Admin Ops). Ambiguous supplier timeouts return `AMBIGUOUS_CHECK` and never trigger blind auto-failover.
-- **Resilient Supplier API Key Failover:** Automatic `primary → secondary` supplier key failover on HTTP `401`/`429` (`src/routeiq/auth.py`), with zero raw secrets exposed in API payloads or static frontend assets.
+- **Margin Floor & Customer Price-Cap Guardrails:** Configurable via `/api/admin/config` with Pydantic `HTTP 422` validation.
+- **14-Field + `payment_terms` + Unknown-Status Commercial Lock:** Hard attribute verification and negation/view-tier guards execute strictly before similarity clustering.
+- **Strict 1-Hop Failover & No Cache Auto-Confirm:** TTL backup cache stores offer fingerprints and policy snapshots only; live revalidation is mandatory, `price_delta` requires explicit consent, `idempotency_key` blocks duplicates (`DUPLICATE_REPLAY`), and ambiguous primary or backup timeouts return `AMBIGUOUS_CHECK`.
+- **Resilient Supplier API Key Failover:** Automatic `primary → secondary` supplier key failover on HTTP `401`/`429` (`src/routeiq/auth.py`), with zero raw secrets exposed in API responses or `static/`.
 
 ---
 
@@ -167,15 +156,10 @@ Served directly from FastAPI at `http://127.0.0.1:8000/` with an **Obsidian & Cr
 
 | Phase | Scope | Exit Gate |
 |---|---|---|
-| **Phase 1: Synthetic Prototype** | 30-seed 16-supplier replay, 4-pillar telemetry, Three-Role Web Platform | 25/25 tests pass · 0 false merges across 580 pairs |
-| **Phase 2: Shadow Mode** | Score live TBO hotel searches asynchronously alongside full fan-out | ≥95% best-offer recall vs. full fan-out · verified drift calibration |
+| **Phase 1: Synthetic Prototype (Done)** | 30-seed × 200-search 4-pillar benchmark, hardened safety suite, Three-Role Web Platform | `30/30` tests pass · `0/580` + `0/58` holdout false merges |
+| **Phase 2: Shadow Mode** | Live TBO / Hotelbeds connectors, Sightseeing compatibility schema (attraction, time-slot, transfers), Adaptive Top-K | ≥95% best-offer recall vs. full fan-out · calibrated drift priors |
 | **Phase 3: Destination Canary** | Route 5–10% live traffic in Bengaluru, Goa, and Dubai with circuit fallback | ≥55% supplier call savings · verified L2B & margin stability |
-| **Phase 4: Global Ramp** | Adaptive LightGBM + bounded ε-greedy across global inventory | p95 < 900 ms SLA · zero double bookings · contract floors met |
-
-**Known Prototype Limitations:**
-- Supplier latencies, availability, prices, and 50-hotel SQLite catalog are synthetic seeds rather than live TBO supplier XML/JSON feeds.
-- LightGBM router runs online micro-batches in-memory; production scale would separate offline feature-store training from low-latency ONNX/Treelite serving.
-- Local room similarity uses deterministic synonym-normalized TF-IDF cosine unless a local INT8 ONNX MiniLM artifact is cached at `data/models/minilm_int8.onnx`.
+| **Phase 4: Global Ramp** | Adaptive LightGBM + decaying ε-greedy globally with contractual exposure floors | p95 < 900 ms SLA · zero double bookings |
 
 ---
 
@@ -184,12 +168,12 @@ Served directly from FastAPI at `http://127.0.0.1:8000/` with an **Obsidian & Cr
 Run from `C:\Projects\tbo-routeiq`:
 
 ```powershell
-# 1. Run full automated test suite (Phases 0–3: 25 tests)
+# 1. Run full automated test suite (Phases 0–3.2 + Step 2 Safety: 30 tests)
 .\.venv\Scripts\python.exe -m pytest -q
 
-# 2. Regenerate the 30-seed 4-pillar SYNTHETIC_PROTOTYPE_BENCHMARK (metrics.json + summary.csv)
+# 2. Regenerate the 30-seed x 200-search SYNTHETIC_PROTOTYPE_BENCHMARK (metrics.json + summary.csv)
 $env:PYTHONPATH = "src"
-.\.venv\Scripts\python.exe -m routeiq.metrics --seeds 30 --requests-per-seed 30
+.\.venv\Scripts\python.exe -m routeiq.metrics --seeds 30 --requests-per-seed 200 --warmup-searches 25 --workers 8
 
 # 3. Launch the Three-Role B2B Web Platform + FastAPI backend
 .\.venv\Scripts\uvicorn.exe routeiq.api:app --app-dir src --reload --port 8000
@@ -198,3 +182,4 @@ $env:PYTHONPATH = "src"
 Open in your browser:
 - **Three-Role B2B Web Platform:** `http://127.0.0.1:8000/`
 - **Interactive OpenAPI Docs:** `http://127.0.0.1:8000/docs`
+- **Interactive 16:9 Pitch Deck:** `docs/pitch_deck.html`

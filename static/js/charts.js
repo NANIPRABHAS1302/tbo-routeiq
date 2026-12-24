@@ -24,16 +24,21 @@ export function renderExecutiveCharts(metricsData) {
 
   const ablMap = {
     routeiq_full: baselines.routeiq_full,
+    ...(baselines.routeiq_decaying_eps ? { routeiq_decaying_eps: baselines.routeiq_decaying_eps } : {}),
     ...(metricsData.ablation_details || {}),
   };
   const aKeys = Object.keys(ablMap).filter((k) => ablMap[k]);
-  const aEv = aKeys.map(
-    (k) => ablMap[k].pillars.business.expected_net_contribution_per_1k_searches.mean
-  );
-  const aEvCi = aKeys.map(
+  const aProfit = aKeys.map(
     (k) =>
-      `[${ablMap[k].pillars.business.expected_net_contribution_per_1k_searches.ci95_low.toFixed(0)}, ${ablMap[k].pillars.business.expected_net_contribution_per_1k_searches.ci95_high.toFixed(0)}]`
+      ablMap[k].extended?.realised_profit_per_1k_searches?.mean ??
+      ablMap[k].pillars.business.expected_net_contribution_per_1k_searches.mean
   );
+  const aProfitCi = aKeys.map((k) => {
+    const obj =
+      ablMap[k].extended?.realised_profit_per_1k_searches ??
+      ablMap[k].pillars.business.expected_net_contribution_per_1k_searches;
+    return `[${obj.ci95_low.toFixed(0)}, ${obj.ci95_high.toFixed(0)}]`;
+  });
   const aFailover = aKeys.map(
     (k) => ablMap[k].pillars.engineering.failover_recovery_rate_pct.mean
   );
@@ -47,8 +52,8 @@ export function renderExecutiveCharts(metricsData) {
     );
     renderOfflineFallback(
       "chart-ablations-fallback",
-      ["Variant", "EV / 1k Searches", "95% CI", "Failover Recovery %"],
-      aKeys.map((k, i) => [k, aEv[i].toFixed(0), aEvCi[i], `${aFailover[i].toFixed(1)}%`])
+      ["Variant", "Realised Profit / 1k", "95% CI", "Failover Recovery %"],
+      aKeys.map((k, i) => [k, aProfit[i].toFixed(0), aProfitCi[i], `${aFailover[i].toFixed(1)}%`])
     );
     return;
   }
@@ -118,8 +123,8 @@ export function renderExecutiveCharts(metricsData) {
         labels: aKeys,
         datasets: [
           {
-            label: "EV / 1k Searches (Mean)",
-            data: aEv,
+            label: "Realised Profit / 1k (Mean)",
+            data: aProfit,
             backgroundColor: "rgba(245, 158, 11, 0.82)",
             borderRadius: 6,
             yAxisID: "y",
@@ -141,7 +146,7 @@ export function renderExecutiveCharts(metricsData) {
           tooltip: {
             callbacks: {
               afterLabel: (ctx) =>
-                ctx.datasetIndex === 0 ? `95% CI: ${aEvCi[ctx.dataIndex]}` : "",
+                ctx.datasetIndex === 0 ? `95% CI: ${aProfitCi[ctx.dataIndex]}` : "",
             },
           },
         },
@@ -151,7 +156,7 @@ export function renderExecutiveCharts(metricsData) {
             position: "left",
             ticks: { color: textColor },
             grid: { color: gridColor },
-            title: { display: true, text: "EV / 1k Searches", color: "#F59E0B" },
+            title: { display: true, text: "Realised Profit / 1k", color: "#F59E0B" },
           },
           y1: {
             position: "right",
