@@ -1,8 +1,17 @@
-"""Room & Offer Deduplicator for TBO RouteIQ.
+"""Room & Offer Deduplicator for TBO RouteIQ (Step 2 Safety-Hardened).
 
-Enforces HARD commercial attribute compatibility checks FIRST before any semantic
-similarity clustering (ONNX INT8 MiniLM with deterministic token/TF-IDF fallback).
-Tracks true duplicates, false merges, and incompatible-merge attempts separately.
+Safety Principles ("When in doubt, don't merge"):
+1. Enforces HARD commercial attribute compatibility across 14 mandatory fields FIRST,
+   plus `payment_terms` policy compatibility if specified.
+2. Unknown / missing / unspecified commercial status values NEVER silently merge
+   with known values (or with other unknown values).
+3. Negation-aware room text parsing prevents merging affirmed vs. negated attributes
+   ("balcony" vs "no/without balcony", "smoking" vs "non-smoking/smoke-free",
+   "refundable" vs "non-refundable", "breakfast" vs "no/excluded breakfast",
+   "window" vs "windowless", "ac" vs "non-ac").
+4. View-quality qualifiers ("full", "partial", "panoramic", "obstructed", "side",
+   "direct", "oceanfront", etc.) and room-tier markers prevent near-miss merges.
+5. Tracks true duplicates, false merges, and incompatible-merge attempts separately.
 """
 
 from __future__ import annotations
@@ -33,10 +42,16 @@ COMPATIBILITY_FIELDS: tuple[str, ...] = (
     "tax_inclusive",
 )
 
+_UNKNOWN_STRINGS: frozenset[str] = frozenset(
+    {"", "unknown", "unspecified", "n/a", "na", "none", "null", "tbd", "varies", "?"}
+)
+
 _TOKEN_SYNONYMS: dict[str, str] = {
     "rm": "room",
     "rms": "room",
     "bedroom": "room",
+    "guestroom": "room",
+    "guestrooms": "room",
     "dlx": "deluxe",
     "delux": "deluxe",
     "std": "standard",
@@ -57,14 +72,67 @@ _TOKEN_SYNONYMS: dict[str, str] = {
     "vw": "view",
     "bldg": "building",
     "flr": "floor",
+    "cityscape": "city",
+    "seaview": "sea",
+    "oceanview": "ocean",
+    "w": "with",
+    "incl": "included",
+    "excl": "excluded",
+    "bft": "breakfast",
+    "bfast": "breakfast",
+    "bkfst": "breakfast",
+    "ref": "refundable",
+    "nonref": "nonrefundable",
+    "aircon": "ac",
 }
 
 _STOPWORDS: frozenset[str] = frozenset(
-    {"with", "and", "the", "a", "an", "of", "in", "for", "room", "bed", "1", "one"}
+    {
+        "with", "and", "the", "a", "an", "of", "in", "for", "room",
+        "bed", "bedding", "guest", "size", "1", "one", "rate", "only",
+    }
 )
 
-# Mutually exclusive room class/tier markers — two offers carrying conflicting
-# tier markers represent distinct commercial room types and must never merge.
+_NEGATION_WORDS: frozenset[str] = frozenset({"no", "non", "not", "without", "excl", "excluded", "excluding"})
+
+# Attached/compound negation expansions applied prior to tokenization
+_COMPOUND_EXPANSIONS: tuple[tuple[str, str], ...] = (
+    (r"\bnon[-\s]?refundable\b", "non refundable"),
+    (r"\bnon[-\s]?ref\b", "non refundable"),
+    (r"\bnon[-\s]?smoking\b", "non smoking"),
+    (r"\bsmoke[-\s]?free\b", "non smoking"),
+    (r"\bnon[-\s]?ac\b", "non ac"),
+    (r"\bwindow[-\s]?less\b", "no window"),
+    (r"\bbalcony[-\s]?less\b", "no balcony"),
+    (r"\broll[-\s]?in\b", "accessible"),
+    (r"\bwheelchair\b", "accessible"),
+    (r"\bbreakfast\s+excluded\b", "no breakfast"),
+    (r"\bexcl(?:uding|\.)?\s+breakfast\b", "no breakfast"),
+    (r"\bwithout\s+breakfast\b", "no breakfast"),
+    (r"\broom\s+only\b", "no breakfast"),
+    (r"\bair\s+condition(?:ed|ing)\b", "ac"),
+)
+
+# Polar features whose affirmation (+1) vs negation (-1) or presence must not conflict
+_POLAR_FEATURES: frozenset[str] = frozenset(
+    {
+        "balcony",
+        "terrace",
+        "window",
+        "smoking",
+        "refundable",
+        "breakfast",
+        "accessible",
+        "ac",
+        "kitchen",
+        "kitchenette",
+        "jacuzzi",
+        "lounge",
+        "pool",
+    }
+)
+
+# Mutually exclusive room class/tier markers
 _ROOM_TIERS: frozenset[str] = frozenset(
     {
         "economy",
@@ -95,8 +163,7 @@ _ROOM_TIERS: frozenset[str] = frozenset(
     }
 )
 
-# Feature/location modifiers that materially alter the room product if present on
-# one offer and absent (or negated) on another.
+# Feature, view-quality, and location modifiers that materially alter the room product
 _MATERIAL_MODIFIERS: frozenset[str] = frozenset(
     {
         "balcony",
@@ -107,6 +174,7 @@ _MATERIAL_MODIFIERS: frozenset[str] = frozenset(
         "plunge",
         "poolside",
         "beachfront",
+        "oceanfront",
         "waterfront",
         "lagoon",
         "corner",
@@ -114,6 +182,7 @@ _MATERIAL_MODIFIERS: frozenset[str] = frozenset(
         "adjoining",
         "annex",
         "wing",
+        "tower",
         "lounge",
         "butler",
         "kitchenette",
@@ -127,44 +196,133 @@ _MATERIAL_MODIFIERS: frozenset[str] = frozenset(
         "shared",
         "bunk",
         "sofa",
+        "accessible",
+        "mobility",
+        # View & view-quality qualifiers
+        "partial",
+        "full",
+        "panoramic",
+        "obstructed",
+        "limited",
+        "side",
+        "direct",
+        "front",
+        "interior",
+        "inner",
+        "atrium",
+        "street",
+        "mountain",
+        "ocean",
+        "sea",
+        "beach",
+        "garden",
+        "pool",
+        "river",
+        "lake",
+        "harbor",
+        "skyline",
+        "city",
+        "park",
     }
 )
 
 
+def _preprocess_raw_tokens(text: str) -> list[str]:
+    lowered = text.lower()
+    for pat, repl in _COMPOUND_EXPANSIONS:
+        lowered = re.sub(pat, repl, lowered)
+    raw = re.findall(r"[a-z0-9]+", lowered)
+    return [_TOKEN_SYNONYMS.get(t, t) for t in raw]
+
+
 def _normalize_text(text: str) -> list[str]:
-    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
-    mapped = [_TOKEN_SYNONYMS.get(t, t) for t in raw_tokens]
-    cleaned = [t for t in mapped if t and t not in _STOPWORDS]
+    mapped = _preprocess_raw_tokens(text)
+    cleaned = [t for t in mapped if t and t not in _STOPWORDS and t not in _NEGATION_WORDS]
     return cleaned or mapped
 
 
-def _extract_product_signature(tokens: list[str]) -> tuple[frozenset[str], frozenset[str]]:
-    token_set = set(tokens)
-    tiers = frozenset(token_set & _ROOM_TIERS)
-    modifiers = frozenset(token_set & _MATERIAL_MODIFIERS)
-    return tiers, modifiers
+def _extract_polarity(raw_tokens: list[str]) -> dict[str, int]:
+    """Extract polar feature mentions: +1 affirmed, -1 negated."""
+    pol: dict[str, int] = {}
+    n = len(raw_tokens)
+    for i, tok in enumerate(raw_tokens):
+        if tok in _POLAR_FEATURES:
+            prev1 = raw_tokens[i - 1] if i >= 1 else ""
+            prev2 = raw_tokens[i - 2] if i >= 2 else ""
+            next1 = raw_tokens[i + 1] if i + 1 < n else ""
+            is_neg = (
+                prev1 in _NEGATION_WORDS
+                or (prev2 in _NEGATION_WORDS and prev1 in {"a", "the", "any", "free"})
+                or next1 in {"excluded", "free"}
+            )
+            pol[tok] = -1 if is_neg else 1
+    return pol
+
+
+def _extract_product_signature(
+    raw_tokens: list[str], clean_tokens: list[str]
+) -> tuple[frozenset[str], frozenset[str], dict[str, int]]:
+    polarity = _extract_polarity(raw_tokens)
+    # Exclude negated feature words from positive modifier set so "no balcony" != "balcony"
+    negated_feats = {k for k, v in polarity.items() if v == -1}
+    pos_tokens = set(clean_tokens) - negated_feats
+    tiers = frozenset(pos_tokens & _ROOM_TIERS)
+    modifiers = frozenset(pos_tokens & _MATERIAL_MODIFIERS)
+    return tiers, modifiers, polarity
+
+
+def _is_unknown_value(value: object) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str) and value.strip().lower() in _UNKNOWN_STRINGS:
+        return True
+    return False
 
 
 def _canonical_attr(offer: Offer, field_name: str):
     value = getattr(offer, field_name)
     if field_name == "children_ages":
+        if value is None:
+            return None
         return tuple(sorted(int(x) for x in value))
+    if _is_unknown_value(value):
+        return None
     if isinstance(value, str):
         return value.strip().lower()
     return value
 
 
 def compatibility_key(offer: Offer) -> tuple:
-    """Strict tuple across all 14 mandatory compatibility attributes."""
-    return tuple(_canonical_attr(offer, f) for f in COMPATIBILITY_FIELDS)
+    """Strict tuple across all 14 mandatory compatibility attributes + optional payment_terms."""
+    base = tuple(_canonical_attr(offer, f) for f in COMPATIBILITY_FIELDS)
+    pt = offer.policy_snapshot.get("payment_terms") if offer.policy_snapshot else None
+    pt_norm = None if _is_unknown_value(pt) else str(pt).strip().lower()
+    return (*base, pt_norm)
 
 
 def are_compatible(a: Offer, b: Offer) -> tuple[bool, list[str]]:
-    """Return (is_compatible, list_of_mismatched_fields)."""
+    """Return (is_compatible, list_of_mismatched_fields).
+
+    Unknown or missing commercial fields NEVER silently merge with known OR unknown values.
+    """
     mismatches: list[str] = []
     for f in COMPATIBILITY_FIELDS:
-        if _canonical_attr(a, f) != _canonical_attr(b, f):
+        va = _canonical_attr(a, f)
+        vb = _canonical_attr(b, f)
+        if va is None or vb is None:
+            mismatches.append(f"{f}_unknown")
+        elif va != vb:
             mismatches.append(f)
+
+    # Check payment_terms policy if specified on either offer
+    pt_a = a.policy_snapshot.get("payment_terms") if a.policy_snapshot else None
+    pt_b = b.policy_snapshot.get("payment_terms") if b.policy_snapshot else None
+    if pt_a is not None or pt_b is not None:
+        na = None if _is_unknown_value(pt_a) else str(pt_a).strip().lower()
+        nb = None if _is_unknown_value(pt_b) else str(pt_b).strip().lower()
+        if na is None or nb is None or na != nb:
+            mismatches.append("payment_terms")
+
     return (len(mismatches) == 0, mismatches)
 
 
@@ -188,15 +346,22 @@ def _tfidf_cosine(a_tokens: list[str], b_tokens: list[str], idf: dict[str, float
 
 
 def _room_texts_structurally_compatible(
-    a_tokens: list[str], b_tokens: list[str]
+    a_sig: tuple[frozenset[str], frozenset[str], dict[str, int]],
+    b_sig: tuple[frozenset[str], frozenset[str], dict[str, int]],
 ) -> bool:
-    """Guard against adversarial near-miss room names (e.g. Deluxe vs Executive, Balcony vs non-Balcony)."""
-    a_tiers, a_mods = _extract_product_signature(a_tokens)
-    b_tiers, b_mods = _extract_product_signature(b_tokens)
+    """Guard against adversarial near-miss room names, view qualifiers, and polarity negations."""
+    a_tiers, a_mods, a_pol = a_sig
+    b_tiers, b_mods, b_pol = b_sig
     if a_tiers != b_tiers:
         return False
     if a_mods != b_mods:
         return False
+    # Any polar feature mentioned in either text must agree in polarity ("when in doubt, don't merge")
+    for feat in set(a_pol) | set(b_pol):
+        pa = a_pol.get(feat, 0)
+        pb = b_pol.get(feat, 0)
+        if pa != pb:
+            return False
     return True
 
 
@@ -230,15 +395,17 @@ def deduplicate_offers(
     onnx_model_path: str = "data/models/minilm_int8.onnx",
     enforce_hard_compatibility: bool = True,
 ) -> DedupResult:
-    """Cluster duplicate offers while enforcing hard attribute compatibility first."""
+    """Cluster duplicate offers while enforcing hard attribute compatibility & negation safety first."""
     offer_list = list(offers)
     backend = _resolve_backend(onnx_model_path)
 
     if not offer_list:
         return DedupResult(backend=backend)
 
-    # Precompute deterministic TF-IDF IDF weights (used directly or as fallback when ONNX is absent)
+    raw_docs = [_preprocess_raw_tokens(o.room_name) for o in offer_list]
     docs = [_normalize_text(o.room_name) for o in offer_list]
+    sigs = [_extract_product_signature(r, c) for r, c in zip(raw_docs, docs)]
+
     df: Counter[str] = Counter()
     for d in docs:
         for t in set(d):
@@ -248,9 +415,10 @@ def deduplicate_offers(
 
     clusters: list[list[Offer]] = []
     cluster_tokens: list[list[str]] = []
+    cluster_sigs: list[tuple[frozenset[str], frozenset[str], dict[str, int]]] = []
     blocked_pairs = 0
 
-    for offer, tokens in zip(offer_list, docs):
+    for offer, tokens, sig in zip(offer_list, docs, sigs):
         placed = False
         best_c_idx: int | None = None
         best_sim = -1.0
@@ -264,7 +432,7 @@ def deduplicate_offers(
                     continue
 
             if enforce_hard_compatibility and not _room_texts_structurally_compatible(
-                tokens, cluster_tokens[c_idx]
+                sig, cluster_sigs[c_idx]
             ):
                 continue
 
@@ -280,8 +448,8 @@ def deduplicate_offers(
         if not placed:
             clusters.append([offer])
             cluster_tokens.append(tokens)
+            cluster_sigs.append(sig)
 
-    # Audit counters: track true duplicates, false merges, and incompatible merges separately
     true_duplicates = 0
     incompatible_merges = 0
     false_merges = 0

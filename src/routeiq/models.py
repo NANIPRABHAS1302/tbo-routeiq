@@ -29,15 +29,15 @@ class Offer(BaseModel):
     children_ages: list[int] = Field(default_factory=list)
     room_name: str
     canonical_room_group: str | None = None
-    meal_plan: str
-    refundable: bool
-    cancel_deadline_hrs: int = 0
-    bed_type: str
-    view: str
-    smoking: bool = False
-    accessible: bool = False
-    currency: str = "INR"
-    tax_inclusive: bool = True
+    meal_plan: str | None
+    refundable: bool | None
+    cancel_deadline_hrs: int | None = 0
+    bed_type: str | None
+    view: str | None
+    smoking: bool | None = False
+    accessible: bool | None = False
+    currency: str | None = "INR"
+    tax_inclusive: bool | None = True
 
     sell_price: float
     net_cost: float
@@ -94,6 +94,10 @@ class BookingRequest(BaseModel):
     simulate_live_price: float | None = None
     simulate_ambiguous_timeout: bool = False
     simulate_supplier_error: bool = False
+    simulate_backup_error: bool = False
+    simulate_backup_ambiguous_timeout: bool = False
+    backup_error_offer_ids: list[str] = Field(default_factory=list)
+    backup_ambiguous_offer_ids: list[str] = Field(default_factory=list)
     from_cache: bool = False
     backup_offers: list[Offer] = Field(default_factory=list)
     backup_live_prices: dict[str, float] = Field(default_factory=dict)

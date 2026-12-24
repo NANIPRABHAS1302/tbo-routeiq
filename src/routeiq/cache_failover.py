@@ -32,15 +32,15 @@ def compute_offer_fingerprint(offer: Offer) -> str:
         "check_out": offer.check_out,
         "adults": offer.adults,
         "children_ages": sorted(offer.children_ages),
-        "room_name": offer.room_name.strip().lower(),
-        "meal_plan": offer.meal_plan.strip().lower(),
+        "room_name": (offer.room_name or "").strip().lower(),
+        "meal_plan": (offer.meal_plan or "").strip().lower(),
         "refundable": offer.refundable,
         "cancel_deadline_hrs": offer.cancel_deadline_hrs,
-        "bed_type": offer.bed_type.strip().lower(),
-        "view": offer.view.strip().lower(),
+        "bed_type": (offer.bed_type or "").strip().lower(),
+        "view": (offer.view or "").strip().lower(),
         "smoking": offer.smoking,
         "accessible": offer.accessible,
-        "currency": offer.currency.upper(),
+        "currency": (offer.currency or "").upper(),
         "tax_inclusive": offer.tax_inclusive,
         "sell_price": round(offer.sell_price, 2),
     }
@@ -222,6 +222,89 @@ class FailoverCacheStore:
             )
         )
 
+        # Strict 1-hop limit: handle backup ambiguous timeout (NO silent re-booking!)
+        backup_ambiguous = (
+            req.simulate_backup_ambiguous_timeout
+            or candidate.offer_id in req.backup_ambiguous_offer_ids
+        )
+        if backup_ambiguous:
+            self._ambiguous_keys.add(req.idempotency_key)
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="FAILOVER_BACKUP_AMBIGUOUS_TIMEOUT",
+                    supplier_id=candidate.supplier_id,
+                    details={
+                        "hop": 1,
+                        "action": "CHECK_BACKUP_STATUS_BEFORE_RETRY",
+                        "no_silent_rebooking": True,
+                    },
+                )
+            )
+            return BookingResponse(
+                status="AMBIGUOUS_CHECK",
+                idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=candidate.supplier_id,
+                offer_fingerprint=b_fp,
+                confirmed=False,
+                revalidated=True,
+                from_cache=candidate_from_cache,
+                failover_used=True,
+                failover_hops=1,
+                price_delta=0.0,
+                previous_price=req.expected_sell_price,
+                live_price=None,
+                message=(
+                    f"1-hop backup {candidate.supplier_id} timed out ambiguously. "
+                    "Check backup status before retrying; no silent re-booking performed."
+                ),
+                policy_snapshot=b_policy,
+                events=events,
+            )
+
+        # Strict 1-hop limit: handle backup hard error (safely stop, do NOT hop to backup #2)
+        backup_failed = (
+            req.simulate_backup_error
+            or candidate.offer_id in req.backup_error_offer_ids
+        )
+        if backup_failed:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="FAILOVER_BACKUP_ERROR",
+                    supplier_id=candidate.supplier_id,
+                    details={
+                        "hop": 1,
+                        "strict_one_hop_stopped": True,
+                        "from_supplier": req.offer.supplier_id,
+                    },
+                )
+            )
+            return BookingResponse(
+                status="FAILED",
+                idempotency_key=req.idempotency_key,
+                correlation_id=correlation_id,
+                supplier_id=candidate.supplier_id,
+                offer_fingerprint=b_fp,
+                confirmed=False,
+                revalidated=True,
+                from_cache=candidate_from_cache,
+                failover_used=True,
+                failover_hops=1,
+                price_delta=0.0,
+                previous_price=req.expected_sell_price,
+                live_price=None,
+                message=(
+                    f"Primary {req.offer.supplier_id} and 1-hop backup {candidate.supplier_id} "
+                    "both failed; booking safely stopped (strict 1-hop limit)."
+                ),
+                policy_snapshot=b_policy,
+                events=events,
+            )
+
         # Never auto-confirm a cached backup without live revalidation price
         has_live_price = candidate.offer_id in req.backup_live_prices
         if candidate_from_cache and not has_live_price:
@@ -276,6 +359,15 @@ class FailoverCacheStore:
         )
 
         if abs(price_delta) > 0.01 and not req.agent_price_consent:
+            events.append(
+                self._emit_event(
+                    correlation_id=correlation_id,
+                    idempotency_key=req.idempotency_key,
+                    event_type="FAILOVER_PRICE_CONSENT_REQUIRED",
+                    supplier_id=candidate.supplier_id,
+                    details={"price_delta": price_delta, "live_price": backup_live_price},
+                )
+            )
             return BookingResponse(
                 status="PRICE_CHANGED_CONFIRM_REQUIRED",
                 idempotency_key=req.idempotency_key,
