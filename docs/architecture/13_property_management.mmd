@@ -1,0 +1,9 @@
+flowchart LR
+    START([Authenticated Hotel Owner]) --> ISO{"Approved hotel_owners Assignment?"}
+    ISO -->|No| F403([HTTP 403 Cross-Owner Denied])
+    ISO -->|Yes| INV["Manage Rooms, Dining & Occupancy Rules"]
+    ISO -->|Yes| ALLOC["BEGIN IMMEDIATE Allocation & Overlap Guard"]
+    ALLOC --> STAY["Check-In -> Check-Out -> Auto Housekeeping"]
+    STAY --> READY["Inspect & Restore clean_ready"]
+    INV --> KPI([Live SQLite Dashboard KPIs & Alerts])
+    READY --> KPI

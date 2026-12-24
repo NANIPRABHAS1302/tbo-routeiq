@@ -1,0 +1,8 @@
+flowchart LR
+    START([Dates · Adults · Child Ages · Rooms · Meal]) --> VAL["Validate ISO Dates & Room Capacity (HTTP 422)"]
+    VAL --> INC{"Supplier Quote Includes Occ/Meal?"}
+    INC -->|Yes (e.g. TBO API)| ZERO["Zero Extra Surcharges (No Double-Charge)"]
+    INC -->|No (Direct PMS)| CALC["Apply room_pricing_rules (Extra Adult + Child Age Bands + Meal)"]
+    ZERO --> TAX["Add Tax (bps) & Mandatory Fees in Minor Units"]
+    CALC --> TAX
+    TAX --> OUT([Authoritative Minor-Unit Final Payable])

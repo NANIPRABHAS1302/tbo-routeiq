@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">05 · Multi-Supplier Routing (16 -> K)</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">LightGBM + Bounded/Decaying ε-Greedy · RPM Buckets · Circuit Breakers · Contract Floors</text>
+<line x1="171.0" y1="195.0" x2="194.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="334.8" y1="167.0" x2="390.2" y2="143.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="334.8" y1="223.0" x2="390.2" y2="247.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="528.5" y1="143.0" x2="591.5" y2="167.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="528.5" y1="247.0" x2="591.5" y2="223.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="741.0" y1="195.0" x2="774.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="20" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="95" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">16 Candidates</text>
+<text x="95" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">SearchRequest Context</text>
+<rect x="195" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="270" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Circuit &amp; RPM Gate</text>
+<text x="270" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Exclude Open / Throttled</text>
+<rect x="380" y="88" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="455" y="111" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Contract Floors</text>
+<text x="455" y="128" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">SUP_06 >=12% · SUP_11 >=8%</text>
+<rect x="380" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="455" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">LGBM + Decaying ε</text>
+<text x="455" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Exploit + ε(0.20->0.03)</text>
+<rect x="590" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="665" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Top 4-5 Selected</text>
+<text x="665" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">401/429 Key Failover</text>
+<rect x="775" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="850" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Decision Trace</text>
+<text x="850" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Reason Codes + Live Offers</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Implemented &amp; Frozen Benchmark (68.75% Calls Saved · 748.1 ms p95 · 0 RPM Throttles)</text>
+</svg>

@@ -1,0 +1,14 @@
+erDiagram
+    USERS ||--o{ USER_ROLES : holds
+    USERS ||--o{ SESSIONS : authenticates
+    USERS ||--o{ HOTEL_OWNERS : manages
+    HOTELS ||--o{ CANONICAL_PROPERTY_MAPPINGS : mapped_by
+    HOTELS ||--o{ ROOMS : contains
+    HOTELS ||--o{ ROOM_PRICING_RULES : configures
+    HOTELS ||--o{ BOOKINGS : hosts
+    BOOKINGS ||--o{ ROOM_ALLOCATIONS : assigns
+    ATTRACTIONS ||--o{ SIGHTSEEING_PRODUCTS : defines
+    SIGHTSEEING_PRODUCTS ||--o{ SIGHTSEEING_SUPPLIER_OFFERS : priced_by
+    ATTRACTIONS ||--o{ SIGHTSEEING_MATCH_GROUPS : consolidated_into
+    USERS ||--o{ SIGHTSEEING_BOOKINGS : reserves
+    USERS ||--o{ NOTIFICATIONS : receives

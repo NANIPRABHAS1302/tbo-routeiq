@@ -1,9 +1,0 @@
-flowchart LR
-    START([Pair of Supplier Offers a, b]) --> HARD{"14 Hard Fields + payment_terms<br/>Exact Match? H(a,b)=1"}
-    HARD -->|No or Any Unknown/Null| REJ1([BLOCKED: Incompatible Commercial Terms])
-    HARD -->|Yes| NEG{"Negation / View-Tier / Room-Tier<br/>Conflict? N(a,b)=0"}
-    NEG -->|Conflict Detected| REJ2([BLOCKED: Near-Miss Safety Guard])
-    NEG -->|Clear| SIM["Compute Text Similarity sim(a,b)<br/>ONNX INT8 MiniLM or Synonym TF-IDF Fallback"]
-    SIM --> THR{"sim(a,b) >= 0.62?"}
-    THR -->|No| SEP([Keep as Distinct Room Offers])
-    THR -->|Yes| MERGE([SAFE MERGE: Cluster True Duplicates])

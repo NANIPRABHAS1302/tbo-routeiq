@@ -1,0 +1,8 @@
+flowchart LR
+    START([Room Offer Pair a, b]) --> H{"H(a,b)=1?<br/>14 Core + 6 Policy Fields + No Unknowns"}
+    H -->|No| SEP([SEPARATE — Commercial Gate Blocked])
+    H -->|Yes| N{"N(a,b)=0?<br/>No Negation / View / Room-Tier Trap"}
+    N -->|No| SEP
+    N -->|Yes| S{"sim(a,b) >= τ?<br/>ONNX MiniLM or TF-IDF"}
+    S -->|Yes| MERGE([EQUIVALENT — Safe Cluster Merge])
+    S -->|No| SEP

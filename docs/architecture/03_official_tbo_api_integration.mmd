@@ -1,0 +1,10 @@
+flowchart LR
+    START([Hotel Search Request]) --> GATE["ProviderHealthTracker<br/>RPM Limit · Circuit Breaker · TLS · Corr-ID"]
+    GATE --> CITY["POST /CityList -> POST /TBOHotelCodeList<br/>(Verified: 1,137 Cities · 4,674 BLR Codes)"]
+    CITY --> SRCH["POST /Search (Read-Only · Basic Auth)"]
+    SRCH --> APP{"App Status.Code?"}
+    APP -->|200 Available| DET["POST /Hoteldetails (Top Properties)<br/>Images · Facilities · Coords"]
+    APP -->|201 Empty| EMPTY([Valid Empty Availability — No Silent Mock])
+    APP -->|401/403/429/5xx| ERR([Classified Sanitized Error — No Auth Retry])
+    DET --> NORM["Normalizer<br/>Keep USD · Keep Unknowns · No Double-Charge"]
+    NORM --> DONE([TBO SANDBOX INVENTORY Cards · Booking Disabled])

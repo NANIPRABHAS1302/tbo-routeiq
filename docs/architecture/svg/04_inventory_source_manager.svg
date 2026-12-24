@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">04 · Three-Mode Inventory Source Manager</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">Explicit Separation: SYNTHETIC | TBO_API | HYBRID_EVALUATION (Zero Silent Substitution)</text>
+<line x1="176.0" y1="195.0" x2="219.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="357.4" y1="167.0" x2="477.6" y2="113.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="195.0" x2="464.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="357.4" y1="223.0" x2="477.6" y2="277.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="608.7" y1="113.0" x2="741.3" y2="167.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="616.0" y1="195.0" x2="734.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="608.7" y1="277.0" x2="741.3" y2="223.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="25" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="100" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">User / Admin Mode</text>
+<text x="100" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Source Mode Selector</text>
+<rect x="220" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="295" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Mode Router</text>
+<text x="295" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">IntegrationService</text>
+<rect x="465" y="58" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="540" y="81" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">MODE 1: SYNTHETIC</text>
+<text x="540" y="98" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">16-Sup Simulator · 1,651 DB</text>
+<rect x="465" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="540" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">MODE 2: TBO_API</text>
+<text x="540" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Official Sandbox Only</text>
+<rect x="465" y="278" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="540" y="301" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">MODE 3: HYBRID</text>
+<text x="540" y="318" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Side-by-Side Separated</text>
+<rect x="735" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="810" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Explicit Source UI</text>
+<text x="810" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Labeled Cards or Unavailable</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Implemented &amp; Verified (Zero Deceptive Fallback)</text>
+</svg>

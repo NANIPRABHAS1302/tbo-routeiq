@@ -1,416 +1,513 @@
 # TBO RouteIQ — AI-Powered Multi-Supplier Inventory Consolidation, Product Matching & Intelligent Ranking
 
-> **Tagline:** *One Inventory. Smarter Matching. Better Booking Decisions.*  
-> **VoyageHack 4.0 · Round 2 Submission · Track: Multi-Supplier Optimization (Hotels & Sightseeing)**  
-> **Team:** Catch Me If You Can — **P. Lakshmi Narasimha Reddy** & **Chegireddy Pravallika Reddy**  
-> **Important Disclosure:** All routing, latency, profit, matching, enrichment, ranking, and sightseeing figures come strictly from our reproducible **SYNTHETIC_PROTOTYPE_BENCHMARK** (`30 seeds × 200 searches`) and **SYNTHETIC_PHASE_3_6_EVALUATION** datasets. They are **not** TBO.com production metrics or live supplier contracts.
+> **One Inventory. Smarter Matching. Better Booking Decisions.**
+>
+> **Event:** TBO VoyageHack 4.0 — Round 2 &nbsp;|&nbsp; **Track:** Multi Supplier Optimization &nbsp;|&nbsp; **Team:** Catch Me If You Can (P. Lakshmi Narasimha Reddy & Chegireddy Pravallika Reddy)
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-100_OpenAPI_Paths-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-38_Tables-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Pytest](https://img.shields.io/badge/Pytest-61%2F61_Passing-22C55E)](tests/)
+[![TBO Sandbox](https://img.shields.io/badge/TBO_Hotel_API_v2.1-Verified_Read--Only-E11D48)](submission/TBO_API_VALIDATION.md)
+
+> **Evidence & Safety Disclosure:** TBO RouteIQ strictly separates **Official TBO Hotel API v2.1 Read-Only Sandbox observations** from **reproducible synthetic benchmarks** (`SYNTHETIC_PROTOTYPE_BENCHMARK`, `30 seeds × 200 searches`) and **Phase 3.6 independent evaluations**. The 16 multi-supplier routing benchmark sources are **simulated suppliers**, not 16 independently connected live providers. Transactional `Book`, `Cancel`, payment, and `PreBook` operations on external TBO APIs are **strictly disabled** (`READ-ONLY · BOOKING DISABLED`).
 
 ---
 
-## 1. Introduction
-
-**TBO RouteIQ** is an AI-powered **Multi-Supplier Inventory Consolidation, Product Matching & Intelligent Ranking** platform engineered for B2B travel wholesalers and hospitality marketplaces integrating inventory across **Hotels** and **Sightseeing**. Rather than broadcasting every search to all upstream suppliers, listing duplicate properties/attractions, merging incompatible commercial policies, or dropping checkouts on supplier failures, RouteIQ delivers:
-
-1. **Canonical Entity Resolution & Content/Image Enrichment:** Dedicated hotel identity matching (`property_matcher.py` → `MATCHED` / `REVIEW_REQUIRED` / `DISTINCT`, P=1.00 / R=1.00 / F1=1.00), provenance-tracked property content consolidation (`content_enrichment.py`, `+25.0 pp` completeness from `70.8% → 95.8%`), and Pillow exact SHA-256 + perceptual dHash image deduplication (`image_enrichment.py`).
-2. **Commercially Safe Product Matching (Hotels + Sightseeing):** 14-core + 6-extended field commercial room gate (`dedup.py`, **0/638 false merges**) and a dedicated two-stage Sightseeing matcher (`sightseeing_matcher.py`, P=1.00 / R=1.00 / F1=1.00 across `30` synthetic attractions / `150` supplier offers spanning `5` destinations and all `9` categories).
-3. **Two-Stage Intelligent Ranking & Multi-Supplier Routing (`16 → 4–5`):** Preserves Stage 1 supplier-level LightGBM + bounded/decaying $\varepsilon$-greedy routing and Conditional Expected Net Contribution ranking (`ranker.py`), paired with Stage 2 transparent Customer-Facing Listing Ranking (`listing_ranker.py`, independent **NDCG@10 = `0.9061`**, **Precision@5 = `0.9450`**) and Same-Product Supplier Comparison.
-4. **Revalidated 1-Hop Failover & Supporting Operations Capabilities:** TTL backup cache with live revalidation, explicit `price_delta` consent, strict `idempotency_key`, `AMBIGUOUS_CHECK`, plus supporting hotel-owner inventory management (`14` modules), dynamic minor-unit occupancy pricing, transit corridor stopover search, and optional travel assistance backed by **38 SQLite application tables** and **`1,651` hotels** + **`30` attractions**.
-
-> **Official Requirement Mapping & Phase 3.6 Technical Docs:**  
-> [Official Requirement Mapping](docs/OFFICIAL_REQUIREMENT_MAPPING.md) · [Hotel Entity Resolution](docs/HOTEL_ENTITY_RESOLUTION.md) · [Sightseeing Optimization](docs/SIGHTSEEING_OPTIMIZATION.md) · [Content & Image Enrichment](docs/CONTENT_ENRICHMENT.md) · [Two-Stage Listing Ranking](docs/LISTING_RANKING.md) · [Price Competitiveness & Regret](docs/PRICE_COMPETITIVENESS.md) · [Phase 3.6 Verification](docs/PHASE_3_6_VERIFICATION.md)
+## Table of Contents
+1. [Project Introduction](#1-project-introduction) · 2. [Official Problem Statement Alignment](#2-official-problem-statement-alignment) · 3. [Business Challenges](#3-business-challenges) · 4. [Proposed Solution](#4-proposed-solution) · 5. [System Architecture](#5-system-architecture) · 6. [Animated Workflows](#6-animated-workflows) · 7. [Official TBO Hotel Sandbox Integration](#7-official-tbo-hotel-sandbox-integration) · 8. [Synthetic Supplier Simulation](#8-synthetic-supplier-simulation) · 9. [Hotel Property Matching](#9-hotel-property-matching) · 10. [Commercial Room Compatibility](#10-commercial-room-compatibility) · 11. [Sightseeing Matching](#11-sightseeing-matching) · 12. [Content and Image Enrichment](#12-content-and-image-enrichment) · 13. [Supplier Routing](#13-supplier-routing) · 14. [Customer-Facing Recommendation Ranking](#14-customer-facing-recommendation-ranking) · 15. [Dynamic Pricing](#15-dynamic-pricing) · 16. [Booking Failover](#16-booking-failover) · 17. [Five User Roles](#17-five-user-roles) · 18. [Technology Stack](#18-technology-stack) · 19. [Database Architecture](#19-database-architecture) · 20. [Dataset Provenance](#20-dataset-provenance) · 21. [Mathematical Formulations](#21-mathematical-formulations) · 22. [Benchmark Results](#22-benchmark-results) · 23. [Ablation Analysis](#23-ablation-analysis) · 24. [Software Testing](#24-software-testing) · 25. [Application Screenshots](#25-application-screenshots) · 26. [Installation Instructions](#26-installation-instructions) · 27. [Demo Account Provisioning](#27-demo-account-provisioning) · 28. [Environment Configuration Using Placeholders](#28-environment-configuration-using-placeholders) · 29. [Limitations](#29-limitations) · 30. [Future Roadmap](#30-future-roadmap) · 31. [Team Members](#31-team-members)
 
 ---
 
-## 2. Business Problem
+## 1. Project Introduction
 
-B2B hotel aggregators and OTAs operating across 16+ upstream wholesalers face five chronic structural failures:
+**TBO RouteIQ** is an end-to-end **Multi-Supplier Inventory Consolidation, Product Matching, and Intelligent Ranking** platform engineered for B2B and B2C travel distribution across **Hotels** and **Sightseeing & Experiences**.
 
-- **Unbounded Fan-Out & Look-to-Book (L2B) Pressure:** Querying every supplier on every search inflates supplier API volume (`53.73:1` unthrottled supplier L2B in our simulator), triggers supplier `429` throttling (`23.5` mean throttled calls per 200-search run under `all_suppliers`), and pushes search tail latency to `1,523.5 ms` p95.
-- **Unsafe Commercial Room Merges:** Pure embedding similarity frequently merges `"Deluxe Non-Refundable Room Only"` with `"Deluxe Refundable Breakfast Included"` or `"Sea View"` with `"City View"`, creating costly B2B agency disputes and margin erosion.
-- **Price-Only Ranking Traps:** Sorting purely by headline price promotes unreliable suppliers with high checkout failure rates and weak net margins (`price_only_ranker` drops realised synthetic profit to `₹8,933.0 / 1k` vs. `₹11,655.4 / 1k` for `routeiq_decaying_eps`).
-- **Checkout Drop-Offs & Double-Charges:** When a primary supplier fails or times out ambiguously during checkout, naive retries cause duplicate bookings while blind fallbacks silently overcharge agents.
-- **Fragmented Property & Traveler Workflows:** Direct property inventory, room occupancy/child-age pricing, post-checkout housekeeping, and traveler arrival readiness are often disconnected from booking orchestration.
+At scale, travel distribution networks aggregate overlapping rooms and tours from dozens of upstream suppliers. RouteIQ unifies three tightly coupled engineering layers into one cohesive platform:
 
----
-
-## 3. Proposed Solution
-
-TBO RouteIQ addresses these problems inside a single cohesive **FastAPI + SQLite + Vanilla ES-Module** architecture:
-
-- **Ask Only the Suppliers Worth Asking:** Routes each search to the top `4–5` of `16` eligible suppliers using empirical warm-up priors, online contextual bandit adaptation, RPM token buckets, failure circuit breakers, and guaranteed minimum exposure floors (`SUP_06` $\ge 12\%$, `SUP_11` $\ge 8\%$).
-- **Never Merge Incompatible Rooms:** Enforces hard commercial equivalence and explicit negation/view/unknown guards before text similarity scoring.
-- **Rank by Conditional Expected Net Contribution:** Optimizes realised booking profit under configurable margin-floor and customer price-cap guardrails, keeping the premium penalty strictly in `rank_score` rather than distorting reported EV.
-- **Recover Safely on Failure:** Never auto-confirms from cache; revalidates live backup rates in at most 1 hop, pauses for explicit `price_delta` consent on repricing, enforces `idempotency_key`, and halts retries with `AMBIGUOUS_CHECK` on ambiguous timeouts.
-- **End-to-End Synchronized Multi-Role Platform:** Connects Guest & Travel Agent booking (including Transit Corridor Stopover Search and Travel Assistant) with Hotel Owner inventory/allocation/dining/maintenance, Admin governance, and Executive 30-seed benchmark analytics.
+1. **Intelligent Supplier Routing & Resilience:** Selects only the highest-value eligible suppliers (`16 -> 5`) via LightGBM + decaying $\varepsilon$-greedy exploration while respecting per-supplier RPM token buckets, circuit breakers, API key failover, and contractual exposure floors.
+2. **Commercially Safe Consolidation & Enrichment:** Unifies duplicate hotel properties, matches commercially equivalent rooms and sightseeing products with **hard commercial-term & negation gates**, and merges multi-supplier content and SHA-256/dHash deduplicated imagery.
+3. **Dual-Objective Ranking & Revalidated Checkout Recovery:** Balances traveler-facing recommendation quality (`NDCG@10 = 0.9061`) with internal Conditional Expected Net Contribution ranking, integer minor-unit occupancy pricing, and strict 1-hop revalidated booking failover (`idempotency_key` + `AMBIGUOUS_CHECK` + `correlation_id`).
 
 ---
 
-## 4. System Architecture
+## 2. Official Problem Statement Alignment
+
+Built directly against the **TBO VoyageHack 4.0 — Multi Supplier Optimization** problem statement across both **Hotels** and **Sightseeing**:
+
+| Official VoyageHack 4.0 Objective | RouteIQ Implementation | Module(s) |
+|---|---|---|
+| **Duplicate hotel listing consolidation** | Hybrid Property Entity Resolution (normalized text + GIATA/external IDs + Haversine GPS + chain/country hard vetoes + `REVIEW_REQUIRED` queue) | `src/routeiq/property_matcher.py` |
+| **Equivalent room-type matching** | **14+ hard commercial compatibility gates** (including `payment_terms` & unknown-status guards) + negation guards BEFORE TF-IDF/ONNX similarity | `src/routeiq/dedup.py` |
+| **Property content & image enrichment** | Provenance-tracked multi-supplier attribute merging + resolution scoring + exact SHA-256 vs. perceptual dHash deduplication | `src/routeiq/content_enrichment.py`, `src/routeiq/image_enrichment.py` |
+| **Price, availability, cancellation & payment comparison** | Occupancy-adjusted minor-unit payable comparison across equivalent offers + strict `Unknown` preservation for missing provider payment terms | `src/routeiq/pricing.py`, `static/js/compare.js` |
+| **Sightseeing duplicate & inclusion matching** | Hard commercial gates separating transfer inclusion, meal inclusion, duration, access tier (Standard/Skip-the-Line/VIP), and cancellation | `src/routeiq/sightseeing_matcher.py`, `src/routeiq/sightseeing.py` |
+| **Supplier reliability & utilization** | LightGBM + decaying $\varepsilon$-greedy Top-K routing, RPM token buckets, circuit breakers, primary/secondary key failover, and contractual exposure floors | `src/routeiq/router.py`, `src/routeiq/rate_limiter.py`, `src/routeiq/auth.py` |
+| **Relevant listing-page ranking & checkout reliability** | Dual ranker (Customer Listing Ranker + Conditional EV Supplier Ranker) + TTL backup cache + 1-hop revalidated failover | `src/routeiq/listing_ranker.py`, `src/routeiq/ranker.py`, `src/routeiq/cache_failover.py` |
+
+See [submission/OFFICIAL_REQUIREMENT_MAPPING.md](submission/OFFICIAL_REQUIREMENT_MAPPING.md) for the complete line-by-line traceability matrix.
+
+---
+
+## 3. Business Challenges
+
+Multi-supplier travel aggregators face five compounding operational failures when scaling across hotels and sightseeing:
+
+1. **Exhaustive Fan-Out & Look-to-Book (L2B) Pressure:** Querying all 16+ suppliers per search produces `53.35:1` Supplier L2B, `1,523.5 ms` p95 tail latency, and `23.5` RPM throttle rejections per simulated seed.
+2. **Fragmented Duplicate Listings:** The same hotel or attraction appears multiple times across suppliers with spelling variations (`Bangalore` vs. `Bengaluru`), missing coordinates, and incomplete amenity/photo coverage.
+3. **Commercially Unsafe Room & Tour Merges:** Naive NLP similarity merges *Room Only* with *Breakfast Included*, *Non-Refundable* with *Free Cancellation*, or *Ticket Only* tours with *Hotel Transfer Included* packages—creating immediate booking disputes and margin loss.
+4. **Headline Price-Only Ranking Traps:** Sorting purely by lowest quoted price surfaces fragile, low-reliability suppliers whose checkout failures and churn penalties destroy realised profit (`₹8,933.0/1k` vs. `₹11,655.4/1k` under EV ranking).
+5. **Unrevalidated Stale Cache & Ambiguous Timeout Double-Charges:** Confirming cached prices causes post-booking price disputes, while blind retries after supplier timeouts create duplicate guest charges.
+
+---
+
+## 4. Proposed Solution
+
+RouteIQ implements an integrated, multi-role **FastAPI + SQLite + Vanilla ES-Module SPA** platform with explicit separation between **Official TBO Sandbox live read-only inventory** and **Synthetic Multi-Supplier Optimization**:
+
+- **Hotels, Sightseeing & Transit Corridor Search:** `1,651` catalog hotels (`70` synthetic 1★–5★ India/UAE/SG + `1,581` curated real-world Kaggle TBO Hotels records), `30` synthetic sightseeing attractions (`90` commercial products / `150` offers), and an OSM **Route Planner** (`POST /api/corridor-search`) for highway stopovers.
+- **Explicit Source Mode Switcher:** `SYNTHETIC` (16-supplier optimization engine), `TBO_API` (strictly live read-only TBO Hotel API v2.1 Sandbox with **zero silent synthetic fallback**), and `HYBRID_EVALUATION` (side-by-side labeled comparison).
+- **Five Authenticated RBAC Roles:** Guest, Travel Agent, Hotel Owner (supporting direct inventory workspace), Administrator, and Executive.
+
+---
+
+## 5. System Architecture
 
 ```mermaid
 flowchart LR
-    START([Client Browser / API Caller]) --> UI["5-Role Web UI (HTML5 / Vanilla ES Modules / Leaflet / Chart.js)"]
-    UI --> API["FastAPI Gateway (src/routeiq/api.py)<br/>HttpOnly Sessions · CSRF · Scoped RBAC · Pydantic HTTP 422"]
-    API --> CORE{"Request Domain?"}
-    CORE -->|Hotel Search / Corridor| RTR["LightGBM + Bounded/Decaying ε-Greedy Router<br/>(router.py · Top 4–5 of 16)"]
-    RTR --> RL["RPM Token Buckets & Circuit Breakers<br/>(rate_limiter.py · 401/429 Key Failover)"]
-    RTR --> DEDUP["14-Field + payment_terms Hard Gate<br/>+ Negation/View/Unknown Guard (dedup.py)"]
-    DEDUP --> RANK["Conditional EV Ranker (ranker.py)<br/>Margin Floor & Price-Cap Guardrails"]
-    RANK --> CACHE["TTL Backup Cache & 1-Hop Revalidated Failover<br/>(cache_failover.py · idempotency · AMBIGUOUS_CHECK)"]
-    CORE -->|Direct PMS / Owner / Auth| PMS["Transactional SQLite PMS (28 App Tables)<br/>BEGIN IMMEDIATE · Minor-Unit Pricing · Notifications"]
-    CACHE --> OBS["Correlation-ID Audit Log & 30-Seed Telemetry<br/>(metrics.py -> data/outputs/metrics.json)"]
-    PMS --> OBS
-    OBS --> DONE([Verified Response & UI State])
+    UI["5-Role Web SPA<br/>(Guest · Agent · Owner · Admin · Executive)"] --> API["FastAPI Backend<br/>(100 OpenAPI Paths · RBAC · Argon2id)"]
+    API --> ISM["Inventory Source Manager<br/>(SYNTHETIC | TBO_API | HYBRID)"]
+
+    ISM -->|"SYNTHETIC / HYBRID"| SIM["16-Supplier Simulator<br/>(RPM Buckets · Circuit Breakers · Key Failover)"]
+    ISM -->|"TBO_API / HYBRID (Read-Only)"| TBO["Official TBO Hotel API v2.1<br/>(CityList · CodeList · Details · Search)"]
+
+    SIM --> RTR["LightGBM + Decaying ε-Greedy<br/>Top-K Router (16 -> 5)"]
+    RTR --> MATCH["Consolidation & Matching<br/>(Property ER · 14-Field Room Gate · Sightseeing)"]
+    TBO --> NORM["TBO Normalizer<br/>(USD Preserved · Payment Unknown · Read-Only)"]
+    NORM --> MATCH
+
+    MATCH --> ENR["Content & Image Enrichment<br/>(Provenance Merge · SHA-256 + dHash)"]
+    ENR --> PRC["Dynamic Occupancy Pricing<br/>(Minor Units · Child Ages · Multi-Room)"]
+    PRC --> RNK["Dual Ranking Layer<br/>(Internal Conditional EV + Customer Listing Ranker)"]
+    RNK --> FAIL["TTL Backup Cache & 1-Hop Failover<br/>(Revalidation · Price Consent · Idempotency · AMBIGUOUS_CHECK)"]
+    FAIL --> DB[("SQLite 38 Tables<br/>(Catalog · Match Groups · PMS · Audit Logs)")]
 ```
 
-Full architectural breakdowns and all 12 Mermaid diagrams are documented in [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) and stored as `.mmd` sources under [docs/architecture/](docs/architecture/).
+Full architectural breakdown: [submission/SYSTEM_ARCHITECTURE.md](submission/SYSTEM_ARCHITECTURE.md).
 
 ---
 
-## 5. Animated Workflows
+## 6. Animated Workflows
 
-We provide **12 animated explanatory architecture GIFs** under [docs/architecture/gifs/](docs/architecture/gifs/) plus a standalone offline interactive viewer at [docs/architecture/index.html](docs/architecture/index.html) (supporting diagram selection, play/pause, step-forward, speed control, zoom, fullscreen, and per-step captions).
+All **15** core system workflows are documented as Mermaid source (`docs/architecture/*.mmd`), static vector (`docs/architecture/svg/`), static PNG (`docs/architecture/png/`), **animated data-flow GIFs** (`docs/architecture/gifs/`), and a standalone zero-dependency offline viewer at **[`docs/architecture/index.html`](docs/architecture/index.html)** (Play/Pause/Step/Speed/Zoom/Fullscreen).
 
-> **Explanatory Note:** These animations are visual simulations of the implemented software architecture and decision branches—they do **not** represent live production backend telemetry.
+> *Note: Animated diagrams are explanatory workflow simulations illustrating architecture data flow and decision branches—not live production telemetry.*
 
-| System Architecture Overview | Multi-Supplier Routing (16 → K) |
-| :---: | :---: |
-| ![System Architecture](docs/architecture/gifs/01_system_architecture.gif) | ![Supplier Routing](docs/architecture/gifs/03_supplier_routing.gif) |
+| Complete System Architecture | Official TBO Hotel API v2.1 Flow |
+|---|---|
+| ![Complete System Architecture](docs/architecture/gifs/01_complete_system_architecture.gif) | ![Official TBO API Integration](docs/architecture/gifs/03_official_tbo_api_integration.gif) |
 
-| Commercially Safe Room Matching | 1-Hop Revalidated Failover & Idempotency |
-| :---: | :---: |
-| ![Room Deduplication](docs/architecture/gifs/04_room_deduplication.gif) | ![Booking Failover](docs/architecture/gifs/06_booking_failover.gif) |
+| LightGBM + ε-Greedy Supplier Routing | 1-Hop Revalidated Booking Failover |
+|---|---|
+| ![Supplier Routing](docs/architecture/gifs/05_supplier_routing.gif) | ![Booking Failover](docs/architecture/gifs/12_booking_failover.gif) |
 
-All 12 animated GIFs and Mermaid sources:
-- `01_system_architecture` · [MMD](docs/architecture/01_system_architecture.mmd) · [GIF](docs/architecture/gifs/01_system_architecture.gif)
-- `02_authentication_rbac` · [MMD](docs/architecture/02_authentication_rbac.mmd) · [GIF](docs/architecture/gifs/02_authentication_rbac.gif)
-- `03_supplier_routing` · [MMD](docs/architecture/03_supplier_routing.mmd) · [GIF](docs/architecture/gifs/03_supplier_routing.gif)
-- `04_room_deduplication` · [MMD](docs/architecture/04_room_deduplication.mmd) · [GIF](docs/architecture/gifs/04_room_deduplication.gif)
-- `05_dynamic_pricing` · [MMD](docs/architecture/05_dynamic_pricing.mmd) · [GIF](docs/architecture/gifs/05_dynamic_pricing.gif)
-- `06_booking_failover` · [MMD](docs/architecture/06_booking_failover.mmd) · [GIF](docs/architecture/gifs/06_booking_failover.gif)
-- `07_hotel_owner_management` · [MMD](docs/architecture/07_hotel_owner_management.mmd) · [GIF](docs/architecture/gifs/07_hotel_owner_management.gif)
-- `08_database_relationships` · [MMD](docs/architecture/08_database_relationships.mmd) · [GIF](docs/architecture/gifs/08_database_relationships.gif)
-- `09_notification_workflow` · [MMD](docs/architecture/09_notification_workflow.mmd) · [GIF](docs/architecture/gifs/09_notification_workflow.gif)
-- `10_travel_assistant` · [MMD](docs/architecture/10_travel_assistant.mmd) · [GIF](docs/architecture/gifs/10_travel_assistant.gif)
-- `11_benchmark_pipeline` · [MMD](docs/architecture/11_benchmark_pipeline.mmd) · [GIF](docs/architecture/gifs/11_benchmark_pipeline.gif)
-- `12_complete_user_journey` · [MMD](docs/architecture/12_complete_user_journey.mmd) · [GIF](docs/architecture/gifs/12_complete_user_journey.gif)
+<details>
+<summary><strong>View All 15 Architecture Diagrams & Animated GIF Links</strong></summary>
 
----
+1. [01 Complete System Architecture](docs/architecture/01_complete_system_architecture.mmd) ([GIF](docs/architecture/gifs/01_complete_system_architecture.gif) · [SVG](docs/architecture/svg/01_complete_system_architecture.svg))
+2. [02 Authentication & 5-Role RBAC](docs/architecture/02_authentication_and_roles.mmd) ([GIF](docs/architecture/gifs/02_authentication_and_roles.gif) · [SVG](docs/architecture/svg/02_authentication_and_roles.svg))
+3. [03 Official TBO API Integration](docs/architecture/03_official_tbo_api_integration.mmd) ([GIF](docs/architecture/gifs/03_official_tbo_api_integration.gif) · [SVG](docs/architecture/svg/03_official_tbo_api_integration.svg))
+4. [04 Inventory Source Manager](docs/architecture/04_inventory_source_manager.mmd) ([GIF](docs/architecture/gifs/04_inventory_source_manager.gif) · [SVG](docs/architecture/svg/04_inventory_source_manager.svg))
+5. [05 Supplier Routing (`16 -> 5`)](docs/architecture/05_supplier_routing.mmd) ([GIF](docs/architecture/gifs/05_supplier_routing.gif) · [SVG](docs/architecture/svg/05_supplier_routing.svg))
+6. [06 Hotel Entity Resolution](docs/architecture/06_hotel_entity_resolution.mmd) ([GIF](docs/architecture/gifs/06_hotel_entity_resolution.gif) · [SVG](docs/architecture/svg/06_hotel_entity_resolution.svg))
+7. [07 Commercial Room Matching](docs/architecture/07_room_matching.mmd) ([GIF](docs/architecture/gifs/07_room_matching.gif) · [SVG](docs/architecture/svg/07_room_matching.svg))
+8. [08 Sightseeing Matching](docs/architecture/08_sightseeing_matching.mmd) ([GIF](docs/architecture/gifs/08_sightseeing_matching.gif) · [SVG](docs/architecture/svg/08_sightseeing_matching.svg))
+9. [09 Content & Image Enrichment](docs/architecture/09_content_image_enrichment.mmd) ([GIF](docs/architecture/gifs/09_content_image_enrichment.gif) · [SVG](docs/architecture/svg/09_content_image_enrichment.svg))
+10. [10 Dynamic Occupancy Pricing](docs/architecture/10_dynamic_pricing.mmd) ([GIF](docs/architecture/gifs/10_dynamic_pricing.gif) · [SVG](docs/architecture/svg/10_dynamic_pricing.svg))
+11. [11 Dual Listing & EV Ranking](docs/architecture/11_listing_ranking.mmd) ([GIF](docs/architecture/gifs/11_listing_ranking.gif) · [SVG](docs/architecture/svg/11_listing_ranking.svg))
+12. [12 1-Hop Booking Failover](docs/architecture/12_booking_failover.mmd) ([GIF](docs/architecture/gifs/12_booking_failover.gif) · [SVG](docs/architecture/svg/12_booking_failover.svg))
+13. [13 Supporting Property Management](docs/architecture/13_property_management.mmd) ([GIF](docs/architecture/gifs/13_property_management.gif) · [SVG](docs/architecture/svg/13_property_management.svg))
+14. [14 SQLite Database Relationships](docs/architecture/14_database_relationships.mmd) ([GIF](docs/architecture/gifs/14_database_relationships.gif) · [SVG](docs/architecture/svg/14_database_relationships.svg))
+15. [15 Complete Customer Journey](docs/architecture/15_complete_customer_journey.mmd) ([GIF](docs/architecture/gifs/15_complete_customer_journey.gif) · [SVG](docs/architecture/svg/15_complete_customer_journey.svg))
 
-## 6. Multi-Supplier Optimization
-
-Implemented in `src/routeiq/router.py`, `src/routeiq/rate_limiter.py`, `src/routeiq/auth.py`, and `src/routeiq/ranker.py`:
-
-- **Pre-Routing Eligibility Filters:** Excludes suppliers whose circuit breaker is open (cooldown triggered after consecutive failures) or whose per-supplier RPM token bucket is exhausted. Throttled calls are tracked strictly separately from calls saved.
-- **Contractual Exposure Floors:** Guarantees contracted minimum traffic shares (e.g., `SUP_06` $\ge 12\%$, `SUP_11` $\ge 8\%$) by reserving slots when trailing share dips below floor.
-- **Resilient Supplier Key Failover:** Automatic `primary → secondary` supplier API key rotation on simulated HTTP `401` / `429` responses with masked operational telemetry (`auth.py`).
-- **Structured Decision Trace:** Every search emits exact reason codes (`selected_lgbm_exploit`, `selected_epsilon_explore`, `selected_contract_floor`, `excluded_circuit_open`, `excluded_rpm_throttled`, `excluded_below_topk`).
-- **Conditional Expected Net Contribution Ranking (`ranker.py`):**
-
-$$\text{Score} = P_{\text{book}} \cdot \Bigl((1 - p_{\text{fail}})\cdot(\text{sell\_price} - \text{net\_cost} - \text{fees} - \text{cancel\_loss}) - p_{\text{fail}} \cdot \text{failure\_cost}\Bigr)$$
-
-When `sell_price` exceeds `anchor_price * max_premium_ratio`, an optional soft penalty reduces `rank_score` for ordering while keeping reported `expected_net_contribution` strictly uncontaminated. Failure cost applies **only** conditionally when a booking is attempted—never to unbooked searches.
+</details>
 
 ---
 
-## 7. Machine Learning Models
+## 7. Official TBO Hotel Sandbox Integration
 
-- **LightGBM Contextual Utility Estimator (`router.py`):** Trains/updates a LightGBM regressor (with deterministic empirical prior warm-up fallback when sample count is small) predicting supplier reward per search context (hotel tier, stay horizon, guest party size, trailing reliability, and latency profile).
-- **Combinatorial Bounded / Decaying $\varepsilon$-Greedy Exploration:** Supports both fixed $\varepsilon = 0.12$ (`routeiq_full`) and decaying $\varepsilon_t = \max(0.03,\; 0.20 \cdot \gamma^t)$ (`routeiq_decaying_eps`) to adapt under supplier drift while avoiding unnecessary exploration waste in steady state.
-- **Semantic Room Similarity (`dedup.py`):** Supports ONNX INT8 MiniLM embeddings when locally cached, paired with a deterministic character/token TF-IDF cosine fallback so offline execution is 100% reproducible.
+RouteIQ includes an isolated, strictly **read-only** provider package (`src/routeiq/integrations/`: `config.py`, `tbo_hotel.py`, `tbo_air.py`, `normalizer.py`, `inventory_manager.py`, `service.py`) verified against the authorized **Official TBO Holidays Hotel API v2.1 Sandbox** (`api.tbotechnology.in/TBOHolidays_HotelAPI`).
 
----
+### Verified Live Read-Only Sandbox Observations
 
-## 8. Commercial Room Matching
+| Endpoint | Request Scope | Status | Observed Output | Measured Latency |
+|---|---|---|---:|---:|
+| `POST /CityList` | `CountryCode = IN` | `HTTP 200` / `Code 200` | **`1,137` Indian cities** (`Bengaluru = 111124`) | `1,567.3 ms` |
+| `POST /TBOHotelCodeList` | `CityCode = 111124` | `HTTP 200` / `Code 200` | **`4,674` Bengaluru hotel codes** | `2,452.6 ms` |
+| `POST /Hoteldetails` | `3` Bengaluru codes | `HTTP 200` / `Code 200` | **`3` full property profiles** | `685.1 ms` |
+| `POST /Search` | `40` Bengaluru codes (2A, 2N) | `HTTP 200` / `Code 200` | **`17` hotels / `76` room offers (`USD`)** | `2,988.9 ms` |
+| **`IntegrationService` End-to-End** | `35` codes + `/Hoteldetails` | `CONNECTED` | **`15` normalized hotels / `69` offers (`USD`)** | `2,762.2 ms` |
 
-Implemented in `src/routeiq/dedup.py`. Two supplier offers $(a, b)$ are merged if and only if **all three conditions** hold:
+- **Field Coverage Observed:** **`100.0%`** availability, **`100.0%`** cancellation policy, **`100.0%`** native `USD` currency preserved verbatim, **`0.0%`** payment terms preserved honestly as `None` (`Payment: Unknown`), **`33.3%`** image/amenity enrichment.
+- **Strict Non-Substitution & Safety:** `TBO_API` mode never silently substitutes simulated hotels on failure/timeout; transactional `Book`, `Cancel`, payment, and `PreBook` are hard-disabled (`booking_enabled = False`, UI badge `READ-ONLY · BOOKING DISABLED`); TBO Air auth (`xmloutapi.tboair.com/API/V1/Authenticate/ValidateAgency`) is isolated in `tbo_air.py` so Air status never affects Hotel search.
+- **Zero-Credential Out-of-the-Box Mode:** Verified in an isolated temporary clone with no `.env`—RouteIQ boots cleanly into `SYNTHETIC` mode without requiring private credentials.
 
-$$D(a, b) = 1 \iff H(a, b) = 1 \;\land\; N(a, b) = 0 \;\land\; \operatorname{sim}(a, b) \ge \tau$$
-
-1. **Hard Commercial Compatibility Gate $H(a, b) = 1$:** Requires exact match across 15 commercial fields—`hotel_id`, `check_in`, `check_out`, `adults`, `children_ages`, `meal_plan`, `refundable`, `cancel_deadline_hrs`, `bed_type`, `view`, `smoking`, `accessible`, `currency`, `tax_inclusive`, and `payment_terms`—plus explicit rejection of `unknown` / missing commercial states so unknown values never silently merge with known values.
-2. **Adversarial Near-Miss & Negation Guard $N(a, b) = 0$:** Rejects negation traps (`"non-refundable"` vs. `"refundable"`, `"no breakfast"` vs. `"breakfast"`, `"non-smoking"` vs. `"smoking"`) and room-tier/view conflicts (`"sea view"` vs. `"garden view"`, `"club suite"` vs. `"standard"`).
-3. **Semantic Similarity $\operatorname{sim}(a, b) \ge \tau$:** Applied **strictly after** $H(a,b)=1 \land N(a,b)=0$.
-
-**Verified Safety Results:** `0` false merges across `580` Phase 1 synthetic pairs (`100%` precision, `100%` recall) and `0` false merges across `58` independent Step 2 holdout pairs (`100%` precision, `100%` recall).
-
----
-
-## 9. Dynamic Occupancy Pricing
-
-Implemented in `src/routeiq/pricing.py` and wired into `/api/pricing/calculate`, `/api/guest/bookings/quote`, `/api/guest/bookings`, and `/api/owner/pricing-rules`:
-
-- **Authoritative Integer Minor Units:** All monetary calculations execute strictly in minor units (e.g., INR paise) on the backend; client-supplied totals are never trusted.
-- **Property-Specific Rules (`room_pricing_rules`):** Configurable `included_adults`, `max_adults`, `max_children`, `max_occupancy`, `extra_adult_charge_minor`, `complimentary_child_max_age`, `child_age_bands_json`, `extra_bed_available`, `extra_bed_rate_minor`, `tax_rate_bps`, and `mandatory_fee_minor`.
-- **No Double-Charging Guard:** Explicit `supplier_quote_includes_occupancy` and `supplier_quote_includes_meal` flags guarantee upstream supplier quotes are never double-charged for occupancy or meal inclusions.
-- **Multi-Room Guest Distribution & Atomic Allocation:** Supports `1–30` adults, `0–15` children (with per-child ages `0–17`), and `1–10` rooms with per-room capacity validation and atomic `BEGIN IMMEDIATE` multi-room SQLite allocation.
+Full report: [submission/TBO_API_VALIDATION.md](submission/TBO_API_VALIDATION.md).
 
 ---
 
-## 10. Booking Revalidation and Failover
+## 8. Synthetic Supplier Simulation
 
-Implemented in `src/routeiq/cache_failover.py`:
+To evaluate multi-supplier optimization reproducibly with known counterfactual ground truth (including skipped suppliers), `src/routeiq/simulator.py` models **16 heterogeneous simulated hotel suppliers** with:
 
-- **TTL Backup Cache:** Stores offer fingerprints and policy snapshots with bounded TTL; **never auto-confirms from cache**.
-- **Live Revalidation & Price-Change Consent:** Revalidates live supplier price before confirming. If the price changes beyond tolerance (`price_delta > 0`), booking pauses in `PRICE_CONSENT_REQUIRED` until the agent explicitly consents.
-- **Strict 1-Hop Failover:** On primary supplier failure, attempts at most one live-revalidated compatible backup offer. Handles backup failure, backup repricing (consent required), and backup ambiguous timeout cleanly.
-- **Strict Idempotency & Ambiguous Timeout Safety:** Deduplicates retries by `idempotency_key` (preventing double-bookings) and returns `AMBIGUOUS_CHECK` on ambiguous primary or backup timeouts so callers reconcile status rather than creating a second booking.
-- **End-to-End `correlation_id`:** Every booking transition attaches a `correlation_id` visible in both the Agent/Guest receipt and the Admin Operations Event Timeline.
+- **Log-normal tail latency** and realistic timeout distributions,
+- **Per-supplier RPM token buckets** (`src/routeiq/rate_limiter.py`) with separate tracking of throttled calls vs. calls saved,
+- **Resilient API key failover** (`src/routeiq/auth.py`, primary -> secondary rotation on simulated `401`/`429`),
+- **Five operational scenarios:** Normal Replay, 5× Peak + Timeouts, Mid-Run Supplier Drift, Adversarial Room Traps, and Checkout Chaos + Ambiguous Timeouts.
 
----
-
-## 11. Five-Role Web Application
-
-Served directly by FastAPI at `http://127.0.0.1:8000/` using an **Obsidian & Crimson** enterprise design system (`static/index.html`, `static/styles.css`, `static/js/*.js`) with zero React/Docker overhead:
-
-| Role | Primary Capabilities |
-| :--- | :--- |
-| **Guest** | Home, Explore Hotels (dual-month calendar, unified occupancy selector, 15+ filters, Leaflet Map View), Transit Route Planner (4 highway corridors via OSRM + offline fallback), Travel Assistant, Saved Hotels, My Bookings + printable receipt, Verified Reviews, Notification Centre, Profile |
-| **Travel Agent** | All Guest booking tools plus expandable **16 → K Supplier Routing Trace**, side-by-side room comparison, and 1-hop failover checkout with `price_delta` consent & `idempotency_key` |
-| **Hotel Owner** | Full 14-module authenticated property console isolated strictly to approved assigned properties (`hotel_owners`) |
-| **Administrator** | User approval/suspension, property & owner assignment, review moderation, live Routing Settings (`POST /api/admin/config` with HTTP 422), 16-Supplier Health & RPM Matrix, Failure Simulator, and `correlation_id` Audit Timeline |
-| **Executive** | Read-only Business Analytics hub rendering live `data/outputs/metrics.json` 4-pillar KPIs, Chart.js strategy/ablation comparisons, 16-supplier performance heatmap, OTA gap matrix, and 4-phase rollout roadmap |
+> *Clarification:* These 16 suppliers are simulated inside `simulator.py` for controlled multi-supplier benchmarking; they are **not** 16 independently connected live providers.
 
 ---
 
-## 12. Hotel-Owner Management
+## 9. Hotel Property Matching
 
-Owners authenticate into a dedicated 14-module sidebar (`Dashboard`, `My Properties`, `Room Management`, `Room Allocation`, `Bookings`, `Availability Calendar`, `Housekeeping`, `Maintenance`, `Food & Dining`, `Pricing`, `Guest Reviews`, `Reports`, `Settings`, `Logout`):
+`src/routeiq/property_matcher.py` consolidates duplicate property records from multiple suppliers into canonical properties:
 
-- **Database-Driven Dashboard KPIs:** Total rooms, available rooms, occupied rooms, reserved rooms, maintenance blocks, today's arrivals/departures, occupancy %, recorded booking value, and average verified guest rating—all computed directly from SQLite tables.
-- **Room Inventory & Transactional Allocation:** Manage room number, floor, category, AC/Non-AC, bed type, occupancy limits, amenities, and physical condition (`clean_ready`, `dirty`, `maintenance`, `out_of_service`) separately from date-based availability. `BEGIN IMMEDIATE` overlap checks enforce `[check_in, check_out)` exclusivity and prevent concurrent double-allocation.
-- **Maintenance & Automated Post-Checkout Housekeeping:** Maintenance blocks exclude rooms from allocation without silently invalidating confirmed bookings; checking out a guest automatically creates a housekeeping task that restores `clean_ready` upon inspection.
-- **Food, Dining & Occupancy Pricing:** Manage meal plans (`RO`, `BB`, `HB`, `FB`, `AI`), dietary options (`veg`, `non_veg`, `vegan`, `jain`), and category-specific occupancy/child-age pricing rules (`room_pricing_rules`).
-
----
-
-## 13. Travel Assistant
-
-Implemented in `src/routeiq/travel_assistant_routes.py` and `static/js/travel-assistant.js`:
-
-- **Optional On-Device Proximity Monitoring:** Uses browser Geolocation API **only** after explicit click and permission grant; never stores continuous GPS tracks on the server.
-- **Honest Haversine Straight-Line Distance:** Clearly labeled as straight-line geographical distance (`km`), never misrepresented as road distance or driving time.
-- **Threshold Deduplication & Hysteresis:** Fires single deduplicated alerts at `50 km`, `25 km`, `10 km`, `5 km`, and `1 km` per journey (persisted via `UNIQUE(user_id, dedup_key)` in `notifications`) and stops cleanly on arrival, user stop, logout, or permission denial.
-- **Simulated Journey Mode (Demo):** Clearly badged `SIMULATED JOURNEY (DEMO)` for offline presentations, distinct from real GPS.
-- **Nearby Recommendations:** Queries SQLite for nearby hotels and OpenStreetMap Overpass API (with attribution and graceful unavailable/offline states—never fabricating POIs) for vegetarian/non-vegetarian restaurants, attractions, fuel, EV charging, railway stations, and airports.
+- **Normalization:** Standardizes city aliases (`Bangalore` ↔ `Bengaluru`, `SG` ↔ `Singapore`, `UAE` ↔ `United Arab Emirates`), address tokens (`Rd` ↔ `Road`), and hotel brand suffixes.
+- **Hard Veto Gates:** Cross-country mismatches, Haversine distance violations (missing GPS is **never** treated as `0 km`), and distinct named locality/chain branches (e.g., *Airport* vs. *Whitefield*) are rejected as `DISTINCT`. Conflicting trusted external IDs (e.g., conflicting GIATA IDs) are routed to `REVIEW_REQUIRED` for operator adjudication.
+- **Measured Result (`data/outputs/phase_3_6/evaluation.json`, `n=13` synthetic benchmark pairs):** **`Precision = 1.00`**, **`Recall = 1.00`**, **`F1 = 1.00`**, **`92.31%`** 3-class exact accuracy (`MATCHED` / `DISTINCT` / `REVIEW_REQUIRED`).
 
 ---
 
-## 14. Authentication
+## 10. Commercial Room Compatibility
 
-Implemented in `src/routeiq/session_auth.py`, `src/routeiq/auth_routes.py`, `src/routeiq/advanced_auth_routes.py`, and `src/routeiq/auth.py`:
+`src/routeiq/dedup.py` enforces strict **commercial safety first** before semantic similarity:
 
-- **Working Locally Today:**
-  - **Email & Password** with **Argon2id** (`argon2-cffi`) password hashing—zero plaintext storage.
-  - **Server-Managed HttpOnly Sessions** (`SameSite=Lax`, configurable `Secure` cookie in production, 14-day "Remember me" option, instant server-side revocation on logout).
-  - **CSRF Double-Submit / Header Verification** on cookie-authenticated state-changing requests.
-  - **5-Role RBAC & Approval Workflow:** Public guest registration is active immediately; Travel Agent & Hotel Owner registrations enter `pending_approval`; Admin & Executive accounts are never publicly registrable.
-  - **WebAuthn Passkeys (`py_webauthn`):** Registration & login challenge/verification endpoints with RP ID and origin checks.
-  - **Scoped API Keys (`X-API-Key`)** preserved for programmatic/CLI integration tests without exposing keys in frontend code.
-- **Ready & Gated on External Credentials (Honest `configured: false` / HTTP 503 when unset):**
-  - **Google OAuth/OIDC (`authlib`):** Requires `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-  - **Phone OTP (Twilio SMS):** Short 5-minute TTL, single-use HMAC-SHA256 hash storage, 30s cooldown, 5/hr rate limit, 5 max attempts, never logged or returned in API responses; requires `SMS_PROVIDER=twilio` + `TWILIO_*` env vars.
-  - **Email Password Recovery:** Requires `SMTP_HOST` and `SMTP_FROM_EMAIL` (no fake success flow).
+- **14+ Hard Commercial Compatibility Attributes:** `hotel_id`, `check_in`, `check_out`, `adults`, `children_ages`, `meal_plan`, `refundable`, `cancel_deadline_hrs`, `bed_type`, `view`, `smoking`, `accessible`, `currency`, `tax_inclusive`, and `payment_terms`.
+- **Unknown-Status & Negation Safety Guards:** Missing/unknown commercial terms (`None`/`unknown`) **never** merge with known terms; explicit polarity guards block `"non-refundable"` vs. `"refundable"`, `"no breakfast"` vs. `"breakfast"`, `"non-smoking"` vs. `"smoking"`, and room/view tier conflicts (`Club`/`Suite`/`Sea View` vs. `City View`).
+- **Semantic Similarity Stage:** ONNX INT8 MiniLM embeddings with deterministic token/TF-IDF cosine fallback.
+- **Measured Result:** **`0` false merges** across **`580`** Phase 1 synthetic pairs + **`0` false merges** across **`58`** independent Step 2 holdout pairs (**`100%` precision, `100%` recall**). Ablating embeddings (`no_embeddings`) drops duplicate recall from **`100.0% -> 51.9%`**.
 
 ---
 
-## 15. Database Architecture
+## 11. Sightseeing Matching
 
-SQLite with `PRAGMA foreign_keys = ON`, WAL journal mode, and additive idempotent migrations (`src/routeiq/migrations.py`):
+`src/routeiq/sightseeing_matcher.py` and `src/routeiq/sightseeing.py` extend commercial multi-supplier consolidation to **Sightseeing & Experiences** (`30` synthetic attractions, `90` commercial products, `150` synthetic supplier offers):
 
-- **28 Application Tables** (`29` entries in `sqlite_master` including `sqlite_sequence`):
-  - **Catalog:** `hotels` (`1,651` records)
-  - **Identity & Auth (8):** `users`, `roles`, `user_roles`, `sessions`, `hotel_owners`, `phone_otps`, `passkey_credentials`, `webauthn_challenges`
-  - **Inventory & Pricing (6):** `room_types`, `rooms`, `room_amenities`, `rate_plans`, `room_pricing_rules`, `room_blocks`
-  - **Dining (2):** `meal_plans`, `dietary_options`
-  - **Bookings & Operations (5):** `bookings`, `booking_rooms`, `room_allocations`, `housekeeping_tasks`, `maintenance_requests`
-  - **Guest Engagement & Governance (6):** `saved_hotels`, `guest_reviews`, `review_responses`, `notifications`, `notification_preferences`, `audit_logs`
-
-Complete column, index, foreign-key, and isolation documentation: [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
+- **Hard Compatibility Gates:** Attraction entity, tour date, **transfer inclusion**, **meal inclusion**, **access type** (Standard / Skip-the-Line / VIP), cancellation policy, currency, language, and duration tolerance.
+- **Measured Result (`n=13` adversarial synthetic pairs):** **`Precision = 1.00`**, **`Recall = 1.00`**, **`F1 = 1.00`** with zero unsafe merges across transfer/meal/access mismatches.
 
 ---
 
-## 16. Technology Stack
+## 12. Content and Image Enrichment
 
-- **Backend:** Python 3.11+ (verified on Python 3.14.4), FastAPI, Uvicorn, Pydantic v2, SQLite3
-- **ML & Simulation:** LightGBM, NumPy, Pandas, PyYAML, optional ONNX Runtime INT8 MiniLM (+ deterministic TF-IDF fallback)
-- **Security & Auth:** `argon2-cffi`, `webauthn` (`py_webauthn`), `authlib`, `httpx`
-- **Frontend:** Semantic HTML5, CSS3 (Obsidian & Crimson theme, `prefers-reduced-motion`), Vanilla JS ES Modules, Leaflet.js + CARTO/OSM tiles (with offline SVG/stop-list fallback), Chart.js
-- **Verification & Visuals:** `pytest`, Playwright Chromium (isolated profile), Pillow (animated architecture GIFs)
+- **Content Enrichment (`src/routeiq/content_enrichment.py`):** Merges supplier descriptions, coordinates, check-in/out policies, and amenity sets with per-field source provenance. Fixture completeness improved from **`70.84% -> 95.84%` (+25.00 pp)**.
+- **Image Enrichment (`src/routeiq/image_enrichment.py`):** Scores resolution/aspect quality, detects **exact duplicates via SHA-256** separately from **perceptual near-duplicates via dHash**, flags low-resolution imagery, and builds an ordered primary gallery (**`100%`** accuracy across `n=5` Pillow fixtures).
 
 ---
 
-## 17. Dataset Description and Provenance
+## 13. Supplier Routing
 
-| Source | Record Count | Purpose & Usage |
-| :--- | :---: | :--- |
-| **Synthetic Seeded Hotels (`src/routeiq/db.py`)** | `70` | Deterministic synthetic Indian & global hub hotels (1★–5★ across Bengaluru, Hyderabad, Goa, Anantapur, Tirupati, Mysuru, Warangal, Mumbai, Dubai, Singapore) powering repeatable tests and owner demo assignments |
-| **Curated Kaggle TBO Hotels Subset (`data/kaggle_hotels_curated.json`)** | `1,581` | Streamed via `scripts/import_kaggle_hotels.py` from local Kaggle `hotels.csv` (never committed raw), HTML-stripped, validated GPS coordinates, 1★–5★ ratings across Indian transit corridors & global hubs |
-| **Total SQLite Catalog (`hotels` table)** | **`1,651`** | Powers Explore Hotels, Map View, Transit Corridor Stopover Search (`POST /api/corridor-search`), and Travel Assistant nearby hotels |
-| **Synthetic Supplier Benchmark Simulator (`src/routeiq/simulator.py`)** | `16` suppliers × `30` seeds × `200` searches | Strictly synthetic ground-truth offers, tail latencies, timeouts, supplier drift, room traps, and checkout chaos for `data/outputs/metrics.json` |
+`src/routeiq/router.py` implements **Contextual Top-K Supplier Routing (`16 -> 5`)**:
 
-Synthetic demo hotel-owner accounts are explicitly assigned only to synthetic demo properties—never claiming real-world ownership of Kaggle properties.
+- **LightGBM Utility Estimator:** Predicts expected supplier contribution from query context (destination, lead time, nights, demand tier) and rolling supplier health metrics.
+- **Bounded Decaying $\varepsilon$-Greedy Exploration:** Decays exploration smoothly from $\varepsilon_0 = 0.20 \to \varepsilon_{\min} = 0.03$ to adapt to mid-run supplier drift without paying excessive stationary exploration tax.
+- **Operational Guardrails:** Respects per-supplier RPM limits, failure cooldown circuit breakers, contractual minimum exposure floors (`SUP_06`, `SUP_11`), and emits structured decision reason codes.
+- **Experimental Adaptive Top-K (Phase 3.6):** Dynamically expands $K = 5 \to 8$ on high-value/high-dispersion queries, improving cheapest-offer recall from **`30.33% -> 44.67%`** and cutting mean price regret by **30.6%** (`3.347% -> 2.324%`) while still saving **`55.14%`** of calls.
 
 ---
 
-## 18. Benchmark Methodology
+## 14. Customer-Facing Recommendation Ranking
 
-- **Design:** `30` deterministic seeds (`42..71`), each running `25` warm-up searches (learning empirical supplier priors with zero ground-truth leakage into `static_top_k`) followed by `200` mixed-scenario searches across 5 stress regimes: `normal_replay`, `peak_5x_timeouts`, `supplier_drift`, `room_traps`, and `checkout_chaos_ambiguous`.
-- **Confidence Intervals:** Two-sided Student-$t$ 95% CIs ($\text{df}=29,\; t_{0.025,29}=2.0452$) across the 30 seed means.
-- **Honest Accounting Rules:**
-  - `oracle_unthrottled_16` establishes the true 16-supplier unthrottled ceiling; `all_suppliers` evaluates throttled broadcast separately.
-  - RPM-throttled requests are counted separately—never credited as "calls saved."
-  - `realised_profit_per_1k` explicitly subtracts `failure_cost` on failed booking attempts.
-  - `Supplier L2B` is defined explicitly as `supplier_calls / confirmed_bookings` (distinct from customer searches per booking, `~3.4:1`).
+RouteIQ intentionally separates **internal supplier selection** (`ranker.py`) from **customer-facing listing ranking** (`listing_ranker.py`):
 
-Full metric formulas and trade-off discussion: [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md).
+- **Internal Supplier Ranker:** Maximizes Conditional Expected Net Contribution subject to configurable margin-floor and price-cap guardrails.
+- **Customer-Facing Listing Ranker:** Transparently ranks consolidated hotels and sightseeing experiences across price competitiveness, cancellation flexibility, supplier reliability, content/image richness, star/review rating, and proximity—emitting human-readable *"Why this offer?"* explanations without exposing internal supplier net margins.
+- **Independent Ground-Truth Evaluation (`40 queries × 15 items`, latent traveler utility grades `0..3`):** RouteIQ Listing Ranker achieves **`NDCG@10 = 0.9061`** and **`P@5 = 0.9450`**, outperforming Price-Only (`0.8245` / `0.9050`) and Random (`0.6935` / `0.7550`).
 
 ---
 
-## 19. Actual Experimental Results
+## 15. Dynamic Pricing
 
-> **Label:** `SYNTHETIC_PROTOTYPE_BENCHMARK` — sourced verbatim from [data/outputs/metrics.json](data/outputs/metrics.json) and [data/outputs/summary.csv](data/outputs/summary.csv) (`30 seeds × 200 searches`, `25 warm-up/seed`, Student-$t$ 95% CIs).
+`src/routeiq/pricing.py` calculates authoritative backend prices strictly in **integer minor units** (paise/cents) to eliminate floating-point drift:
 
-### Strategy Comparison (7 Strategies)
-
-| Strategy | Calls Saved % | Mean RPM Throttles | Search p95 (ms) [95% CI] | Exact Oracle % | Cheapest Recall % | Realised Profit / 1k (₹) [95% CI] | Kept Margin % | Supplier L2B | 1-Hop Failover % |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `oracle_unthrottled_16` | 0.00% | 0.0 | 1,538.9 | 100.00% | 100.00% | ₹12,288.0 | 28.53% | 53.73:1 | 94.30% |
-| `all_suppliers` (throttled 16) | 0.00% | 23.5 | 1,523.5 | 99.95% | 99.42% | ₹12,285.2 | 28.54% | 53.35:1 | 94.30% |
-| `static_top_k` (warm-up priors) | 68.75% | 0.0 | 778.9 | 85.23% | 31.70% | ₹12,137.7 | 28.66% | 17.04:1 | 95.10% |
-| `random_k` (5) | 68.75% | 0.0 | 1,027.3 | 31.88% | 32.30% | ₹10,472.6 | 25.96% | 17.86:1 | 96.00% |
-| `price_only_ranker` | 68.75% | 0.0 | 778.9 | 11.30% | 35.18% | ₹8,933.0 | 25.58% | 19.36:1 | 97.80% |
-| **`routeiq_full` (fixed ε=0.12)** | **68.75%** | **0.0** | **751.7 [712.8, 790.6]** | **65.82%** | **32.33%** | **₹11,546.5 [10,983.0, 12,110.0]** | **27.89%** | **17.48:1** | **93.05%** |
-| **`routeiq_decaying_eps` (0.20→0.03)** | **68.75%** | **0.0** | **748.1 [710.0, 786.3]** | **66.42%** | **33.28%** | **₹11,655.4 [11,073.6, 12,237.2]** | **28.00%** | **17.41:1** | **97.74%** |
-
-### Component Ablations (`30 seeds × 200 searches`)
-
-| Ablation Variant | Realised Profit / 1k (₹) | Kept Margin % | 1-Hop Failover % | Key Measured Effect |
-| :--- | :---: | :---: | :---: | :--- |
-| `routeiq_decaying_eps` (Full) | ₹11,655.4 | 28.00% | 97.74% | Balanced call reduction (`68.75%`), `748.1 ms` p95, `0` RPM throttles, `0` false merges |
-| `no_failover` | ₹10,073.0 | 26.45% | 0.00% | Removing 1-hop failover loses **₹1,582.4 / 1k searches** in realised profit |
-| `no_ev_ranker` | ₹8,158.7 | 23.60% | 97.80% | Removing EV ranking loses **₹3,496.7 / 1k searches** and **4.40 pp** kept margin |
-| `no_embeddings` | ₹11,546.5 | 27.89% | 93.05% | Duplicate recall collapses to **51.9%** (vs. **100%** with similarity matching) |
-| `no_bandit` | ₹12,137.7 | 28.66% | 95.10% | Higher steady-state profit in short horizon, worse post-drift drop (`-21.96%` vs. `-19.02%`) |
-
-### Honest Trade-Offs & Technical Grounding
-
-- **Coverage vs. Fan-Out:** Cutting fan-out by `68.75%` (`16 → 5`) reduces p95 search latency by `50.9%` (`1,523.5 ms → 748.1 ms`) and eliminates RPM throttling (`23.5 → 0.0`), while trading exact-oracle match (`66.42%`) and cheapest-offer recall (`33.28%`). In steady-state 200-search episodes, warm-up `static_top_k` achieves higher short-horizon profit (`₹12,137.7`) while `routeiq_decaying_eps` (`₹11,655.4`) outperforms fixed-$\varepsilon$ (`₹11,546.5`), lowers drift sensitivity (`-19.02%` vs. `-21.96%`), and fulfills contractual exposure floors (`SUP_06`, `SUP_11`).
-- **Verified Literature & Industry Grounding** (design inspiration only; all numbers above come strictly from our own synthetic benchmark):
-  - Chen, Wang, & Yuan (ICML 2013) — *Combinatorial Multi-Armed Bandits* (super-arm subset selection)
-  - Li et al. (WWW 2010) — *Contextual-Bandit Approach to Personalized News Article Recommendation*
-  - Dean & Barroso (CACM 2013) — *The Tail at Scale* (fan-out tail latency amplification)
-  - Ke et al. (NeurIPS 2017) — *LightGBM*; Wang et al. (NeurIPS 2020) — *MiniLM*
-  - Li et al. (PVLDB 2021, *Ditto*) & García-Ferrero et al. (EMNLP 2023) — entity matching & negation limitations motivating hard commercial-term guards
-  - Dudík, Langford, & Li (ICML 2011) — *Doubly Robust Policy Evaluation* (Phase 2 off-policy evaluation roadmap)
-  - Industry engineering patterns: Travelgate Traffic Optimizer, AWS Builders' Library (Timeouts, Retries, and Backoff with Jitter), Azure Architecture Center (Circuit Breaker), Stripe API (Idempotent Requests).
+- Computes room base nightly rates × nights × room count, extra-adult charges beyond included occupancy, **age-band child pricing** (complimentary / child slab / extra bed), meal-plan supplements, optional extras, mandatory fees, and taxes.
+- Enforces configurable occupancy bounds (`Adults 1–30`, `Children 0–15`, `Rooms 1–10`) with dynamic child-age selectors and debounced live recalculation.
+- **Zero External Double-Charging:** For live TBO Sandbox quotes where occupancy and meals are already bundled into `TotalFare`, RouteIQ preserves the authoritative provider total verbatim.
 
 ---
 
-## 20. Automated Testing
+## 16. Booking Failover
 
-All automated tests run against isolated databases with zero mutation of production or benchmark artifacts:
+`src/routeiq/cache_failover.py` implements commercially safe synthetic checkout recovery:
 
-- **Pytest Unit & Integration Suite:** **`48/48 passed`** (`.\.venv\Scripts\python.exe -m pytest -q`) preserving all 40 prior tests plus 8 new Phase 3.6 tests (`tests/test_phase3_6_alignment.py`) covering hotel entity resolution, extended room compatibility, sightseeing two-stage matching & idempotency, content/image enrichment, two-stage listing ranking, price regret, and RBAC privacy.
-- **Playwright Chromium E2E Verification:** **`19/19 passed`** (Phase 4 consolidated suite, `25/25` screenshots) + **`16/16 passed`** (Phase 3.6 multi-supplier alignment suite, `13/13` screenshots under `docs/screenshots/phase_3_6/`, **`0` page errors**, **`0` failed API requests**, **`0` overflows** across `1920x1080`, `1366x768`, `768x1024`, and `390x844`).
-
-Full test report: [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md).
-
----
-
-## 21. Screenshots
-
-All 25 genuine application screenshots captured via Playwright Chromium using synthetic test data (zero real credentials):
-
-| Login & Provider Status | Explore Hotels & Filters | Dual-Month Date-Range Calendar |
-| :---: | :---: | :---: |
-| ![Login](docs/screenshots/01_login.png) | ![Hotel Search](docs/screenshots/03_hotel_search.png) | ![Calendar](docs/screenshots/04_calendar.png) |
-
-| Unified Occupancy Selector | Live Minor-Unit Occupancy Pricing | 16 → 5 Supplier Routing Trace |
-| :---: | :---: | :---: |
-| ![Occupancy](docs/screenshots/05_guest_occupancy.png) | ![Dynamic Pricing](docs/screenshots/06_dynamic_pricing.png) | ![Supplier Routing](docs/screenshots/07_supplier_routing.png) |
-
-| Checkout & 1-Hop Failover Recovery | Transit Corridor Route Planner | RouteIQ Travel Assistant |
-| :---: | :---: | :---: |
-| ![Failover Recovery](docs/screenshots/10_failover_recovery.png) | ![Route Planner](docs/screenshots/11_route_planner.png) | ![Travel Assistant](docs/screenshots/12_travel_assistant.png) |
-
-| Hotel Owner Dashboard | Admin Operations & Supplier Health | Executive Business Analytics |
-| :---: | :---: | :---: |
-| ![Owner Dashboard](docs/screenshots/14_owner_dashboard.png) | ![Supplier Health](docs/screenshots/22_supplier_health.png) | ![Executive Dashboard](docs/screenshots/24_executive_dashboard.png) |
-
-Complete 25-screenshot gallery index:
-- `01_login.png` · `02_guest_registration.png` · `03_hotel_search.png` · `04_calendar.png` · `05_guest_occupancy.png`
-- `06_dynamic_pricing.png` · `07_supplier_routing.png` · `08_room_matching.png` · `09_booking_checkout.png` · `10_failover_recovery.png`
-- `11_route_planner.png` · `12_travel_assistant.png` · `13_notification_center.png` · `14_owner_dashboard.png` · `15_room_inventory.png`
-- `16_room_allocation.png` · `17_food_dining.png` · `18_housekeeping.png` · `19_maintenance.png` · `20_guest_feedback.png`
-- `21_admin_console.png` · `22_supplier_health.png` · `23_event_timeline.png` · `24_executive_dashboard.png` · `25_benchmark_comparison.png`
+1. **TTL-Bounded Backup Store:** Stores ranked backup offer fingerprints and policy snapshots with strict expiry—**never auto-confirms from cache**.
+2. **Strict 1-Hop Revalidated Failover:** If the primary supplier fails or goes unavailable, RouteIQ revalidates live price and availability on at most **1** backup supplier (`97.74%` `[95.50%, 99.99%]` recovery rate under `routeiq_decaying_eps`).
+3. **Explicit `price_delta` Consent Gate:** If backup price increases beyond tolerance, checkout pauses and requires explicit agent/customer confirmation.
+4. **Strict Idempotency & `AMBIGUOUS_CHECK`:** Every attempt carries a stable `idempotency_key` preventing double bookings; ambiguous supplier timeouts return `AMBIGUOUS_CHECK` so callers reconcile status before retrying.
+5. **End-to-End `correlation_id` Traceability:** Every state transition is logged and searchable in the Admin Operations Console.
 
 ---
 
-## 22. Installation Instructions
+## 17. Five User Roles
 
+| Role | Access Scope & Key Capabilities |
+|---|---|
+| **Guest / Traveler** | Public registration, Discover Hotels & Experiences, Date-Range Calendar, Multi-Room/Child-Age Selector, Compare Offers, Route Planner (OSM Map), Saved Items, My Bookings, Printable Receipts, Verified Reviews, Notifications, Travel Assistant. |
+| **Travel Agent** | Approval-gated; full booking & comparison workspace + expandable `16 -> K` Supplier Routing Trace + Inventory Source Switcher (`SYNTHETIC` / `TBO_API` / `HYBRID_EVALUATION`) + simulated 1-hop failover drawer. |
+| **Hotel Owner** | Approval-gated, strictly property-isolated supporting PMS workspace (14 operational sections: rooms, AC/Non-AC, rate plans, meal/dietary options, allocations, check-in/out, housekeeping, maintenance, dining, review responses). |
+| **Administrator** | Routing Settings (`POST /api/admin/config` with HTTP 422 bounds validation), 16-Supplier Health & RPM Matrix, External Provider Integration Panel (live TBO Sandbox status & read-only test), Property/Room/Sightseeing/Enrichment/Ranking Inspectors, `correlation_id` Audit Timeline, User Approvals, Developer Tools. |
+| **Executive** | Business Analytics Hub strictly separating **A. Synthetic Prototype Benchmarks** (30-seed 95% CI charts, 7-strategy comparison, 4 ablations, Phase 3.6 price competitiveness & ranking, OTA Gap Matrix) from **B. Official TBO API Validation**. |
+
+---
+
+## 18. Technology Stack
+
+- **Backend:** Python 3.11+, FastAPI (`100` OpenAPI paths), Uvicorn, Pydantic v2, httpx (async/sync HTTP client with strict timeouts).
+- **ML & Matching:** LightGBM, NumPy, Pandas, SciPy (Student-$t$ CIs), RapidFuzz, Pillow (image quality + dHash/SHA-256), PyYAML.
+- **Security & Auth:** `argon2-cffi` (Argon2id password hashing), HttpOnly/SameSite session cookies, RBAC middleware, optional WebAuthn (`webauthn`) & OAuth (`authlib`) scaffolding.
+- **Frontend:** Semantic HTML5, modern CSS3 (Obsidian `#080B12` & Crimson `#E11D48` dark theme + light toggle, `prefers-reduced-motion`), framework-free Vanilla JavaScript ES Modules, Chart.js (with offline DOM fallback), Leaflet.js + OpenStreetMap (with offline route fallback).
+- **Database & Testing:** SQLite (`38` application tables), Pytest (`61` automated tests), Playwright Chromium (automated live E2E verification).
+
+---
+
+## 19. Database Architecture
+
+SQLite (`routeiq.db`) manages **38 application tables** across six logical domains (`src/routeiq/db.py`, `src/routeiq/auth_service.py`, `src/routeiq/pms.py`, `src/routeiq/sightseeing.py`):
+
+- **Hotel & Geographic Catalog:** `hotels` (`1,651` records), `canonical_property_mappings`, `saved_hotels`, `guest_reviews`, `review_responses`.
+- **Sightseeing & Experiences:** `attractions` (`30`), `sightseeing_products` (`90`), `sightseeing_inclusions`, `sightseeing_time_slots`, `sightseeing_supplier_offers` (`150`), `sightseeing_inventory`, `sightseeing_match_groups`, `sightseeing_bookings`, `sightseeing_reviews`.
+- **Supporting Hotel Owner PMS & Pricing:** `hotel_owners`, `room_types`, `rooms`, `room_amenities`, `room_pricing_rules`, `rate_plans`, `meal_plans`, `dietary_options`, `room_blocks`, `room_allocations`, `housekeeping_tasks`, `maintenance_requests`.
+- **Bookings & Transactions:** `bookings`, `booking_rooms`.
+- **Authentication & RBAC:** `users`, `roles`, `user_roles`, `sessions`, `passkey_credentials`, `webauthn_challenges`, `phone_otps`.
+- **Notifications & Audit:** `notifications`, `notification_preferences`, `audit_logs`.
+
+---
+
+## 20. Dataset Provenance
+
+| Dataset / Source | Records | Provenance & Licensing / Usage Policy |
+|---|---:|---|
+| **Synthetic Curated Seed** (`src/routeiq/db.py`) | `70` hotels (`1★–5★`) | Reproducible synthetic properties across Indian states/mandals (Bengaluru, Hyderabad, Anantapur, Tirupati, Warangal, Mysuru, Goa, Maharashtra) + Dubai & Singapore. |
+| **Curated Real-World Kaggle TBO Hotels Subset** (`data/kaggle_hotels_curated.json`) | `1,581` hotels (`1,651` total) | Compact (<3 MB) cleaned subset streamed via `scripts/import_kaggle_hotels.py` from local Kaggle TBO Hotels CSV (valid GPS, 1★–5★, stripped HTML across 40+ Indian cities & global hubs). Raw multi-hundred-MB `hotels.csv` / `archive.zip` is **never** committed to Git. |
+| **Synthetic Sightseeing Catalog** (`src/routeiq/sightseeing.py`) | `30` attractions / `90` products / `150` offers | Reproducible synthetic sightseeing fixtures testing transfer, meal, duration, and access differentiation. |
+| **Official TBO Hotel API v2.1 Sandbox** | Live read-only (`15` normalized hotels / `69` offers in Bengaluru test) | Accessed at runtime via local git-ignored `.env` credentials; no raw confidential payloads are committed to the repository. |
+
+---
+
+## 21. Mathematical Formulations
+
+1. **Conditional Expected Net Contribution (`src/routeiq/ranker.py`):** Failure cost applies **only** when a booking is attempted, never on unbooked searches:
+   $$\text{EV}(o) = P_{\text{book}}(o)\cdot\Big[(1 - p_{\text{fail}}(o))\cdot(P_{\text{sell}} - C_{\text{net}} - F_{\text{fees}} - L_{\text{cancel}}) - p_{\text{fail}}(o)\cdot C_{\text{fail}}\Big]$$
+   Soft price-cap penalty applies strictly to `rank_score`, never distorting reported $\text{EV}$.
+2. **Commercially Safe Room Deduplication (`src/routeiq/dedup.py`):**
+   $$D(a, b) = 1 \iff H(a, b) = 1 \;\land\; N(a, b) = 0 \;\land\; \text{sim}(a, b) \ge \tau$$
+   where $H(a,b)=1$ enforces 14+ hard commercial gates (including `payment_terms` & unknown-status guards) and $N(a,b)=0$ enforces negation & room/view tier guards.
+3. **Decaying $\varepsilon$-Greedy Contextual Exploration (`src/routeiq/router.py`):** $\varepsilon_t = \max(\varepsilon_{\min}, \varepsilon_0 \gamma^t)$ ($\varepsilon_0 = 0.20, \varepsilon_{\min} = 0.03$).
+4. **Integer Minor-Unit Occupancy Pricing (`src/routeiq/pricing.py`):** $T_{\text{payable}} = R \cdot N \cdot (B_{\text{room}} + A_{\text{extra}} r_{\text{adult}} + \sum f_{\text{child}}(\text{age}_c) + M_{\text{meal}}) + E_{\text{extras}} + F_{\text{mandatory}} + \text{Tax}$.
+5. **Independent Listing Ranking Evaluation:** $\text{NDCG}@10 = \text{DCG}@10 / \text{IDCG}@10$ against independent latent traveler utility grades (`0..3`).
+
+Complete derivations and KPI formulas: [submission/MATHEMATICAL_FORMULATIONS.md](submission/MATHEMATICAL_FORMULATIONS.md) & [docs/BENCHMARK_AUDIT.md](docs/BENCHMARK_AUDIT.md).
+
+---
+
+## 22. Benchmark Results
+
+### A. Frozen 30-Seed Multi-Supplier Benchmark (`data/outputs/metrics.json` — `SYNTHETIC_PROTOTYPE_BENCHMARK`)
+
+*Protocol: `30` random seeds × `200` searches/seed (`25` warm-up searches/seed), `16` simulated suppliers, Student-$t$ `95%` confidence intervals ($df=29$).*
+
+| Strategy | Calls Saved % | RPM Throttles | Search p95 (ms) | Realised Profit / 1k (₹) | EV / 1k (₹) | Kept Margin % | Supplier L2B | 1-Hop Failover % | Exact Oracle % | Cheapest Recall % | Drift Score % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `oracle_unthrottled_16` | 0.00% | 0.0 | 1,538.9 | 12,288.0 | 11,284.3 | 28.53% | 53.73:1 | 94.30% | 100.00% | 100.00% | -16.21% |
+| `all_suppliers` (throttled 16) | 0.00% | **23.5** | 1,523.5 | 12,285.2 | 11,283.9 | 28.54% | 53.35:1 | 94.30% | 99.95% | 99.42% | -16.23% |
+| `static_top_k` (warm-up K=5) | 68.75% | 0.0 | 778.9 | 12,137.7 | 11,083.5 | 28.66% | 17.04:1 | 95.07% | 85.23% | 31.70% | -21.96% |
+| `random_k` (K=5) | 68.75% | 0.0 | 1,027.3 | 10,472.6 | 9,268.0 | 25.96% | 17.86:1 | 95.97% | 31.88% | 32.30% | -17.58% |
+| `price_only_ranker` (K=5) | 68.75% | 0.0 | 778.9 | 8,933.0 | 7,522.8 | 25.58% | 19.36:1 | 97.83% | 11.30% | 35.18% | -28.34% |
+| `routeiq_full` (fixed $\varepsilon=0.12$) | 68.75% | 0.0 | 751.7 | 11,546.5 | 10,602.7 | 27.89% | 17.48:1 | 93.05% | 65.82% | 32.33% | -19.60% |
+| **`routeiq_decaying_eps` (0.20→0.03)** | **68.75%** | **0.0** | **748.1** `[710.0, 786.3]` | **11,655.4** `[11,073.6, 12,237.2]` | **10,650.6** `[10,397.8, 10,903.3]` | **28.00%** | **17.41:1** | **97.74%** `[95.50%, 99.99%]` | **66.42%** | **33.28%** | **-19.02%** |
+
+### B. Independent Phase 3.6 Evaluations (`data/outputs/phase_3_6/evaluation.json` — `SYNTHETIC_PHASE_3_6_EVALUATION`)
+
+- **Price Competitiveness (`10 seeds × 150 identical searches`):** Fixed $K=5$ (`routeiq_decaying_eps`) achieves `30.33%` cheapest-equivalent recall and `3.347%` mean price regret; **Experimental Adaptive Top-K (`K=5->8`)** lifts cheapest-equivalent recall to **`44.67%` (+14.34 pp)**, lowers mean price regret to **`2.324%` (-30.6%)**, and lifts EV coverage to **`85.20%`**, at `7.18` calls/search (**`55.14%`** calls saved, `882.1 ms` p95).
+- **Entity Resolution, Matching, Enrichment & Listing Ranking:** Property ER **`F1 = 1.00`** (`92.31%` 3-class exact); Room Dedup **`0/638`** false merges (`100%` P/R); Sightseeing Matching **`F1 = 1.00`**; Content Enrichment **`70.84% -> 95.84%`**; Image Dedup **`100%`**; Independent Listing Ranking **`NDCG@10 = 0.9061`**, **`P@5 = 0.9450`** (vs. Price-Only `0.8245` / `0.9050`).
+
+Full benchmark tables: [submission/FINAL_BENCHMARK_RESULTS.md](submission/FINAL_BENCHMARK_RESULTS.md).
+
+---
+
+## 23. Ablation Analysis
+
+Evaluating component removals against `routeiq_full` across the same 30 synthetic seeds (`data/outputs/metrics.json`):
+
+| Ablation | Realised Profit / 1k (₹) | Delta vs. `routeiq_full` | Kept Margin % | 1-Hop Failover % | Dup Recall % | Search p95 (ms) | Drift Score % | Impact Summary |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `routeiq_full` (reference) | 11,546.5 | — | 27.89% | 93.05% | 100.0% | 751.7 | -19.60% | Full pipeline baseline |
+| `no_ev_ranker` | **8,158.7** | **-₹3,387.8** | **23.60%** | 96.65% | 100.0% | 751.7 | -23.48% | Largest profit destruction (-29.3%) |
+| `no_failover` | **10,073.0** | **-₹1,473.5** | **26.45%** | **0.00%** | 100.0% | 751.7 | -19.60% | Unrecovered checkout failures erode margin |
+| `no_embeddings` | 11,546.5 | ₹0.0 | 27.89% | 93.05% | **51.9%** | 741.7 | -19.60% | Nearly half of true room duplicates missed |
+| `no_bandit` | 12,137.7 | +₹591.2 | 28.66% | 95.07% | 100.0% | 778.9 | **-21.96%** | No exploration tax in short stationary runs, but slower p95, no exposure floors & worse drift |
+
+---
+
+## 24. Software Testing
+
+- **Pytest Suite:** **`61 / 61` passed** (`.\.venv\Scripts\python.exe -m pytest -q`) covering formulas, 14-field room compatibility & Step 2 holdout, failover & idempotency, Phase 0 infra (DB/RPM/key failover), Phase 1 engine, Phase 2 metrics & 422 validation, Phase 3 Web UI, Phase 3.3 auth/RBAC/PMS isolation, Phase 3.5 calendar/occupancy/pricing/assistant, Phase 3.6 property/sightseeing/enrichment/ranking, and Phase 3.7 official TBO client/normalizer/source-mode contracts.
+- **Browser E2E & Live Sandbox Verification:** Automated isolated Playwright Chromium verification (`verify_phase4_1_final.py`) testing all 5 RBAC roles, live read-only `TBO_API` Bengaluru search (`TBO SANDBOX INVENTORY`, `USD`, `Payment: Unknown`, `READ-ONLY`, `0` synthetic cards), 1-hop failover checkout + matching `correlation_id` Admin trace, zero browser page errors, zero failed API calls, and capturing all **20** verified screenshots.
+- **Fresh Checkout & Dependency Hygiene:** `pip check` clean (`No broken requirements found`), fresh isolated clone verified running cleanly in `SYNTHETIC` mode with zero `.env` credentials.
+
+Full test report: [submission/FINAL_TEST_REPORT.md](submission/FINAL_TEST_REPORT.md).
+
+---
+
+## 25. Application Screenshots
+
+All 20 sanitized final screenshots were captured directly from the live running FastAPI + Playwright Chromium application (`docs/screenshots/final/`):
+
+| Homepage (`Discover Hotels & Experiences`) | Live Official TBO Sandbox Inventory (`USD`, Read-Only) |
+|---|---|
+| ![Homepage](docs/screenshots/final/02_homepage.png) | ![Live TBO Sandbox Inventory](docs/screenshots/final/04_tbo_sandbox_inventory.png) |
+
+| `16 -> 5` Supplier Routing Trace | 1-Hop Revalidated Booking Failover |
+|---|---|
+| ![Supplier Routing](docs/screenshots/final/06_supplier_routing.png) | ![Booking Failover](docs/screenshots/final/13_booking_failover.png) |
+
+| Admin External Provider Integration (`CONNECTED`) | Executive Hub (Synthetic Benchmarks + Official TBO Validation) |
+|---|---|
+| ![Provider Integration](docs/screenshots/final/16_provider_integration.png) | ![Executive Dashboard](docs/screenshots/final/18_executive_dashboard.png) |
+
+<details>
+<summary><strong>View All 20 Final Screenshots Gallery</strong></summary>
+
+| # | Screen | File |
+|---:|---|---|
+| 01 | Login & RBAC Authentication | [01_login.png](docs/screenshots/final/01_login.png) |
+| 02 | Homepage (`Discover Hotels & Experiences`) | [02_homepage.png](docs/screenshots/final/02_homepage.png) |
+| 03 | Hotel Search & Multi-Filter Workspace | [03_hotel_search.png](docs/screenshots/final/03_hotel_search.png) |
+| 04 | Live Official TBO Sandbox Inventory (`TBO_API`, `USD`) | [04_tbo_sandbox_inventory.png](docs/screenshots/final/04_tbo_sandbox_inventory.png) |
+| 05 | Live TBO Sandbox Hotel Card Details | [05_sandbox_hotel_details.png](docs/screenshots/final/05_sandbox_hotel_details.png) |
+| 06 | `16 -> 5` Supplier Routing Trace | [06_supplier_routing.png](docs/screenshots/final/06_supplier_routing.png) |
+| 07 | Admin Hotel Property Matching Inspector | [07_hotel_matching.png](docs/screenshots/final/07_hotel_matching.png) |
+| 08 | Admin Commercial Room Matching Inspector | [08_room_matching.png](docs/screenshots/final/08_room_matching.png) |
+| 09 | Sightseeing & Experiences Search | [09_sightseeing_search.png](docs/screenshots/final/09_sightseeing_search.png) |
+| 10 | Sightseeing Side-by-Side Comparison | [10_sightseeing_comparison.png](docs/screenshots/final/10_sightseeing_comparison.png) |
+| 11 | Admin Content & Image Enrichment Inspector | [11_content_enrichment.png](docs/screenshots/final/11_content_enrichment.png) |
+| 12 | Dynamic Minor-Unit Occupancy Pricing | [12_dynamic_pricing.png](docs/screenshots/final/12_dynamic_pricing.png) |
+| 13 | 1-Hop Revalidated Booking Failover Drawer | [13_booking_failover.png](docs/screenshots/final/13_booking_failover.png) |
+| 14 | Supporting Hotel Owner Inventory Dashboard | [14_owner_dashboard.png](docs/screenshots/final/14_owner_dashboard.png) |
+| 15 | Admin Operations Console & Routing Settings | [15_admin_console.png](docs/screenshots/final/15_admin_console.png) |
+| 16 | Admin External Provider Integration (`CONNECTED`) | [16_provider_integration.png](docs/screenshots/final/16_provider_integration.png) |
+| 17 | `correlation_id` Audit Event Timeline | [17_event_timeline.png](docs/screenshots/final/17_event_timeline.png) |
+| 18 | Executive Hub (Benchmarks + Official TBO Validation) | [18_executive_dashboard.png](docs/screenshots/final/18_executive_dashboard.png) |
+| 19 | Executive 7-Strategy & 4-Ablation Charts | [19_benchmark_results.png](docs/screenshots/final/19_benchmark_results.png) |
+| 20 | Executive Price Competitiveness & Ranking Charts | [20_price_competitiveness.png](docs/screenshots/final/20_price_competitiveness.png) |
+
+</details>
+
+---
+
+## 26. Installation Instructions
+
+### Windows PowerShell
 ```powershell
-# 1. Clone and enter workspace
 git clone https://github.com/NANIPRABHAS1302/tbo-routeiq.git
 cd tbo-routeiq
-
-# 2. Create virtual environment and install dependencies
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-pip install -e .
-
-# 3. Optional: copy environment template (placeholders only)
-Copy-Item .env.example .env
-
-# 4. Run full automated pytest suite
-.\.venv\Scripts\python.exe -m pytest -q
-
-# 5. Launch the consolidated 5-role FastAPI web platform
-.\.venv\Scripts\uvicorn.exe routeiq.api:app --reload --port 8000
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-Open **`http://127.0.0.1:8000/`** in Chrome/Edge. OpenAPI docs remain available at `http://127.0.0.1:8000/docs`.
+### Run Automated Tests
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+### Launch TBO RouteIQ Web Platform (Synthetic Mode Works Without `.env`)
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn routeiq.api:app --reload --port 8000
+```
+Open **`http://127.0.0.1:8000/`** (Interactive API docs: `http://127.0.0.1:8000/docs`; offline architecture viewer: open `docs/architecture/index.html`).
 
 ---
 
-## 23. Demo Account Provisioning
+## 27. Demo Account Provisioning
 
-No working privileged passwords or API keys are committed to Git. To provision local synthetic demo accounts (Guest, Travel Agent, Hotel Owner with assigned synthetic properties, Administrator, Executive) for a live demo:
+No privileged credentials are ever committed to Git. To provision local demonstration accounts for all five roles (`guest`, `agent`, `owner`, `admin`, `executive`), set local environment variables (or `.env`) and run the idempotent seeding utility:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\seed_demo_accounts.py --generate-local
+$env:ROUTEIQ_DEMO_ADMIN_PW="<choose-strong-local-password>"
+$env:ROUTEIQ_DEMO_EXEC_PW="<choose-strong-local-password>"
+$env:ROUTEIQ_DEMO_OWNER_PW="<choose-strong-local-password>"
+$env:ROUTEIQ_DEMO_AGENT_PW="<choose-strong-local-password>"
+$env:ROUTEIQ_DEMO_GUEST_PW="<choose-strong-local-password>"
+.\.venv\Scripts\python.exe scripts\seed_demo_accounts.py
 ```
 
-This writes freshly generated local credentials to `_local_logs/` (git-ignored) and seeds two synthetic demo properties with owner-managed rooms, meal plans, and dietary options. See [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for the complete 2-minute live walkthrough.
+Public guests can also self-register directly on the Sign In / Register modal; Travel Agent and Hotel Owner registrations enter `PENDING_APPROVAL` until approved by an Administrator.
 
 ---
 
-## 24. Limitations
+## 28. Environment Configuration Using Placeholders
 
-- **Synthetic Supplier Simulation:** All 16-supplier search, latency, drift, profit, and failover benchmarks are generated from our seeded synthetic simulator—not live TBO.com wholesale APIs.
-- **Pending External Auth Providers:** Google OAuth/OIDC, live Twilio SMS OTP, and SMTP password recovery are implemented and guarded behind environment variables, returning HTTP `503` / `configured: false` until production credentials are supplied in `.env`.
-- **WebAuthn Passkey Hardware Testing:** Server-side `py_webauthn` challenge generation and signature verification are implemented and tested; full cross-device hardware authenticator testing requires an HTTPS production origin.
-- **Browser Background Location:** The Travel Assistant uses on-device browser Geolocation while the tab is active and explicitly does **not** promise continuous GPS tracking when the browser is suspended or closed.
-- **External Map / POI Services:** OSRM routing, CARTO map tiles, and OSM Overpass POIs depend on public endpoints; RouteIQ degrades cleanly to offline polyline/stop-list fallbacks and unavailable states without fabricating data.
+Copy `.env.example` to a local `.env` file (strictly git-ignored). Never commit real credentials:
+
+```dotenv
+ROUTEIQ_ENV=development
+ROUTEIQ_DATA_SOURCE_MODE=SYNTHETIC
+
+# Optional Official TBO Hotel API v2.1 Sandbox (Read-Only Search/Test only)
+TBO_HOTEL_BASE_URL=https://api.tbotechnology.in/TBOHolidays_HotelAPI
+TBO_HOTEL_USERNAME=<your-tbo-hotel-username>
+TBO_HOTEL_PASSWORD=<your-tbo-hotel-password>
+TBO_HOTEL_ENABLED=false
+TBO_PROVIDER_ENV=sandbox
+TBO_API_TIMEOUT_SECONDS=10.0
+
+# Optional TBO Air Authentication (isolated from Hotel API)
+TBO_AIR_AUTH_URL=https://xmloutapi.tboair.com/API/V1/Authenticate/ValidateAgency
+TBO_AIR_USERNAME=<your-tbo-air-username>
+TBO_AIR_PASSWORD=<your-tbo-air-password>
+TBO_AIR_CLIENT_ID=<your-tbo-air-client-id>
+TBO_AIR_ENABLED=false
+```
 
 ---
 
-## 25. Future Roadmap
+## 29. Limitations
 
-1. **Phase 1 — Synthetic Prototype (Completed):** 16-supplier optimization engine, 0-false-merge dedup, 1-hop failover, 5-role web platform, 28 SQLite tables, 1,651 curated hotels, 40/40 pytest + 19/19 Playwright checks.
-2. **Phase 2 — Shadow Mode & Live Connectors:** Replay live TBO / Hotelbeds / OTA search traffic passively, evaluate policies offline via Doubly Robust Off-Policy Evaluation (Dudík et al., ICML 2011), wire live Google OIDC / Twilio / SMTP credentials, and enable adaptive per-query Top-$K$.
-3. **Phase 3 — Destination Canary & Sightseeing Extension:** Canary rollout on top Indian & GCC corridors (Bengaluru, Hyderabad, Goa, Dubai, Singapore) and extend the hard compatibility gate to **Sightseeing & Activities** (attraction ID, time-slot, transfer inclusion, ticket refundability).
-4. **Phase 4 — Global Ramp:** Multi-region deployment with automated drift alerts, supplier SLA governance, and live commercial reconciliation.
+1. **Synthetic Multi-Supplier Scale vs. Single-Feed Sandbox:** Multi-supplier routing (`16 -> 5`), RPM throttling, circuit breakers, and 1-hop failover benchmarks are measured in our reproducible 16-supplier simulator, while live external validation uses a single authorized read-only TBO Hotel API v2.1 Sandbox feed.
+2. **Read-Only External Integration:** Live `Book`, `Cancel`, payment processing, and transactional `PreBook` are deliberately disabled on external APIs.
+3. **Fixed-$K$ Cheapest-Offer Recall Trade-Off:** Fixed $K=5$ of 16 yields `30.3–33.3%` cheapest-equivalent recall under idiosyncratic supplier price shocks (addressed via Experimental Adaptive Top-K in Phase 3.6).
+4. **Sandbox Metadata Gaps:** Official TBO Sandbox responses returned `0.0%` payment terms and `33.3%` image/amenity coverage in the tested Bengaluru batch; RouteIQ preserves missing values honestly rather than fabricating them.
+5. **Single-Node Prototype Storage:** SQLite and in-memory RPM buckets are suitable for prototype validation and require PostgreSQL + Redis for distributed production traffic.
 
 ---
 
-## 26. Team Information
+## 30. Future Roadmap
 
-- **Event:** VoyageHack 4.0 · Round 2 (TBO.com)
-- **Track:** Multi-Supplier Optimization
-- **Team Name:** **Catch Me If You Can**
-- **Members:**
-  - **P. Lakshmi Narasimha Reddy**
-  - **Chegireddy Pravallika Reddy**
-- **Repository:** https://github.com/NANIPRABHAS1302/tbo-routeiq
-- **Documentation Suite:** [Final Project Report](docs/FINAL_PROJECT_REPORT.md) · [System Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Database Schema](docs/DATABASE_SCHEMA.md) · [API Reference](docs/API_REFERENCE.md) · [2-Minute Demo Guide](docs/DEMO_GUIDE.md) · [Final Verification](docs/FINAL_VERIFICATION.md) · [Submission Checklist](docs/SUBMISSION_CHECKLIST.md) · [Benchmark Audit](docs/BENCHMARK_AUDIT.md)
+1. **Phase 1 — Prototype & Read-Only Sandbox *(Completed)*:** Full 5-role platform, 16-supplier optimization engine, Hotels + Sightseeing matching, 30-seed benchmarks, `61/61` pytest tests, and verified read-only TBO Hotel API v2.1 Sandbox integration.
+2. **Phase 2 — Shadow Mode & Doubly Robust Off-Policy Evaluation:** Deploy passively alongside live multi-supplier traffic using Doubly Robust OPE (Dudík et al., ICML 2011) and add live Hotelbeds/Expedia/Sightseeing supplier connectors.
+3. **Phase 3 — Destination Canary (`Adaptive Top-K`):** Roll out `Adaptive Top-K (5 -> 8)` on 2–3 high-volume cities with automated circuit-breaker rollback and live FX normalization.
+4. **Phase 4 — Global Multi-Supplier Ramp:** Migrate state to PostgreSQL + pgvector and Redis distributed RPM token buckets with authorized production `PreBook`/`Book` reconciliation workflows.
+
+### Technical Grounding & References
+- Chen, Wang, & Yuan (ICML 2013) — Combinatorial Multi-Armed Bandits (super-arm subset selection)
+- Li, Chu, Langford, & Schapire (WWW 2010) — Contextual Bandits
+- Dean & Barroso (CACM 2013) — *The Tail at Scale* (fan-out tail latency)
+- Ke et al. (NeurIPS 2017) — LightGBM; Wang et al. (NeurIPS 2020) — MiniLM
+- Li et al. (PVLDB 2021, Ditto) & García-Ferrero et al. (EMNLP 2023) — Entity matching & negation limitations motivating hard commercial-term gates
+- Dudík, Langford, & Li (ICML 2011) — Doubly Robust Off-Policy Evaluation (Phase 2 roadmap)
+- Industry Engineering Patterns: Travelgate Traffic Optimizer, AWS Builders' Library (Timeouts & Retries), Azure Architecture Center (Circuit Breaker), Stripe Idempotent Requests.
+
+*All reported call savings, latency, recall, NDCG, and profit figures come strictly from our own reproducible synthetic benchmarks and evaluations—not from external literature.*
+
+---
+
+## 31. Team Members
+
+**Team Name:** Catch Me If You Can  
+**Event:** TBO VoyageHack 4.0 — Round 2 (Track: Multi Supplier Optimization)
+
+- **P. Lakshmi Narasimha Reddy**
+- **Chegireddy Pravallika Reddy**
+
+**GitHub Repository:** https://github.com/NANIPRABHAS1302/tbo-routeiq

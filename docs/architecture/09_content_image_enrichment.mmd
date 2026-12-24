@@ -1,0 +1,7 @@
+flowchart LR
+    START([Compatible Supplier Property Records]) --> CONT["Content Enrichment<br/>VERIFIED · KNOWN · UNKNOWN · CONFLICTING"]
+    START --> IMG["Image Enrichment (Pillow)<br/>Resolution · Aspect · Low-Quality Check"]
+    CONT --> DESC["Quality-Ranked Description + Exact Completeness (N/12)"]
+    IMG --> HASH["Separate Exact SHA-256 vs Perceptual 64-bit dHash"]
+    DESC --> OUT([Consolidated Enriched Property & Non-Empty Galleries])
+    HASH --> OUT

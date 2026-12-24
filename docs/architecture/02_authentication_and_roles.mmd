@@ -1,0 +1,13 @@
+flowchart LR
+    START([Client Auth Request]) --> METHOD{"Auth Method?"}
+    METHOD -->|Email + Password| ARGON["Argon2id Hash Verify"]
+    METHOD -->|Passkey| PASS["WebAuthn Verify (py_webauthn)"]
+    METHOD -->|Google OIDC / SMS OTP| EXT{"Configured in .env?"}
+    EXT -->|No| E503([HTTP 503 Unconfigured])
+    EXT -->|Yes| EXTOK["Verified Guest Auth Only"]
+    ARGON --> STAT{"account_status == active?"}
+    PASS --> STAT
+    EXTOK --> STAT
+    STAT -->|No| DENY([HTTP 403 Account Restricted])
+    STAT -->|Yes| SESS["SQLite HttpOnly Session + CSRF"]
+    SESS --> RBAC([5-Role RBAC & Property Isolation])

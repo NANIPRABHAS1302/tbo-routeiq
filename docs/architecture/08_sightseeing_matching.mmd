@@ -1,0 +1,8 @@
+flowchart LR
+    START([Sightseeing Offer Pair]) --> SA{"Stage A: Same Attraction?<br/>Destination + Identity + <=2.5km"}
+    SA -->|No| DIST([DISTINCT])
+    SA -->|Yes| SB{"Stage B: Commercial Match?<br/>Access · Transfer · Meal · Duration(min) · Lang · Refund"}
+    SB -->|No| DIST
+    SB -->|Yes| SIM{"Title Similarity >= 0.62?"}
+    SIM -->|Yes| MATCH([MATCHED — Equivalent Experience Group])
+    SIM -->|No| REV([REVIEW_REQUIRED])

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">15 · Complete End-to-End Customer &amp; Operations Journey</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">Discover (Hotels/Sightseeing/TBO Sandbox) -> Compare -> Price -> Book/Failover -> Owner -> Admin &amp; Exec</text>
+<line x1="171.0" y1="195.0" x2="189.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="328.5" y1="167.0" x2="371.5" y2="148.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="511.0" y1="120.0" x2="534.0" y2="120.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="610.0" y1="148.0" x2="610.0" y2="247.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="686.0" y1="145.3" x2="759.0" y2="169.7" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="686.0" y1="248.0" x2="759.0" y2="222.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="20" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="95" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">1. Discover</text>
+<text x="95" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Hotels · Sightseeing · Route</text>
+<rect x="190" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="265" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">2. Consolidate</text>
+<text x="265" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Match · Enrich · Stage 2 Ran</text>
+<rect x="360" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="435" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">3. Compare</text>
+<text x="435" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Same-Product Offers &amp; Badges</text>
+<rect x="535" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="610" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">4. Price &amp; Book</text>
+<text x="610" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Minor-Unit / 1-Hop Failover</text>
+<rect x="535" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="610" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">5. Owner Sync</text>
+<text x="610" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Alloc · Stay · HK · Review</text>
+<rect x="760" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="835" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">6. Admin &amp; Exec</text>
+<text x="835" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">TBO Validation · 30-Seed KPI</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Verified End-to-End (61/61 Pytest + Playwright Chromium + Official TBO Sandbox)</text>
+</svg>

@@ -1,0 +1,8 @@
+flowchart LR
+    START([Search Request + Source Mode]) --> M{"Selected Mode?"}
+    M -->|SYNTHETIC| S1["SIMULATED SUPPLIER INVENTORY<br/>16-Supplier Engine + 1,651 SQLite Hotels"]
+    M -->|TBO_API| S2["TBO SANDBOX INVENTORY Only<br/>Unavailable Banner on Error (No Silent Fallback)"]
+    M -->|HYBRID_EVALUATION| S3["HYBRID EVALUATION<br/>Official TBO Panel + Separate Synthetic Panel"]
+    S1 --> UI([Clearly Labeled Inventory Output])
+    S2 --> UI
+    S3 --> UI

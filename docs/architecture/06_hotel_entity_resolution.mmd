@@ -1,0 +1,11 @@
+flowchart LR
+    START([Supplier Hotel Records]) --> NORM["Normalize & Block by (Country, City)<br/>Preserve Airport / Resort / Branch Tokens"]
+    NORM --> GATE{"Country/Geo >5km/Branch Conflict?"}
+    GATE -->|Yes| DIST([DISTINCT — Keep Separate])
+    GATE -->|No| TID{"Trusted External IDs?"}
+    TID -->|Conflicting| REV([REVIEW_REQUIRED — Admin Queue])
+    TID -->|Matched| MATCH([MATCHED -> Canonical CAN_HTL_*])
+    TID -->|None| SCORE["RapidFuzz + Address + TF-IDF + Haversine"]
+    SCORE -->|>= 0.78 + Corroborated| MATCH
+    SCORE -->|0.54–0.77 or No GPS| REV
+    SCORE -->|< 0.54| DIST

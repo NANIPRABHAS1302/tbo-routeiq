@@ -1,0 +1,11 @@
+flowchart LR
+    START([Booking Request + idempotency_key + corr_id]) --> IDEM{"Seen idempotency_key?"}
+    IDEM -->|Yes| REPLAY([DUPLICATE_REPLAY — Zero Double Charge])
+    IDEM -->|No| PRIM["Live Revalidate Primary (Never Auto-Confirm Cache)"]
+    PRIM -->|OK| CONF([CONFIRMED + Receipt + Audit])
+    PRIM -->|Ambiguous Timeout| AMB([AMBIGUOUS_CHECK — Reconcile First])
+    PRIM -->|Unavailable| HOP["Strict 1-Hop Compatible Backup Revalidation"]
+    HOP -->|Repriced & No Consent| CONS([PRICE_CONSENT_REQUIRED + price_delta])
+    HOP -->|OK / Consented| REC([RECOVERED_VIA_BACKUP])
+    HOP -->|Backup Timeout| AMB
+    HOP -->|Backup Failed| STOP([FAILED_SAFE])

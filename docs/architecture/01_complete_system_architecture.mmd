@@ -1,0 +1,11 @@
+flowchart LR
+    START([5-Role Web UI / API Client]) --> GW["FastAPI Gateway<br/>Argon2id · HttpOnly Sessions · CSRF · RBAC"]
+    GW --> MODE{"Data Source Mode?"}
+    MODE -->|TBO_API / HYBRID| TBO["Official TBO Hotel API v2.1 (Read-Only)<br/>CityList · TBOHotelCodeList · Hoteldetails · Search"]
+    MODE -->|SYNTHETIC / HYBRID| CORE["16-Supplier Optimization Engine<br/>LGBM + ε-Greedy · Hard Dedup · EV · 1-Hop Failover"]
+    TBO --> NORM["Normalizer + Entity Resolution<br/>+ Content/Image Enrichment + Stage 2 Listing Ranker"]
+    CORE --> NORM
+    GW -->|Direct PMS / Sightseeing / Auth| DB["SQLite (38 App Tables · BEGIN IMMEDIATE)<br/>1,651 Hotels · 30 Attractions · 150 SS Offers"]
+    NORM --> OBS["Dual-Source Observability<br/>metrics.json (Synthetic) + Official TBO Telemetry"]
+    DB --> OBS
+    OBS --> END([Verified Response & UI])

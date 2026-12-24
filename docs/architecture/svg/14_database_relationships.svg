@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">14 · Relational SQLite Schema (38 Application Tables)</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">Hotels (1,651) + Auth/RBAC (8) + PMS/Pricing (13) + Sightseeing (9) + Canonical Maps + Notifications (7)</text>
+<line x1="191.0" y1="130.9" x2="564.0" y2="184.1" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="191.0" y1="270.0" x2="309.0" y2="270.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="461.0" y1="247.6" x2="564.0" y2="217.4" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="191.0" y1="120.0" x2="309.0" y2="120.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="461.0" y1="132.1" x2="779.0" y2="182.9" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="716.0" y1="195.0" x2="779.0" y2="195.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="40" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="115" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Identity &amp; RBAC</text>
+<text x="115" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">8 Tables (Argon2 · Passkeys)</text>
+<rect x="40" y="243" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="115" y="266" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Hotel Catalog</text>
+<text x="115" y="283" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">hotels (1,651) + canonical_m</text>
+<rect x="310" y="243" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="385" y="266" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Rooms &amp; Pricing</text>
+<text x="385" y="283" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">rooms · rules · meal · diet</text>
+<rect x="565" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="640" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Bookings &amp; Ops</text>
+<text x="640" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">bookings · alloc · hk · main</text>
+<rect x="310" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="385" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Sightseeing (9 Tbl)</text>
+<text x="385" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">30 Att · 90 Prod · 150 Offer</text>
+<rect x="780" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="855" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Alerts &amp; Audits</text>
+<text x="855" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">notifications · reviews · lo</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Implemented &amp; Verified (PRAGMA foreign_keys = ON · Additive Migrations)</text>
+</svg>

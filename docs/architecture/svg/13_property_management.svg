@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">13 · Hotel-Owner Property &amp; Inventory Operations</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">14-Module Authenticated Portal · Strict Property Isolation · BEGIN IMMEDIATE Allocation</text>
+<line x1="165.0" y1="167.0" x2="225.0" y2="143.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="165.0" y1="223.0" x2="225.0" y2="247.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="115.0" x2="439.0" y2="115.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="275.0" x2="439.0" y2="275.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="591.0" y1="275.0" x2="649.0" y2="275.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="591.0" y1="132.4" x2="789.0" y2="177.6" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="774.0" y1="247.0" x2="816.0" y2="223.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="125.7" x2="789.0" y2="184.3" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="20" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="95" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Owner Login</text>
+<text x="95" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">hotel_owners Isolation</text>
+<rect x="220" y="88" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="295" y="111" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Inventory &amp; Pricing</text>
+<text x="295" y="128" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Rooms · Dining · Age Rules</text>
+<rect x="220" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="295" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Room Allocation</text>
+<text x="295" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">BEGIN IMMEDIATE [in,out)</text>
+<rect x="440" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="515" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Stay Lifecycle</text>
+<text x="515" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Check-In -> Check-Out</text>
+<rect x="440" y="88" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="515" y="111" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Maintenance Blocks</text>
+<text x="515" y="128" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Protects Confirmed Stays</text>
+<rect x="650" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="725" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Auto Housekeeping</text>
+<text x="725" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Inspect -> clean_ready</text>
+<rect x="790" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="865" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Live SQLite KPIs</text>
+<text x="865" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Occupancy · Value · Reviews</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Implemented &amp; Verified (Supporting Direct-Inventory Capability)</text>
+</svg>

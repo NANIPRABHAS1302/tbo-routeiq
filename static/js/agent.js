@@ -555,63 +555,64 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
     window.__routeiqChildrenAges = children_ages;
     const sort_by = document.getElementById("agent-sort").value;
 
-    const res = await api.searchHotels({
-      city: cityVal === "All" ? "all" : cityVal,
-      state: stateVal === "all" ? null : stateVal,
-      mandal_locality: mandalVal === "all" ? null : mandalVal,
-      check_in,
-      check_out,
-      adults,
-      children_ages,
-      rooms,
-      sort_by,
-      seed: Math.floor(Date.now() % 10000),
-    });
-
     const sourceMode = document.getElementById("agent-source-mode")?.value || "SYNTHETIC";
     const liveSlot = document.getElementById("tbo-live-results-slot");
     const synthList = document.getElementById("agent-hotel-list");
+    const liveCity = cityVal === "All" ? "Bengaluru" : cityVal;
 
-    if (sourceMode === "TBO_API" || sourceMode === "HYBRID_EVALUATION") {
-      if (liveSlot) {
-        liveSlot.hidden = false;
-        liveSlot.innerHTML = `<div class="card"><p class="muted">Querying authorized TBO Hotel API (${esc(payload.city === "All" ? "Bengaluru" : payload.city)})...</p></div>`;
+    try {
+      if (sourceMode === "TBO_API" || sourceMode === "HYBRID_EVALUATION") {
+        if (liveSlot) {
+          liveSlot.hidden = false;
+          liveSlot.innerHTML = `<div class="card"><p class="muted">Querying authorized TBO Hotel API (${esc(liveCity)})...</p></div>`;
+        }
+        const liveRes = await api.tboLiveHotelSearch({
+          destination: liveCity,
+          check_in,
+          check_out,
+          adults,
+          children_ages,
+          rooms_count: rooms,
+          sort_by,
+          requested_mode: sourceMode,
+        });
+        renderTboLiveSlot(liveRes.ok ? liveRes.data : null, sourceMode);
+        if (sourceMode === "TBO_API") {
+          // NEVER silently substitute simulated inventory in TBO_API mode!
+          if (synthList) synthList.innerHTML = "";
+          return;
+        }
+      } else if (liveSlot) {
+        liveSlot.hidden = true;
+        liveSlot.innerHTML = "";
       }
-      const liveRes = await api.tboLiveHotelSearch({
-        destination: payload.city === "All" ? "Bengaluru" : payload.city,
-        check_in: payload.check_in,
-        check_out: payload.check_out,
-        adults: payload.adults,
-        children_ages: payload.children_ages,
-        rooms_count: payload.rooms,
-        sort_by: payload.sort_by,
-        requested_mode: sourceMode,
+
+      const res = await api.searchHotels({
+        city: cityVal === "All" ? "all" : cityVal,
+        state: stateVal === "all" ? null : stateVal,
+        mandal_locality: mandalVal === "all" ? null : mandalVal,
+        check_in,
+        check_out,
+        adults,
+        children_ages,
+        rooms,
+        sort_by,
+        seed: Math.floor(Date.now() % 10000),
       });
-      renderTboLiveSlot(liveRes.ok ? liveRes.data : null, sourceMode);
-      if (sourceMode === "TBO_API") {
-        // NEVER silently substitute simulated inventory in TBO_API mode!
-        if (synthList) synthList.innerHTML = "";
-        btn.disabled = false;
-        btn.textContent = "Search Hotels";
+
+      if (!res.ok) {
+        onToast(`Search failed (${res.status})`, "warn");
         return;
       }
-    } else if (liveSlot) {
-      liveSlot.hidden = true;
-      liveSlot.innerHTML = "";
+
+      state.lastResponse = res.data;
+      state.allHotels = res.data.hotels || [];
+      renderRoutingStrip(res.data.routing, res.data.dedup);
+      renderHotelList();
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Search Hotels";
     }
-
-    btn.disabled = false;
-    btn.textContent = "Search Hotels";
-
-    if (!res.ok) {
-      onToast(`Search failed (${res.status})`, "warn");
-      return;
-    }
-
-    state.lastResponse = res.data;
-    state.allHotels = res.data.hotels || [];
-    renderRoutingStrip(res.data.routing, res.data.dedup);
-    renderHotelList();
   }
 
   function renderTboLiveSlot(data, sourceMode) {

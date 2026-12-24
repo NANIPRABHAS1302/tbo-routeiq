@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 410" width="980" height="410">
+<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="#38BDF8"/></marker></defs>
+<rect width="980" height="410" fill="#080B12" rx="12" stroke="#263143"/>
+<text x="22" y="30" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="18" font-weight="700">09 · Property Content &amp; Image Enrichment</text>
+<text x="22" y="50" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="12">KNOWN/UNKNOWN/CONFLICTING/VERIFIED Provenance + Pillow Exact SHA-256 vs Perceptual dHash</text>
+<line x1="169.7" y1="167.0" x2="220.3" y2="148.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="120.0" x2="434.0" y2="120.0" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="165.0" y1="223.0" x2="225.0" y2="247.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="371.0" y1="275.0" x2="434.0" y2="275.0" stroke="#F59E0B" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="586.0" y1="140.4" x2="714.0" y2="174.6" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<line x1="586.0" y1="253.3" x2="714.0" y2="216.7" stroke="#22C55E" stroke-width="2" marker-end="url(#arw)"/>
+<rect x="20" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="95" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Compatible Sources</text>
+<text x="95" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Multi-Supplier Property Data</text>
+<rect x="220" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="295" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Provenance Resolver</text>
+<text x="295" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">UNKNOWN != False · Conflicts</text>
+<rect x="435" y="93" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="510" y="116" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Desc Quality Score</text>
+<text x="510" y="133" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Factual · Non-Spam · Not Len</text>
+<rect x="220" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#38BDF8" stroke-width="2"/>
+<text x="295" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Pillow Validation</text>
+<text x="295" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Resolution · Aspect · Qualit</text>
+<rect x="435" y="248" width="150" height="54" rx="10" fill="#172540" stroke="#F59E0B" stroke-width="2"/>
+<text x="510" y="271" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">SHA-256 &amp; dHash</text>
+<text x="510" y="288" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Exact vs Perceptual Separate</text>
+<rect x="715" y="168" width="150" height="54" rx="10" fill="#172540" stroke="#22C55E" stroke-width="2"/>
+<text x="790" y="191" text-anchor="middle" fill="#F8FAFC" font-family="Inter,Segoe UI,sans-serif" font-size="12" font-weight="700">Enriched Profile</text>
+<text x="790" y="208" text-anchor="middle" fill="#94A3B8" font-family="Inter,Segoe UI,sans-serif" font-size="9.5">Completeness + Category Gall</text>
+<text x="22" y="392" fill="#94A3B8" font-family="JetBrains Mono,monospace" font-size="11">Implemented &amp; Evaluated (+25.0 pp Completeness · 100% Image Dedup Accuracy)</text>
+</svg>

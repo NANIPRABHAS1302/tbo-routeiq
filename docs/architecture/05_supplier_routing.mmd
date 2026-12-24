@@ -1,0 +1,9 @@
+flowchart LR
+    START([16 Candidate Suppliers]) --> CB{"Circuit Open or RPM Exhausted?"}
+    CB -->|Yes| EXCL([Excluded — Logged Separately])
+    CB -->|No| FL{"Contract Floor Deficit?"}
+    FL -->|Yes| RES["Reserve Floor Slot (SUP_06 / SUP_11)"]
+    FL -->|No| LGBM["LightGBM Utility + Decaying ε-Greedy (0.20->0.03)"]
+    RES --> FAN["Dispatch Top 4-5 + 401/429 Key Failover"]
+    LGBM --> FAN
+    FAN --> OUT([Offers + Structured Decision Trace])
