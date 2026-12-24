@@ -568,6 +568,38 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
       seed: Math.floor(Date.now() % 10000),
     });
 
+    const sourceMode = document.getElementById("agent-source-mode")?.value || "SYNTHETIC";
+    const liveSlot = document.getElementById("tbo-live-results-slot");
+    const synthList = document.getElementById("agent-hotel-list");
+
+    if (sourceMode === "TBO_API" || sourceMode === "HYBRID_EVALUATION") {
+      if (liveSlot) {
+        liveSlot.hidden = false;
+        liveSlot.innerHTML = `<div class="card"><p class="muted">Querying authorized TBO Hotel API (${esc(payload.city === "All" ? "Bengaluru" : payload.city)})...</p></div>`;
+      }
+      const liveRes = await api.tboLiveHotelSearch({
+        destination: payload.city === "All" ? "Bengaluru" : payload.city,
+        check_in: payload.check_in,
+        check_out: payload.check_out,
+        adults: payload.adults,
+        children_ages: payload.children_ages,
+        rooms_count: payload.rooms,
+        sort_by: payload.sort_by,
+        requested_mode: sourceMode,
+      });
+      renderTboLiveSlot(liveRes.ok ? liveRes.data : null, sourceMode);
+      if (sourceMode === "TBO_API") {
+        // NEVER silently substitute simulated inventory in TBO_API mode!
+        if (synthList) synthList.innerHTML = "";
+        btn.disabled = false;
+        btn.textContent = "Search Hotels";
+        return;
+      }
+    } else if (liveSlot) {
+      liveSlot.hidden = true;
+      liveSlot.innerHTML = "";
+    }
+
     btn.disabled = false;
     btn.textContent = "Search Hotels";
 
@@ -582,6 +614,75 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
     renderHotelList();
   }
 
+  function renderTboLiveSlot(data, sourceMode) {
+    const slot = document.getElementById("tbo-live-results-slot");
+    if (!slot) return;
+    if (!data || !data.available) {
+      slot.innerHTML = `
+        <div class="card panel" style="border-left:3px solid var(--crimson);">
+          <div class="row-actions" style="justify-content:space-between;">
+            <span class="badge badge-crimson">${esc(data?.inventory_label || "TBO SANDBOX INVENTORY")} · UNAVAILABLE</span>
+            <span class="badge badge-neutral">${esc(data?.status || "PROVIDER_UNAVAILABLE")}</span>
+          </div>
+          <p style="margin:0.5rem 0 0.25rem;"><strong>${esc(data?.message || "Official TBO Hotel API did not return inventory for this request.")}</strong></p>
+          <p class="muted" style="font-size:0.78rem;margin:0;">In <code>TBO_API</code> mode, simulated inventory is never silently substituted. Switch Source to <code>SIMULATED SUPPLIER INVENTORY</code> or <code>HYBRID EVALUATION</code> to compare synthetic results.</p>
+        </div>`;
+      return;
+    }
+
+    const hotels = data.hotels || [];
+    const headerBadge = sourceMode === "HYBRID_EVALUATION" ? "HYBRID EVALUATION · TBO SANDBOX INVENTORY" : data.inventory_label;
+    slot.innerHTML = `
+      <div class="card panel" style="border-top:2px solid var(--success);">
+        <div class="panel-header">
+          <div>
+            <span class="badge badge-success">${esc(headerBadge)}</span>
+            <h3 style="margin-top:0.35rem;">${data.hotel_count} Live TBO Hotels (${data.room_offer_count} Room Offers) · ${data.latency_ms ?? "—"} ms</h3>
+            <p class="muted" style="font-size:0.76rem;margin:0.2rem 0 0;">${esc(data.unsupported_filters_note || "")} · Real booking execution disabled (read-only validation).</p>
+          </div>
+          <span class="badge badge-info">STATUS: ${esc(data.status)}</span>
+        </div>
+        <div class="hotel-list">
+          ${hotels
+            .slice(0, 8)
+            .map((item) => {
+              const m = item.metadata || {};
+              const img = (m.images && m.images[0]) || "/static/img/hotel-exterior.svg";
+              const cur = esc(m.currency || "USD");
+              return `
+                <article class="card hotel-card">
+                  <div class="hotel-visual">
+                    <img src="${esc(img)}" alt="${esc(m.hotel_name)}" class="hotel-img" onerror="this.src='/static/img/hotel-exterior.svg'" />
+                    ${m.star_rating ? `<span class="star-pill">${m.star_rating}★</span>` : ""}
+                    <span class="visual-label">${esc(m.inventory_source || "TBO SANDBOX INVENTORY")}</span>
+                  </div>
+                  <div class="hotel-mid">
+                    <div class="row-actions" style="gap:0.4rem;margin-bottom:0.25rem;">
+                      <span class="badge badge-success">${esc(m.inventory_source)}</span>
+                      <span class="badge badge-neutral">Code: ${esc(m.provider_hotel_code)}</span>
+                    </div>
+                    <h3 style="margin:0.15rem 0;">${esc(m.hotel_name)}</h3>
+                    <p class="muted" style="font-size:0.8rem;margin:0.15rem 0 0.45rem;">${esc(m.address || m.city || "")}</p>
+                    <div class="badge-row">
+                      <span class="badge badge-info">${esc(m.best_room_category)}</span>
+                      <span class="badge badge-neutral">Meal: ${esc(m.best_meal_plan || "Unknown")}</span>
+                      <span class="badge ${m.best_refundability === true ? "badge-success" : m.best_refundability === false ? "badge-crimson" : "badge-neutral"}">${m.best_refundability === true ? "Refundable" : m.best_refundability === false ? "Non-Refundable" : "Refundability Unknown"}</span>
+                      <span class="badge badge-neutral">Payment: ${esc(m.best_payment_terms || "Unknown")}</span>
+                    </div>
+                  </div>
+                  <div class="hotel-price-col">
+                    <span class="badge badge-info">${m.room_offer_count} LIVE ROOM OFFERS</span>
+                    <div class="price-main mono-num">${cur} ${Number(m.total_payable || 0).toFixed(2)}</div>
+                    <span class="muted" style="font-size:0.74rem;">Base ${cur} ${Number(m.base_price || 0).toFixed(2)} + Tax ${cur} ${Number(m.tax_amount || 0).toFixed(2)}</span>
+                    <span class="badge badge-warning" style="margin-top:0.45rem;">READ-ONLY · BOOKING DISABLED</span>
+                  </div>
+                </article>`;
+            })
+            .join("")}
+        </div>
+      </div>`;
+  }
+
   function bindEvents() {
     document.getElementById("agent-search-form").addEventListener("submit", runSearch);
     document.getElementById("agent-city").addEventListener("change", () => {
@@ -591,6 +692,7 @@ export function createAgentController({ onSelectCheckout, onViewDetail, onToast 
       runSearch();
     });
     document.getElementById("agent-sort").addEventListener("change", () => runSearch());
+    document.getElementById("agent-source-mode")?.addEventListener("change", () => runSearch());
 
     document.getElementById("filter-state")?.addEventListener("change", () => {
       const sVal = document.getElementById("filter-state").value;

@@ -33,6 +33,7 @@ from routeiq.db import init_db, list_hotels
 from routeiq.dedup import COMPATIBILITY_FIELDS, deduplicate_offers
 from routeiq.guest_admin_routes import admin_router as admin_gov_router
 from routeiq.guest_admin_routes import guest_router
+from routeiq.integration_routes import router as integration_router
 from routeiq.metrics import SYNTHETIC_LABEL, load_metrics
 from routeiq.models import BookingRequest, BookingResponse, Offer, RankedOffer, SearchRequest
 from routeiq.notifications_routes import router as notifications_router
@@ -78,6 +79,7 @@ app.include_router(admin_gov_router)
 app.include_router(notifications_router)
 app.include_router(travel_assistant_router)
 app.include_router(phase3_6_router)
+app.include_router(integration_router)
 
 _profiles = build_supplier_profiles(num_suppliers=16, seed=42)
 _supplier_ids = [p.supplier_id for p in _profiles]
@@ -714,14 +716,24 @@ def api_search(
         "verified_suite_claim": "0 false merges across 580 synthetic pairs (pytest Phase 1)",
     }
 
-    live_tbo_offers, tbo_meta = search_tbo_hotels(
-        _tbo_config,
-        check_in=req.check_in,
-        check_out=req.check_out,
-        adults=req.adults,
-        children_ages=req.children_ages,
-        currency=req.currency,
-    )
+    from routeiq.integrations.config import DataSourceMode as _DSM
+    from routeiq.integrations.integration_service import get_integration_service as _get_isvc
+
+    if _get_isvc().current_mode != _DSM.SYNTHETIC:
+        live_tbo_offers, tbo_meta = search_tbo_hotels(
+            _tbo_config,
+            check_in=req.check_in,
+            check_out=req.check_out,
+            adults=req.adults,
+            children_ages=req.children_ages,
+            currency=req.currency,
+        )
+    else:
+        live_tbo_offers, tbo_meta = [], {
+            "source": "synthetic_fallback",
+            "reason": "synthetic_mode_active",
+            "live_offers_count": 0,
+        }
 
     response_payload = {
         "data_label": SYNTHETIC_LABEL,

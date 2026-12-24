@@ -258,6 +258,14 @@
               <span id="agent-saved-count" class="muted">0 saved · 0 comparing</span>
             </div>
             <div class="toolbar-actions">
+              <label class="filter-chip" title="Select Inventory Data Source Mode">
+                <span>Source</span>
+                <select id="agent-source-mode">
+                  <option value="SYNTHETIC" selected>SIMULATED SUPPLIER INVENTORY</option>
+                  <option value="TBO_API">TBO SANDBOX INVENTORY</option>
+                  <option value="HYBRID_EVALUATION">HYBRID EVALUATION</option>
+                </select>
+              </label>
               <button type="button" id="btn-open-map" class="btn btn-ghost btn-sm">
                 Map View
               </button>
@@ -269,6 +277,9 @@
               </button>
             </div>
           </div>
+
+          <!-- Official TBO API Live Results Slot (TBO_API / HYBRID_EVALUATION modes) -->
+          <div id="tbo-live-results-slot" hidden style="margin-bottom:1rem;"></div>
 
           <!-- Hotel List / Loading Skeletons -->
           <div id="agent-hotel-list" class="hotel-list"></div>
@@ -717,6 +728,27 @@
             </div>
           </div>
 
+          <!-- External Provider Integration Dashboard (Sanitized — Zero Credentials) -->
+          <div class="card panel" id="admin-ext-provider-panel">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-info">AUTHORIZED READ-ONLY PROVIDER VALIDATION</span>
+                <h2 style="margin-top:0.35rem;">External Provider Integration</h2>
+                <p class="muted">Sanitized external provider status, environment classification, capabilities, latency, and inventory mode control. Zero credentials, tokens, or raw private payloads displayed.</p>
+              </div>
+              <div class="row-actions">
+                <select id="admin-ext-mode-select" aria-label="Platform Inventory Source Mode">
+                  <option value="SYNTHETIC">SYNTHETIC</option>
+                  <option value="TBO_API">TBO_API</option>
+                  <option value="HYBRID_EVALUATION">HYBRID_EVALUATION</option>
+                </select>
+                <button type="button" id="btn-ext-apply-mode" class="btn btn-ghost btn-sm">Apply Mode</button>
+                <button type="button" id="btn-ext-test-hotel" class="btn btn-primary btn-sm">Run Read-Only Hotel Auth Check</button>
+              </div>
+            </div>
+            <div id="admin-ext-provider-body" class="inspector-body"><p class="muted">Loading external provider telemetry...</p></div>
+          </div>
+
           <!-- TBO Live API Settings (Read-Only Sandbox Hotel API v2.1) -->
           <div class="card panel tbo-settings-card" id="admin-tbo-settings-panel">
             <div class="panel-header">
@@ -965,16 +997,29 @@
           <div class="card exec-hero">
             <div>
               <div class="hero-badges">
-                <span class="badge badge-warning">SYNTHETIC PROTOTYPE BENCHMARK</span>
+                <span class="badge badge-warning">A. SYNTHETIC PROTOTYPE BENCHMARK</span>
                 <span id="exec-ci-badge" class="badge badge-info">30 seeds | Student-t 95% CIs</span>
               </div>
-              <h2>Executive 4-Pillar Performance &amp; ROI Hub</h2>
+              <h2>Executive Performance &amp; Multi-Source Validation Hub</h2>
               <p id="exec-meta-text" class="muted">Reading single-source-of-truth telemetry from <code>GET /api/metrics</code>...</p>
             </div>
             <div class="row-actions">
               <button type="button" id="btn-export-json" class="btn btn-ghost btn-sm">Export Sanitized JSON</button>
               <button type="button" id="btn-export-csv" class="btn btn-primary btn-sm">Export Summary CSV</button>
             </div>
+          </div>
+
+          <!-- B. Official TBO API Validation (Strictly Separated from Synthetic Benchmarks) -->
+          <div class="card panel" id="exec-tbo-validation-panel">
+            <div class="panel-header">
+              <div>
+                <span class="badge badge-crimson">B. OFFICIAL TBO API VALIDATION</span>
+                <h3 style="margin-top:0.35rem;">Measured Official TBO Hotel API Inventory &amp; Coverage</h3>
+                <p id="exec-tbo-val-note" class="muted">Displays strictly measured results from authorized read-only TBO Hotel API requests (or "Not Yet Verified"). Never recomputes 16-supplier synthetic savings from a single aggregated TBO call.</p>
+              </div>
+              <span id="exec-tbo-val-badge" class="badge badge-neutral">Not Yet Verified</span>
+            </div>
+            <div id="exec-tbo-val-grid" class="pillar-grid"></div>
           </div>
 
           <!-- 4-Pillar KPI Grid -->

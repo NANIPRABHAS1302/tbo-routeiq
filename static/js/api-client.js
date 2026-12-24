@@ -244,4 +244,13 @@ export const api = {
   adminRankingInspector: (sortBy = "recommended") =>
     request(`/api/admin/ranking-inspector?sort_by=${encodeURIComponent(sortBy)}`),
   getPhase36Metrics: () => request("/api/metrics/phase3_6"),
+
+  // Phase 3.7 — Official TBO Provider Integration & 3-Mode Source Control
+  getIntegrationsStatus: () => request("/api/integrations/status"),
+  setIntegrationMode: (mode) =>
+    request("/api/integrations/mode", { method: "POST", body: { mode } }),
+  testIntegrationHotel: () => request("/api/integrations/test-hotel", { method: "POST", body: {} }),
+  tboLiveHotelSearch: (payload) =>
+    request("/api/integrations/hotel-search", { method: "POST", body: payload }),
+  getExecutiveTboValidation: () => request("/api/integrations/executive-summary"),
 };

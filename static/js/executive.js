@@ -381,8 +381,61 @@ export function createExecutiveController({ onToast }) {
     }
   }
 
+  function renderOfficialTboValidation(val) {
+    const grid = document.getElementById("exec-tbo-val-grid");
+    const badge = document.getElementById("exec-tbo-val-badge");
+    if (!grid || !val) return;
+    if (badge) {
+      badge.textContent = val.display_state || "Not Yet Verified";
+      badge.className = `badge ${val.verified ? "badge-success" : "badge-neutral"}`;
+    }
+    const m = val.metrics || {};
+    const fmt = (v, suffix = "") => (v === "Not Yet Verified" || v === null || v === undefined ? "Not Yet Verified" : `${v}${suffix}`);
+    const cards = [
+      {
+        title: "Connectivity & Volume",
+        rows: [
+          ["Environment", esc(val.environment || "unconfirmed")],
+          ["Successful Requests", fmt(m.successful_documented_requests)],
+          ["Returned Hotels", fmt(m.returned_hotel_count)],
+          ["Returned Room Offers", fmt(m.returned_room_offer_count)],
+        ],
+      },
+      {
+        title: "Latency & Normalization",
+        rows: [
+          ["Measured Latency", fmt(m.response_latency_ms, " ms")],
+          ["Normalized Records", fmt(m.normalized_record_count)],
+          ["Inventory Label", esc(val.inventory_label || "TBO SANDBOX INVENTORY")],
+          ["Live Booking", "Disabled (Read-Only)"],
+        ],
+      },
+      {
+        title: "Field Coverage (Official API)",
+        rows: [
+          ["Availability Coverage", fmt(m.availability_field_coverage_pct, "%")],
+          ["Cancellation Coverage", fmt(m.cancellation_policy_coverage_pct, "%")],
+          ["Payment-Term Coverage", fmt(m.payment_term_coverage_pct, "%")],
+          ["Image / Amenity Cov.", fmt(m.image_and_amenity_coverage_pct, "%")],
+        ],
+      },
+    ];
+    grid.innerHTML = cards
+      .map(
+        (c) => `<div class="card pillar-card">
+          <span class="pillar-title">${c.title}</span>
+          ${c.rows.map(([l, v]) => `<div class="pillar-metric"><span>${l}</span><strong style="font-size:0.9rem;">${v}</strong></div>`).join("")}
+        </div>`
+      )
+      .join("");
+  }
+
   async function refresh() {
-    const [res, p36Res] = await Promise.all([api.getMetrics(), api.getPhase36Metrics()]);
+    const [res, p36Res, tboValRes] = await Promise.all([
+      api.getMetrics(),
+      api.getPhase36Metrics(),
+      api.getExecutiveTboValidation(),
+    ]);
     const metaEl = document.getElementById("exec-meta-text");
     if (!res.ok) {
       metaEl.textContent = `Unable to load metrics (HTTP ${res.status}).`;
@@ -407,6 +460,9 @@ export function createExecutiveController({ onToast }) {
     if (p36Res.ok) {
       cachedP36 = p36Res.data;
       renderPhase36Section(cachedP36);
+    }
+    if (tboValRes.ok) {
+      renderOfficialTboValidation(tboValRes.data);
     }
   }
 

@@ -113,6 +113,58 @@ export function createAdminController({ onToast }) {
     });
   }
 
+  async function loadExternalProviderStatus() {
+    const host = document.getElementById("admin-ext-provider-body");
+    if (!host) return;
+    const res = await api.getIntegrationsStatus();
+    if (!res.ok) {
+      host.innerHTML = `<p class="muted">Sign in as Administrator to inspect External Provider Integration telemetry.</p>`;
+      return;
+    }
+    const d = res.data;
+    const h = d.hotel_provider || {};
+    const a = d.air_provider || {};
+    const modeSel = document.getElementById("admin-ext-mode-select");
+    if (modeSel && d.current_mode) modeSel.value = d.current_mode;
+
+    host.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Provider</th><th>Environment</th><th>Config</th><th>Auth Status</th><th>Search / Details / PreBook / Book</th><th>Last Connected</th><th>Last Inventory</th><th>Latency</th><th>Error Category</th><th>Mode</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>${esc(h.provider_name)}</strong></td>
+              <td>${esc(h.environment)}</td>
+              <td><span class="badge ${h.configuration_status === "CONFIGURED" ? "badge-success" : "badge-neutral"}">${esc(h.configuration_status)}</span></td>
+              <td><span class="badge ${h.authentication_status === "CONNECTED" ? "badge-success" : h.authentication_status === "NOT_CONFIGURED" ? "badge-neutral" : "badge-warning"}">${esc(h.authentication_status)}</span></td>
+              <td>${h.capabilities?.search ? "Yes" : "No"} / ${h.capabilities?.hotel_details ? "Yes" : "No"} / ${h.capabilities?.prebook ? "Yes" : "Disabled"} / <strong>Disabled</strong></td>
+              <td style="font-size:0.75rem;">${esc(h.last_successful_connection || "Not Yet Verified")}</td>
+              <td style="font-size:0.75rem;">${esc(h.last_successful_inventory_retrieval || "Not Yet Verified")}</td>
+              <td class="mono-num">${h.measured_response_latency_ms !== null && h.measured_response_latency_ms !== undefined ? `${h.measured_response_latency_ms} ms` : "—"}</td>
+              <td><code>${esc(h.sanitized_error_category || "none")}</code></td>
+              <td><span class="badge badge-info">${esc(h.current_inventory_mode)}</span></td>
+            </tr>
+            <tr>
+              <td><strong>${esc(a.provider_name)}</strong> (Isolated)</td>
+              <td>${esc(a.environment)}</td>
+              <td><span class="badge ${a.configuration_status === "CONFIGURED" ? "badge-success" : "badge-neutral"}">${esc(a.configuration_status)}</span></td>
+              <td><span class="badge badge-neutral">${esc(a.authentication_status)}</span></td>
+              <td>Auth Only / No / No / <strong>Disabled</strong></td>
+              <td style="font-size:0.75rem;">${esc(a.last_successful_connection || "Not Tested")}</td>
+              <td>N/A</td>
+              <td class="mono-num">${a.measured_response_latency_ms !== null && a.measured_response_latency_ms !== undefined ? `${a.measured_response_latency_ms} ms` : "—"}</td>
+              <td><code>${esc(a.sanitized_error_category || "none")}</code></td>
+              <td><span class="badge badge-neutral">ISOLATED</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
+  }
+
   async function loadTboSettings() {
     const res = await api.getTboSettings();
     if (!res.ok) return;
@@ -433,7 +485,39 @@ export function createAdminController({ onToast }) {
       if (!tboModal) return;
       const mfb = document.getElementById("tbo-modal-feedback");
       if (mfb) mfb.hidden = true;
-      loadTboSettings();
+      document.getElementById("btn-ext-apply-mode")?.addEventListener("click", async () => {
+      const m = document.getElementById("admin-ext-mode-select")?.value;
+      if (!m) return;
+      const r = await api.setIntegrationMode(m);
+      if (r.ok) {
+        onToast(`Inventory mode switched to ${m}.`, "ok");
+        const agentSel = document.getElementById("agent-source-mode");
+        if (agentSel) agentSel.value = m;
+        loadExternalProviderStatus();
+      }
+    });
+    document.getElementById("btn-ext-test-hotel")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-ext-test-hotel");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+      }
+      try {
+        const r = await api.testIntegrationHotel();
+        if (r.ok && r.data?.app_success) {
+          onToast(`TBO Hotel API connected (${r.data.latency_ms} ms).`, "ok");
+        } else {
+          onToast(r.data?.message || "TBO Hotel API check failed.", "warn");
+        }
+        await loadExternalProviderStatus();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Run Read-Only Hotel Auth Check";
+        }
+      }
+    });
+    loadTboSettings();
       tboModal.hidden = false;
     });
     document.getElementById("btn-close-tbo-modal")?.addEventListener("click", () => {
@@ -455,6 +539,38 @@ export function createAdminController({ onToast }) {
     document.getElementById("tbo-modal-enabled")?.addEventListener("change", (e) => {
       const lbl = document.getElementById("tbo-modal-enabled-label");
       if (lbl) lbl.textContent = e.target.checked ? "Live Sandbox Enabled" : "Synthetic Fallback";
+    });
+    document.getElementById("btn-ext-apply-mode")?.addEventListener("click", async () => {
+      const m = document.getElementById("admin-ext-mode-select")?.value;
+      if (!m) return;
+      const r = await api.setIntegrationMode(m);
+      if (r.ok) {
+        onToast(`Inventory mode switched to ${m}.`, "ok");
+        const agentSel = document.getElementById("agent-source-mode");
+        if (agentSel) agentSel.value = m;
+        loadExternalProviderStatus();
+      }
+    });
+    document.getElementById("btn-ext-test-hotel")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-ext-test-hotel");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+      }
+      try {
+        const r = await api.testIntegrationHotel();
+        if (r.ok && r.data?.app_success) {
+          onToast(`TBO Hotel API connected (${r.data.latency_ms} ms).`, "ok");
+        } else {
+          onToast(r.data?.message || "TBO Hotel API check failed.", "warn");
+        }
+        await loadExternalProviderStatus();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Run Read-Only Hotel Auth Check";
+        }
+      }
     });
     loadTboSettings();
     document
@@ -506,7 +622,7 @@ export function createAdminController({ onToast }) {
     if (correlationId) {
       document.getElementById("corr-filter-input").value = correlationId;
     }
-    await Promise.all([loadConfig(), loadTboSettings(), loadSuppliers(), loadEvents(correlationId)]);
+    await Promise.all([loadConfig(), loadTboSettings(), loadExternalProviderStatus(), loadSuppliers(), loadEvents(correlationId)]);
   }
 
   return { init, refresh };
